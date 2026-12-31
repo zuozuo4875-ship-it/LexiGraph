@@ -1,81 +1,106 @@
-LexiGraph Research 2.0    |    WordNet 语义网络实验室
-=======================================================
+LexiGraph 3.1.0  /  WordNet 科研实践指南
+=======================================
 
-一、直接使用
-完整解压后，用新版 Edge 或 Chrome 打开 LexiGraph-Research.html。
-词库、算法和界面都在这个文件里。即使断开网络也能运行，不需要配置 Python、数据库或本地服务。
-首次打开需解压词库，请等待几秒。浏览器预览窗口可能禁止脚本，建议保存到本地后双击。
-浏览器或系统策略若禁止本地文件脚本、DecompressionStream 或 Worker，部分功能将无法使用。
+一、选择入口
 
-二、建议演示顺序
-1. 打开图谱，点击 3D，拖动旋转。输入 bank，选河岸与金融机构两个词义，比较相邻概念。
-2. 在双词比较中点 dog · cat，再点路径中间的 carnivore。对照下方公式。查看“全库近邻”。
-3. 改选 wet · dry。全关系搜索可见反义词指针，五项层级指标不适用。
-4. 打开批量评测，切换到同样本对照，观察四组设置的交集。点击“估计 Δρ 的 95% 区间”。
-5. 在全网概览比较两种投影。到图计算选择六档连续测量、16 维、3 轮、种子 42。先核对误差，再读耗时。
-6. 在实验记录中导入 examples/演示实验记录.json，点击复现实验。图计算需恢复参数后重新运行。
-   记录仅位于当前设备的浏览器存储中。更换电脑、文件位置或清理浏览器前，先点“导出全部”。
-   自定义词对和备注会保存在导出的记录内，分享前请自行检查其内容。
+想先看图谱，在新版 Chrome 或 Edge 中打开仓库根目录的 LexiGraph-Research.html。
+词库、关系图、双词比较、批量评测、全网概览和实验记录都可离线使用。首次加载需要几秒。
+请完整下载文件再打开，仓库网页的文件预览通常不会执行脚本。
 
-三、文件索引
-LexiGraph-科研版使用说明.pdf   4 页图解与实验口径
-examples/演示实验记录.json       八项可复现实例，可直接导入
-examples/词对导入模板.csv       自定义词对。参考分留空时仍能计算相似度
-examples/SimLex-首义基线.csv    999 行明细，包含缺失原因
-examples/SimLex-同样本四组.csv  3,996 行长表，in_common 为 1 的行参与同样本对照
-examples/SpMM-示例计时.csv      演示会话中的六档逐轮结果
-examples/dog-cat.svg            词义路径矢量图
-examples/forest.graphml         初始二维图谱的展开结果，节点为画布上的词条实例
-examples/验收记录.txt           另一次离线 Chromium 自动化测试，计时与演示会话会有不同
-source/r2/app/                  图谱、词条、样式及数据导出
-source/r2/suite/                双词、近邻、批量评测、同样本对照、图计算与记录
-source/mathwn/                  相似度、命令行复算、基准结果和独立数值测试
-source/orbit/                   三维投影与交互
-source/csr/                     图投影、SpMM、本地导出与独立核验
-source/r2/SOURCES.txt           参考文献、方法与数据来源
-source/wn/ 和 source/zh/       词库授权及上游数据预处理代码
-SHA256SUMS.txt                  包内文件校验清单，清单自身除外
+想做语境消歧对照实验、语义扩散或多人盲评，先启动完整服务。
+Windows 双击“启动.cmd”，其他环境可在仓库根目录运行 python run.py --open。
+需要 Python 3.10 或以上版本，部分系统中命令名为 python3。保持控制台开启，结束后按 Ctrl+C。
+首次使用打开 http://127.0.0.1:8765/#guide 选择一项实验。下列地址按默认端口编写。
+多人课堂请参阅 docs/部署与演示.pdf 第 3 页。学生应连接教师机的局域网地址。
 
-四、复算与开发（可选）
-在包含 LexiGraph-Research.html 的解压根目录中打开终端。以下示例使用 Python 3.10 或更高版本。
-Windows 若使用 Python Launcher，可将 python 换为 py -3。重建只写入 source 下的新副本与缓存。
-为避免覆盖自己的工作文件，建议在刚解压的副本内执行。
+二、选择一个能检验的问题
 
-核对单个词义、首义基线和四组同样本对照，只依赖 Python 标准库
+1. 同一个拼写可以指向哪些概念？
+   http://127.0.0.1:8765/atlas
+   搜索 bank，按回车，切换右侧词义箭头。先看河岸与金融机构的英文释义，再比较上位词
+   slope 和 financial institution。固定词义，将展开深度依次改为 1、2、3 层。点击图例，
+   只看一种关系，再回到“关系筛选”恢复默认。记录词义编号、层数和关系范围。
+   一个词义可以对应多个同义表达。画布上显示的词条数量与全库词义节点数的统计单位不同。
+
+2. 句子中的证据能否改善词义判断？
+   http://127.0.0.1:8765/#study
+   先写下研究假设，再用教学样例运行对照实验。18 个目标词各有两个句子，首义基线命中 16 句，
+   扩展 Lesk 命中 34 句。两者命中 14 句，仅 Lesk 命中 20 句，仅首义命中 2 句，均未命中 0 句。
+   对照总体命中率 34/36、作答覆盖率 35/36 与已作答命中率 34/35。总体统计把弃答计为未命中。
+   在“误判与弃答”中展开 fly 与 mouse。前者恰好命中了误导词 pass，后者没有有效重合词。
+   把同一句话带回“语境消歧”，只改一条线索，比较两版的预测、证据来源和得分。
+   教学例句根据词典释义编写，便于核查算法，结果只描述这组句子。
+
+   自编样本入口 http://127.0.0.1:8765/#study/custom
+   先输入英文目标词，指定词性并查询词义，读完释义后填写语境、选择参考词义，再加入样本。
+   也可下载 JSON 模板。输入采用 UTF-8 编码，单批 1 至 100 条，文件不超过 2 MiB。
+   数组每项含 target（目标词）、pos（n、v、a 或 r）、text（完整英文句子）与 gold（词义编号）。
+   参考示例见 examples/context_cases.json。查询和分析会把输入发送到当前服务，请先去除私人信息。
+   独立验证时，先完成标注再查看预测。按目标词划分开发集和测试集，避免同词例句跨组泄漏。
+
+3. 路径越短，词义是否越相似？
+   http://127.0.0.1:8765/atlas?page=pair
+   双词比较选 dog.n.01 与 cat.n.01，核对共同上位概念 carnivore.n.01 和层级距离 4。
+   Path 取 1 / (4 + 1) = 0.2。结构信息量下的另外四个参考值见 docs/LexiGraph-科研版使用说明.pdf。
+   再试 wet.a.01 与 dry.a.01。形容词可以通过反义关系相连，层级指标却仅适用于同词性的名词或动词。
+   保留缺失原因，避免用 0 填补。遇到多个上位概念时，按页面所列路径与计算依据逐项检查。
+
+   全库近邻 http://127.0.0.1:8765/atlas?page=near
+   固定查询词义 A，改变相似度指标，记录前 10 名中有多少个相同词义。
+   相似度矩阵 http://127.0.0.1:8765/atlas?page=matrix
+   用 2 至 32 个词条或词义编号生成矩阵，点击单元格查看路径和公式。灰色空值表示无可用分数。
+
+4. 换一种选义策略能否提高与人工打分的排序相关性？
+   http://127.0.0.1:8765/atlas?page=paired
+   选择 SimLex-999、全部词性和 Lin。先比较“首义 · 结构”与“最高 Lin · 结构”，固定信息量定义。
+   两组各自有效的词对数为 703 与 810。四组设置取交集后共同保留 703 对，其中名词 666 对、动词 37 对。
+   在共同词对上，两个设置的 Spearman ρ 约为 0.4966 和 0.5965，未舍入数值之差约为 0.0998。
+   ρ 衡量排序相关性。最高 Lin 从多义候选中选择相似度最高的义对，未使用实际句子语境。
+   点击“估计 Δρ 的 95% 区间”，查看同一批索引的 500 轮配对重采样，随机种子为 42。
+   记录有效轮次、区间上下界和重复词依赖限制。更换为频次信息量后，逐项核对发生改选的词对。
+   导出四组明细，按 in_common = 1 筛选。核对不同设置保留的原始行号是否一致。
+   数据参考 Hill, Reichart & Korhonen (2015), SimLex-999，https://doi.org/10.1162/COLI_a_00237
+
+5. 图的范围会改变哪些结论？
+   http://127.0.0.1:8765/atlas?page=net
+   对照“全关系图”和“分类层级图”。两图均以 117,659 个词义为节点，合并方向与重复边并去掉自环。
+   全关系图得到 183,789 条无向边，分类层级图 97,666 条。比较连通分量时记录是否保留孤立节点。
+   http://127.0.0.1:8765/#diffuse
+   选择 forest.n.01、全部有向指针、重启概率 25%、节点上限 750。深度 2 得到 234 个词义和 488 条边。
+   切至深度 4 时触及上限，记录截断提示。全网概览统计的是无向图，语义扩散使用的是有向局部图。
+   固定深度再调整上限，观察前几名是否变化。扩散分数描述关联程度，不能替代层级相似度。
+
+三、保存结果并独立复算
+
+对照实验
+   运行后填写“研究笔记”，离开页面前点“导出完整实验 JSON”。该页不会自动保存。
+   让同伴在“导入样本或实验”中选择该文件，重新运行，检查版本、图谱文件及逐句预测是否一致。
+   “导出全部 CSV”保留所有输入行，筛选仅影响屏幕显示。
+
+图谱实验室
+   在相应页面点“记录实验”，进入“实验记录”添加备注，再选“导出全部”。
+   换机后在 http://127.0.0.1:8765/atlas?page=log 点“导入记录”并“复现实验”。
+   可先试 examples/演示实验记录.json。图谱记录与消歧对照实验使用独立格式，分别在原模块导入。
+   浏览器本机存储可能随站点、文件路径和设备而变化，分享前请检查样本和备注中的个人信息。
+
+自己的词对与课堂均分
+   http://127.0.0.1:8765/atlas?page=batch
+   进入“批量评测 → 词对评测 → 导入词对”，从 examples/词对导入模板.csv 开始。
+   按词一、词二、词性、参考分排列，以英文逗号或制表符分隔，每批最多 5,000 对。
+   参考分留空仍可计算相似度，人工相关性只使用同时具备有效评分与模型结果的行。
+   教师可导入课堂导出的班级均分。教师恢复凭证、逐人明细、数据库和备份均应私下保管。
+
+四、命令行复算与来源
+
+以下命令从工程根目录执行。输出文件建议写到单独的本地工作目录，避免覆盖已有结果。
+
   python source/mathwn/cli.py --html LexiGraph-Research.html --pair dog.n.01 cat.n.01
   python source/mathwn/cli.py --html LexiGraph-Research.html --simlex --out baseline.csv
   python source/mathwn/paired.py --html LexiGraph-Research.html --out check.json --csv four-runs.csv
   python source/mathwn/cli.py --html LexiGraph-Research.html --csv examples/词对导入模板.csv --out my-results.csv
 
-从 HTML 导出整个网络，文件可能很大。支持 all、tax 和 raw 三种视图，详见 source/csr/EXPORT.md
-  python source/csr/export_graph.py --html LexiGraph-Research.html --view all --out wordnet.graphml
-  python source/csr/export_graph.py --html LexiGraph-Research.html --view raw --out pointers.csv
-
-修改 HTML 样式或算法后，用包内数据重新组装。首次运行读取父目录的 HTML，之后使用 source/research.gz
-  python source/assemble.py
-
-完全离线地重算层级深度、去重子树、信息量和质量并重新构建
-  python source/rebuild.py
-若另装 Node.js 18 或更高版本，可以连同 Python 独立数值检查和 Worker 测试一起运行
-  python source/rebuild.py --check
-
-浏览器回归测试仅供开发者使用，另需已安装 Python Playwright 和 Chromium。BROWSER 环境变量可指定已有 Chromium 可执行文件。
-  python source/research_check.py
-  python source/map_test.py
-
-若已有 NLTK 原始 wordnet.zip 和 omw-1.4.zip，可分别放在 source/wn 和 source/zh 内。
-source/rebuild_from_upstream.py 仅供从原始压缩包重新预处理使用。缺少压缩包时此脚本会尝试从上游下载。
-日常使用、标准库复算、图导出和离线重建不需要运行它。
-
-五、结果的适用范围
-数据来自 Princeton WordNet 3.0、Chinese Open WordNet（OMW 1.4）、少量补充标签和 SimLex-999。
-中文仅作检索与参考，42,331 个词义有中文标签。计算基于英文词义编号。
-同义词属于同一 synset。局部图可显示多个词元，语义距离和全网统计按词义合并。
-有向 BFS 允许词汇指针在词义层面连通。可达只表明有路径。五项指标只使用同词性的名词或动词分类层级，不添加虚拟根。
-首义下共有 703 对进入评测。词性覆盖不平衡，不能把有效子集上的结果推广到整份数据。
-最高 Lin 统一选出一对词义后再评估所有指标，有多义词选择偏差。Bootstrap 未校正重复词依赖，区间用于描述。
-图计算在浏览器的本地 CPU Worker 上运行。全量稠密矩阵仅估算存储量，CSR 隐式存储单位权。示例时间不代表其他设备的性能。
-
-如基于内置基准进行展示，请引用 Hill, Reichart & Korhonen (2015), SimLex-999, Computational Linguistics 41(4), 665–695.
-https://doi.org/10.1162/COLI_a_00237
-词库版权声明随 HTML 内嵌，另见 source/wn/LICENSE.txt 与 source/zh/LICENSE.txt。转交数据时请一并保留。
+参考输出保存在 examples/SimLex-首义基线.csv 和 examples/SimLex-同样本四组.csv。
+词库与数据来源见 source/r2/SOURCES.txt，英文与中文词库许可分别见 source/wn/LICENSE.txt、
+source/zh/LICENSE.txt。中文标签供检索和阅读，计算使用英文词义编号。
+每次报告至少记录研究问题、样本来源、参考标注、固定条件、唯一改动、分母与排除项、结果、
+一个反例和一个适用范围限制。另附输入、可复算的 JSON、软件版本与词库版本。

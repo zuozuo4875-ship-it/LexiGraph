@@ -2,7 +2,9 @@
 
 ## 第一次打开
 
-解压工程或在仓库页面复制克隆地址后用 `git clone -b main 地址 LexiGraph`。在解压根目录或克隆目录中运行 `python run.py --open`。Windows 可以直接双击 `启动.cmd`。用新版 Edge 或 Chrome 访问控制台打印的地址，窗口保持运行。若没有 Python，`LexiGraph-Research.html` 可独立演示图谱、双词、批量和图计算。
+解压工程或执行 `git clone -b main https://gitee.com/minizuo/lexigraph.git LexiGraph`。进入工程根目录，运行 `python run.py --open`。Windows 可以直接双击 `启动.cmd`。用新版 Edge 或 Chrome 访问控制台打印的地址，窗口保持运行。若没有 Python，`LexiGraph-Research.html` 可独立演示图谱、双词、批量评测和全网结构。
+
+有 15 分钟时，选择“实验指引 → 消歧对照实验”，下载记录模板，先预测再运行。比较 mouse 和 fly 的分歧，替换一个线索词并重新标注，再导出完整实验 JSON。详见 [实验与复算](research.md)。
 
 ## 三分钟单人演示
 

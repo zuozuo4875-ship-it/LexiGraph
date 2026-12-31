@@ -1,4 +1,4 @@
-"""Run the 3.0 server. No pip, Node.js, or network download needed."""
+"""Run the LexiGraph server. No pip, Node.js, or network download needed."""
 import argparse
 import hashlib
 import ipaddress

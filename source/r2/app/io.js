@@ -59,7 +59,7 @@ async function boot(){
   const id = focus ?? W.forest[0]
   navigate(id,S[id][2][0],true,true)
   const tab = new URLSearchParams(location.search).get('page')
-  if (['pair','net','bench','batch','log'].includes(tab)) Lab.go(tab)
+  if (['pair','near','net','batch','paired','matrix','log'].includes(tab)) Lab.go(tab)
   $('#busy').hidden=true;query.disabled=false;document.querySelector('header').inert=false
  }catch(e){console.error(e);$('#busy').innerHTML='<b>词库打开失败</b><p>'+esc(e.message)+'</p>请将完整文件下载到本地后，用新版 Edge 或 Chrome 打开。'}
 }

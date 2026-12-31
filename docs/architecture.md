@@ -23,6 +23,8 @@ flowchart TD
 | --- | --- |
 | `source/wn`、`source/zh` | 从 Princeton WordNet 3.0 读取词义、例句、指针，按词义映射中文参考词。 |
 | `source/mathwn`、`source/r2` | 计算五种层级相似度，提供交互图谱与离线批量复算工具。 |
+| `web/guide.js`、`web/study.js` | 六个课题的操作与自查。网页实验调用现有词义查询、语境分析和样例接口，参考词义留在浏览器内做配对统计。 |
+| `scripts/replicate.py` | 直接从 HTML 加载词库，逐句复算、核对导出结果，按目标词分组重采样。无需运行 Web 服务。 |
 | `web/`、`scripts/make_challenges.py` | 提供服务首页、分析面板、课堂页面和从有向关系生成的 24 个路径挑战。 |
 | `server/http.py`、`server/service.py` | 校验请求、分发接口、选择词义并汇总模型与课堂得分。 |
 | `server/context.py`、`server/diffusion.py` | 分别按语境证据选义、在指定邻域内计算个性化 PageRank。 |

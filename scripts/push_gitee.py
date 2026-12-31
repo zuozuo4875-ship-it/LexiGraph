@@ -37,12 +37,13 @@ docs/home.png
 docs/quest.png
 docs/quickstart.pdf
 docs/storage.md
+docs/study.png
+docs/research.md
 docs/verification.md
 docs/wsd.png
 docs/部署与演示.pdf
 examples/SimLex-同样本四组.csv
 examples/SimLex-首义基线.csv
-examples/SpMM-示例计时.csv
 examples/context_cases.json
 examples/dog-cat.svg
 examples/forest.graphml
@@ -56,6 +57,7 @@ scripts/database.py
 scripts/make_challenges.py
 scripts/push_gitee.py
 scripts/python.cmd
+scripts/replicate.py
 scripts/smoke.py
 server/__init__.py
 server/classroom.py
@@ -119,6 +121,7 @@ tests/test_context.py
 tests/test_database.py
 tests/test_diffusion.py
 tests/test_publish.py
+tests/test_replicate.py
 vendor/WAITRESS-LICENSE.txt
 vendor/waitress-3.0.2-py3-none-any.whl
 web/app.css
@@ -126,11 +129,15 @@ web/app.js
 web/challenge.css
 web/challenge.js
 web/challenges.json
+web/guide.css
+web/guide.js
 web/index.html
 web/lab.js
 web/mark.svg
 web/rooms.js
 web/shared.js
+web/study.css
+web/study.js
 发布到Gitee.cmd
 启动.cmd
 启动课堂.cmd
@@ -247,7 +254,10 @@ def _history(root):
             hdr,rawname=entry.split(b"\t",1)
             mode,kind,key=hdr.split()
             name=rawname.decode("utf-8",errors="replace")
-            if name not in FILES or kind!=b"blob" or mode not in (b"100644",b"100755"):
+            # A retired timing sample belongs to earlier releases only.
+            archived = (n > 0 and name == 'examples/SpMM-示例计时.csv'
+                        and key == b'33d9b7e8476f032bdd8a428e5b351d6ee8db2cd9')
+            if (name not in FILES and not archived) or kind!=b"blob" or mode not in (b"100644",b"100755"):
                 raise PublishError("main 历史含未批准的路径或链接。请使用已核对的原始发布包。")
             paths.add(name)
             blobs[key]=name

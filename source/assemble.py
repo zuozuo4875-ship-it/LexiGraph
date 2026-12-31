@@ -31,7 +31,7 @@ js=['mathwn/sim.js','orbit/orbit.js']+[base+s+'.js' for s in ['land','base','gra
 script='\n'.join(read(f) for f in js)
 assert '</script' not in script.lower()
 t=t.replace('/*STYLE*/',read(base+'style.css')+'\n'+read(res+'lab.css')+('\n'+read(res+'network.css') if (p/res/'network.css').exists() else '')).replace('/*SCRIPT*/',script)
-t=t.replace('@@CSR@@',read('csr/worker.js'))
+t=t.replace('@@NETWORK@@',read('csr/worker.js'))
 t=t.replace('@@NOTICES@@','\n\n'.join(read(k) for k in ['r2/SOURCES.txt','wn/LICENSE.txt','zh/LICENSE.txt']))
 t=t.replace('@@DATA@@',base64.b64encode(payload).decode())
 write('LexiGraph-Research.html',t)

@@ -12,7 +12,7 @@ from .context import ContextEngine
 from .diffusion import explore
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "3.0.0"
+VERSION = "3.1.0"
 HTML = ROOT / 'LexiGraph-Research.html'
 API = {
     "health": ("GET", "检查服务和词库版本", {}),

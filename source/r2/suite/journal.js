@@ -3,7 +3,6 @@ function updateCount(){$('#nLogs').textContent=log.length||''}
 function currentRecord(full=false){
  let core
  if(tab==='net')core=networkRecord()
- if(tab==='bench')core=benchRecord()
  if(tab==='pair'&&pairView==='near'){
    if(!nearRows)return null
    core={name:sid(pairA.id)+' · 全库近邻',params:{near:true,a:sid(pairA.id),x:pairA.w,k:nearK,score:nearKey,pool:nearPool},
@@ -47,7 +46,7 @@ function exportCurrent(){
  jsonOut(tab+'-results',entry)
 }
 function validate(item){
- if(!item||!['net','bench','pair','batch'].includes(item.tab)||typeof item.name!=='string'||typeof item.brief!=='string'||!item.params||!item.data||item.meta?.version!==cfg.version||typeof item.created!=='string'||typeof item.notes!=='string')throw Error('未知记录格式，请用本程序导出的记录文件')
+ if(!item||!['net','bench','pair','batch'].includes(item.tab)||typeof item.name!=='string'||typeof item.brief!=='string'||!item.params||!item.data||![cfg.version,'LexiGraph Research 2.0'].includes(item.meta?.version)||typeof item.created!=='string'||typeof item.notes!=='string')throw Error('未知记录格式，请用本程序导出的记录文件')
  const p=item.params
  if(item.tab==='pair'){
    if(p.near){if(!S[sidOf(p.a)]||typeof p.x!=='string'||!['5','15','50','100'].includes(p.k)||!ranks.includes(p.score)||!['all','peers'].includes(p.pool))throw Error('无效的检索条件')}
@@ -83,21 +82,24 @@ function replay(item){
    view=p.view;method=p.method;pageNo=0;needle='';ci=null
    if(view==='matrix')customText=p.customText
    else{if(view==='paired'){contrast=p.contrast;pairCI=null}scope=p.scope;source=p.source;policy=p.policy;if(p.source==='user')userRows=structuredClone(p.rows)}
-  }else restoreNetwork(p,item.tab==='bench')
+  }else if(item.tab==='net')restoreNetwork(p)
+  else return
   go(item.tab)
-  if(item.tab==='bench')notice('已恢复参数，点击运行即可在当前设备重新计时')
   if(item.tab==='batch'&&view==='paired'&&item.data.ci&&!$('#diffCI').disabled)pairedCI()
   if(item.tab==='batch'&&view==='eval'&&item.data.ci&&batch.rated.length>=4)bootCI()
  }catch(e){notice(e.message)}
 }
+// Prior editions can include retired experiments. Preserve their raw JSON
+// and notes alongside supported records without offering an invalid replay.
+const recordLabel=o=>dic[o.tab]||'历史记录 · 仅供查阅'
 function journal(){
  const items=log.map((o,i)=>`<article class="logEntry">
- <div class="rrow spaceR"><span class="labelTag">${dic[o.tab]}</span><small>${esc(new Date(o.created).toLocaleString('zh-CN',{hour12:false}))}</small></div>
+ <div class="rrow spaceR"><span class="labelTag">${recordLabel(o)}</span><small>${esc(new Date(o.created).toLocaleString('zh-CN',{hour12:false}))}</small></div>
  <h2>${esc(o.name)}</h2><p>${esc(o.brief)}</p>
- <textarea rows="2" data-note="${i}" placeholder="记录观察、疑问或下一步设想…" maxlength="5000">${esc(o.notes)}</textarea>
- <div class="rrow"><button data-replay="${i}" class="btn solid">${icon('reset')}${o.tab==='bench'?'恢复参数':'复现实验'}</button><button class="btn" data-detail="${i}">查看数据</button><button class="btn" data-single="${i}">JSON</button><div class="grow"></div><button data-remove="${i}" class="btn">移除</button></div></article>`).join('')
+ <textarea rows="2" data-note="${i}" placeholder="我预计…　固定…　改变…　观察到…　还无法说明…" maxlength="5000">${esc(o.notes)}</textarea>
+ <div class="rrow"><button data-replay="${i}" class="btn solid" ${o.tab==='bench'?'hidden disabled':''}>${icon('reset')}复现实验</button><button class="btn" data-detail="${i}">查看数据</button><button class="btn" data-single="${i}">JSON</button><div class="grow"></div><button data-remove="${i}" class="btn">移除</button></div></article>`).join('')
  $('#lab').innerHTML=heading('实验记录','在本机保留参数、结果与笔记。跨电脑或更换文件位置前，建议先导出 JSON。',button('restoreLog','导入记录','upload')+button('printLog','打印摘要','file')+button('saveLog','导出全部','download','btn solid'))+
- '<input hidden id="logFile" type="file" accept=".json">'+(items?'<div class="journalGrid">'+items+'</div>':card('还没有实验记录','<p>在双词比较、批量评测、全网概览或图计算中点击“记录实验”，结果会出现在这里。程序不会将词条或实验发送到服务器。</p>'+button('goPair','比较 dog 和 cat','pair','btn solid')))
+ '<input hidden id="logFile" type="file" accept=".json">'+(items?'<div class="journalGrid">'+items+'</div>':card('还没有实验记录','<p>在双词比较、批量评测或全网概览中点击“记录实验”，结果会出现在这里。程序不会将词条或实验发送到服务器。</p>'+button('goPair','比较 dog 和 cat','pair','btn solid')))
  $('#saveLog').onclick=exportCurrent;$('#printLog').disabled=$('#saveLog').disabled=!log.length
  if($('#goPair'))$('#goPair').onclick=()=>chooseExample(0)
  $('#restoreLog').onclick=()=>$('#logFile').click()
@@ -126,8 +128,10 @@ function journal(){
     let details=''
     if(o.tab==='batch'&&o.params.view==='eval'&&o.data.metrics)details=table(['指标','Spearman ρ','Pearson r'],ranks.map(k=>[metric[k],fmt(o.data.metrics[k]?.rho,5),fmt(o.data.metrics[k]?.r,5)]))
     if(o.tab==='batch'&&o.params.view==='paired'&&Array.isArray(o.data.arms))details=table(['同样本 ρ',...ranks.map(k=>metric[k])],o.data.arms.map(a=>[esc(a?.name),...ranks.map(k=>fmt(a?.scores?.[k]?.rho,5))]))
-    if(o.tab==='pair'&&Array.isArray(o.data.displayPath))details='<p>'+esc(o.data.displayPath.join(' → '))+'</p>'+table(ranks.map(k=>metric[k]),[ranks.map(k=>fmt(o.data[k],5))])
-    return `<section><small>${dic[o.tab]} · ${esc(o.created)}</small><h2>${esc(o.name)}</h2><p>${esc(o.brief)}</p>${details}<p style="white-space:pre-wrap">${esc(o.notes)}</p></section>`
+    if(o.tab==='net'&&Array.isArray(o.data.comparison?.columns)&&Array.isArray(o.data.comparison?.rows))
+     details=table(o.data.comparison.columns.map(x=>esc(String(x))),o.data.comparison.rows.filter(Array.isArray).map(row=>row.map(x=>esc(String(x)))))
+   if(o.tab==='pair'&&Array.isArray(o.data.displayPath))details='<p>'+esc(o.data.displayPath.join(' → '))+'</p>'+table(ranks.map(k=>metric[k]),[ranks.map(k=>fmt(o.data[k],5))])
+    return `<section><small>${recordLabel(o)} · ${esc(o.created)}</small><h2>${esc(o.name)}</h2><p>${esc(o.brief)}</p>${details}<p style="white-space:pre-wrap">${esc(o.notes)}</p></section>`
   }).join('')
   document.body.appendChild(sheet);window.print();sheet.remove()
  }

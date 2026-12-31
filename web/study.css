@@ -1,0 +1,77 @@
+.studyDesign,.studyConclusion {
+ display:grid;
+ grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);
+ gap:20px
+}
+.studyDesign {align-items:start}
+.studyDesign>.block,.studyOverview,.studyConclusion>div,.studyConclusion>label {min-width:0}
+.studyDesign>.block:first-child {display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.studyDesign>.block:first-child details {margin-top:0}
+.studyDesign .line {align-items:end}
+.studyDesign .line.spread {align-items:center}
+.studyDesign .line>.grow {min-width:90px}
+.studyDesign #studyDemo .ref {display:block;margin-top:7px;font-size:13px}
+#studyStatus {font-size:13px;align-self:center;color:var(--mint);overflow-wrap:anywhere}
+#studyStatus.studyError {color:#a13d21}
+#studyCustom {display:grid;gap:10px;grid-template-columns:minmax(0,1fr);font-size:13px}
+#studyList {max-height:160px;overflow:auto}
+#studyList>div {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;border-bottom:1px solid var(--border)}
+#studyList button {padding:8px 0;color:var(--main);text-align:left}
+#studyList [data-edit] {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--ink)}
+#studyList [data-edit]:hover {color:var(--main)}
+#studyList [data-edit] b {margin-right:8px;color:var(--main)}
+#studyEditor {background:#f6f8fc;padding:12px 15px;border-radius:12px}
+#studyEditor:not([open]) summary {margin:0}
+#studyEditor[open]>label,#studyEditor[open]>.line {margin-top:13px;color:var(--ink)}
+#studyEditor small {display:block;margin-top:6px;overflow-wrap:anywhere}
+.studyOverview {align-self:stretch;font-size:14px}
+.studyOverview ol {margin:16px 0;padding-left:22px}
+.studyOverview li {padding:3px 3px 7px;line-height:1.8}
+.studyOverview li::marker {color:var(--main);font-weight:bold}
+.study .studyExample {
+ background:#eef5ff;
+ font:20px/1.55 Georgia,serif;
+ padding:14px 20px;
+ border-radius:12px
+}
+.studyExample mark {background:#cbefdf;color:#15534d;padding:0 3px}
+.studyDelta {font-size:14px;margin:13px 0;color:var(--main)}
+.studyDelta strong {font:700 34px/1.3 Arial,sans-serif;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.studyDelta span {display:inline-block;color:var(--muted);font-size:13px}
+.studyBar {display:grid;grid-template-columns:1fr auto;gap:6px 8px;align-items:center;margin:12px 0}
+.studyBar>span {font-variant-numeric:tabular-nums}
+.studyBar>div {display:flex;grid-column:1/-1;justify-content:space-between;height:12px;background:#e1e6f0;border-radius:6px;overflow:hidden}
+.studyLegend {display:flex;gap:14px;font-size:12px;color:var(--muted)}
+.studyLegend span:before {content:'';display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;background:#e1e6f0}
+.studyBar i:first-child,.studyLegend span:first-child:before {background:#128879}
+.studyBar i:last-child,.studyLegend span:last-child:before {background:#e8a161}
+.studyPairs {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:18px}
+.studyPairs button {padding:10px 5px;background:#f4f6fc;border-radius:10px;font-size:13px;color:#46587b}
+.studyPairs strong {display:block;color:var(--navy);font:bold 22px/1.5 Arial,sans-serif}
+.studyPairs button:hover {background:#e9edff;color:var(--main)}
+#studyResults {scroll-margin-top:14px}
+#studyTable .scroller {max-height:450px}
+#studyTable .tabular {min-width:830px;table-layout:fixed}
+#studyTable th {position:sticky;top:0}
+#studyTable th:first-child {width:13%}
+#studyTable th:nth-child(2) {width:30%}
+#studyTable th:last-child {width:85px}
+#studyTable details {margin:0;overflow-wrap:anywhere}
+#studyTable summary {color:var(--ink);margin:0}
+#studyTable summary:hover {color:var(--main)}
+#studyTable details[open] summary {margin-bottom:8px}
+.studyConclusion {margin-top:23px;align-items:start}
+.studyConclusion p {font-size:14px}
+.studyConclusion small {display:block;margin-top:9px}
+@media(max-width:1100px){
+ .studyPairs {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:840px){
+ .studyDesign,.studyConclusion {grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:460px){
+ .study .btn {padding:8px 10px;font-size:13px}
+ .study .studyExample {font-size:18px;padding:12px 14px}
+ .studyBar {font-size:13px}
+ #studyEditor {padding:10px}
+}

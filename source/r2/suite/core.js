@@ -5,7 +5,6 @@ const content=$('#labBody'),tabs=$('#labNav'),graphTab=$('#atlas')
 const fmt=(n,p=3)=>Number.isFinite(n)?n.toFixed(p):'—'
 const num=n=>Number.isFinite(n)?n.toLocaleString('en-US'):'—'
 const percent=(x,p=1)=>Number.isFinite(x)?fmt(100*x,p)+'%':'—'
-const bytes=b=>b>=2**30?fmt(b/2**30,2)+' GiB':b>=2**20?fmt(b/2**20,2)+' MiB':fmt(b/1024,1)+' KiB'
 const cap=(x,n=24)=>x.length>n?x.slice(0,n-1)+'…':x
 const pos=id=>S[id]?.[1]==='s'?'a':S[id]?.[1]
 const word=id=>S[id]?.[2][0]||''
@@ -15,22 +14,21 @@ const today=()=>new Date().toISOString()
 const ranks=['path','wup','lch','res','lin']
 const metric={path:'Path',wup:'Wu–Palmer',lch:'LCH',res:'Resnik',lin:'Lin'}
 const tone=['#4e58d9','#148a84','#9260ce','#cc763d','#2875ae']
-const dic={map:'图谱探索',pair:'双词比较',batch:'批量评测',net:'全网概览',bench:'图计算',log:'实验记录'}
+const dic={map:'图谱探索',pair:'双词比较',batch:'批量评测',net:'全网概览',log:'实验记录'}
 const glyphs={
 map:'<circle cx="5" cy="8" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="17" cy="19" r="2.5"/><path d="m7 9 8 8M7 7l9-2m2 3-1 8"/>',
 pair:'<circle cx="4" cy="6" r="2.6"/><circle cx="20" cy="18" r="2.6"/><path d="M7 6h8a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h8"/>',
 batch:'<path d="M3 3v18h18M8 16v-4m5 4V5m5 11V9"/>',
 net:'<circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.5" ry="9.5"/><path d="M3 12h18"/>',
-bench:'<rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx=".5"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3"/>',
 log:'<path d="M6 3h14v18H6a2.5 2.5 0 0 1-2-2.5v-13A2.5 2.5 0 0 1 6 3ZM4 18q1-2 3-2h13M9 8h6m-6 4h4"/>',
 swap:'<path d="M3 7h18l-4-4M21 17H3l4 4"/>',play:'<path d="M6 3l14 9-14 9Z"/>',upload:'<path d="M12 15V3l5 5m-5-5-5 5M4 15v5h16v-5"/>',
 pin:'<path d="M5 4q0-1 1-1h12q1 0 1 1v17l-7-5-7 5Z"/>',
 checklist:'<path d="m3 6 2 2 3-4m3 2h10M3 13l2 2 3-4m3 2h10M4 20h17"/>'
 }
 Object.assign(paths,glyphs)
-let tab='map',space=false,extra,icMode='intrinsic',icTagged,stats=null,engine=null,job=null,log=[],stage='',progress=0,workerError='',orbitZoom=1
+let tab='map',space=false,extra,icMode='intrinsic',icTagged,log=[],orbitZoom=1
 const icNames={intrinsic:'结构信息量',tagged:'标注频次信息量'}
-const cfg={version:'LexiGraph Research 2.0',wordnet:'Princeton WordNet 3.0',language:'Chinese Open WordNet 1.4 + supplementary labels',root:'actual roots only',distance:'minimum sum of upward hops via a common hypernym, @ and @i',hierarchy:'longest root-to-node depth, root=1',simlex:'Hill, Reichart & Korhonen (2015), https://doi.org/10.1162/COLI_a_00237'}
+const cfg={version:'LexiGraph Research 3.1.0',wordnet:'Princeton WordNet 3.0',language:'Chinese Open WordNet 1.4 + supplementary labels',root:'actual roots only',distance:'minimum sum of upward hops via a common hypernym, @ and @i',hierarchy:'longest root-to-node depth, root=1',simlex:'Hill, Reichart & Korhonen (2015), https://doi.org/10.1162/COLI_a_00237'}
 const provenance=()=>({...cfg,ic:icMode,definition:icMode==='intrinsic'?'ln(POS size / unique subtree size)':'ln(total POS mass / unique subtree mass). mass per synset = WordNet index.sense tags + 1'})
 function init(data){
  extra=data;setIC('intrinsic');pairView='path';pairA=resolve('dog.n.01');pairB=resolve('cat.n.01')
@@ -79,7 +77,9 @@ function actionsFor(n){
  $('#intoPair').onclick=()=>{pairView='path';if(n.id!==pairA.id&&n.id!==pairB.id)pairA={id:n.id,w:n.w};go('pair')}
 }
 function go(k){
- if(!(k in dic))return
+ if(k==='near'){pairView='near';k='pair'}
+ if(k==='paired'||k==='matrix'){view=k;k='batch'}
+ if(!Object.hasOwn(dic,k))return
  if(tab==='map'&&space)Orbit.close()
  closeMenus();hideTip();if(modal.open)modal.close()
  info.classList.remove('open')
@@ -102,7 +102,7 @@ function render(){
  const last=content.scrollTop
  if(tab==='map')return
  content.innerHTML='<div id="lab"></div>'
- ;({pair:comparison,batch:batchPage,net:netPage,bench:benchPage,log:journal})[tab]()
+ ;({pair:comparison,batch:batchPage,net:netPage,log:journal})[tab]()
  content.scrollTop=last
 }
 function resolve(t,p=''){
@@ -156,7 +156,10 @@ function methods(){
  <h4>评测与引用</h4><p>Spearman 对并列值取平均秩，Pearson 直接用原始数值。跳过无效项，不用零填充。首义基线未做语境消歧，最高 Lin 会偏向多义词。</p><p>SimLex-999 · Hill, Reichart & Korhonen (2015)。作者给出词性和 0–10 的人工相似度评分。详见程序帮助中的数据与文献说明。</p>`)
 }
 function moreHelp(){
- $('#inner h2').insertAdjacentHTML('afterend',`<p>按上方标签在图谱、双词比较、批量评测、全网概览、图计算和实验记录间切换。图谱中点击 3D 可旋转网络。顶部搜索始终跳转图谱，比较两个词请在“双词比较”内搜索。</p><div class="tags"><button id="toMethods">算法与评测口径</button><button id="startPair">比较 dog 和 cat</button></div>`)
+ $('#inner h2').insertAdjacentHTML('afterend',`<p>先搜索 bank，用右侧词义箭头切换河岸和金融机构。分别查看上位词，再切换展开层数。比较两词时，在“双词比较”里明确选择 A 和 B 的词义。</p>
+ <p>要检验相似度指标，打开“批量评测 → 同样本对照”。固定词对，再改变选义策略或信息量。要研究连边规则，打开“全网概览”下载对照表。</p>
+ <p>点击“记录实验”，在“实验记录”里写下假设、样本、结果和限制。用 JSON 保存参数，换设备后可导入复算。</p><div class="tags"><button id="toMethods">算法与评测口径</button><button id="startPair">比较 dog 和 cat</button><button id="startPaired">同样本对照</button><button id="startNetwork">全网概览</button></div>`)
+ $('#startPaired').onclick=()=>go('paired');$('#startNetwork').onclick=()=>go('net')
  $('#toMethods').onclick=methods;$('#startPair').onclick=()=>{pairView='path';pairA=resolve('dog.n.01');pairB=resolve('cat.n.01');go('pair')}
 }
 function normValue(o,k,id){

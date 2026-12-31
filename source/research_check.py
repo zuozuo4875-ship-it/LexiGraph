@@ -93,30 +93,51 @@ with sync_playwright() as pl:
   checkrows(dl('#matCsv','matrix.csv'),4);snap()
   mat=capture('matrix')['data']['matrix'];assert mat[1][3]==1 and mat[0][2] is None
   click('[data-u="2"][data-v="0"]');ok();print('PASS imports, matrix, CSV and bootstrap')
-  tab('net');p.wait_for_selector('#nwCSV',timeout=18000);assert '183,789' in txt()
-  click('#nwScale [data-key=log]');click('#nwKind [data-key=tax]');assert '97,666' in txt()
-  dl('#nwCSV','network.csv');snap();click('#nwGoBench')
-  sel('nwSize','series');sel('nwRounds','3');click('#nwRun')
-  p.wait_for_selector('#nwBenchCSV',timeout=45000);rows=capture('spmm')['data']['rows']
-  assert len(rows)==6 and rows[-1]['nnz']==367578 and all(r['csr']['maxAbs']==0 for r in rows)
-  print('PASS both projections, 6 SpMM sizes',[(r['size'],r['csr']['median']) for r in rows])
-  dl('#nwBenchCSV','bench.csv');snap();tab('log');p.fill('[data-note="0"]','可复现测量')
+  tab('net');p.wait_for_selector('#nwCSV',timeout=18000);assert '183,789' in txt('.kpis')
+  assert p.locator('[data-page]').count()==5
+  comparison=capture('network')['data']['comparison']
+  expected=[['词义节点',117659,117659,0],['无向边',97666,183789,86123],
+            ['孤立节点',22002,1009,-20993],['连通分量',22318,1377,-20941]]
+  assert comparison['rows'][:4]==expected
+  report=dl('#nwContrastCSV','comparison.csv')
+  checkrows(report,7)
+  with report.open(encoding='utf-8-sig',newline='') as fp:
+   rows=list(csv.reader(fp))
+   assert rows[0]==comparison['columns']
+   assert rows[1:5]==[list(map(str,r)) for r in expected]
+  snap();shot('network')
+  click('#nwScale [data-key=log]');click('#nwKind [data-key=tax]');assert '97,666' in txt('.kpis')
+  assert capture('taxonomy')['data']['comparison']==comparison
+  dl('#nwCSV','network.csv');snap()
+  print('PASS both projections and matched-node comparison CSV')
+  tab('log');p.fill('[data-note="0"]','固定节点数，比较关系范围')
   log=dl('#saveLog','book.json');assert len(json.loads(log.read_bytes())['records'])==7
   click('[data-remove="0"]');click('#undoR');p.reload();p.wait_for_selector('#busy[hidden]',state='attached',timeout=15000);tab('log')
-  assert p.locator('[data-note="0"]').input_value()=='可复现测量'
+  assert p.locator('[data-note="0"]').input_value()=='固定节点数，比较关系范围'
   p.evaluate("localStorage.clear()");p.reload();p.wait_for_selector('#busy[hidden]',state='attached',timeout=15000);tab('log')
   p.set_input_files('#logFile',log);p.wait_for_selector('[data-replay="6"]');shot('journal')
   click('[data-replay="4"]');p.wait_for_selector('#diffRange',timeout=20000);print('Replayed',txt('#diffRange'))
   assert '703 / 999' in txt()
   tab('log');click('[data-replay="3"]');assert 'wet' in txt()
-  tab('log');click('[data-replay="0"]');assert p.input_value('#nwSize')=='series'
-  print('PASS local storage, restore, undo, replay')
+  tab('log');click('[data-replay="0"]');assert '97,666' in txt('.kpis')
+  tab('log');click('[data-replay="1"]');assert '183,789' in txt('.kpis')
+  tab('log')
+  legacy=dict(json.loads(log.read_bytes())['records'][0],tab='bench',name='旧版实验',
+              params=dict(size=256,dim=8,rounds=3,seed=42),data={})
+  p.set_input_files('#logFile',dict(name='old.json',mimeType='application/json',buffer=json.dumps(legacy).encode()))
+  p.wait_for_selector('[data-replay="7"]')
+  assert '历史记录' in txt() and not p.locator('[data-replay="0"]').is_visible()
+  assert json.loads(dl('[data-single="0"]','old-export.json').read_bytes())==legacy
+  print('PASS local storage, restore, undo, replay and read-only legacy data')
   for w,h in [(1920,1080),(1366,768),(390,844)]:
    p.set_viewport_size({'width':w,'height':h})
-   for x in ['log','pair','batch','net','bench','map']:
+   for x in ['log','pair','batch','net','map']:
     tab(x);p.wait_for_timeout(120)
     assert p.evaluate('document.body.scrollWidth<=innerWidth+1 && document.querySelector("#labBody").scrollWidth<=innerWidth+1'),(w,x)
-  ok();print('PASS viewport checks and strictly offline requests')
+  for page,selector in [('matrix','#matrixRun'),('paired','#sameOut'),('near','#nearCSV')]:
+   p.goto(url+'?page='+page)
+   p.wait_for_selector(selector,timeout=20000)
+  ok();print('PASS viewport checks, deep links and strictly offline requests')
  finally:
   print('Errors',errors,'network',network)
   if sys.exc_info()[0]:p.screenshot(path=out/'error.png')

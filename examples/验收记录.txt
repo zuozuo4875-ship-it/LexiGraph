@@ -6,8 +6,8 @@ Spearman ρ 的 95% 区间　0.434 至 0.552 · 有效 500 / 500
 PASS 120 correlations on shared samples, all/n/v
 Δρ 的 95% 区间　0.0466 至 0.1540　有效 500 / 500
 PASS imports, matrix, CSV and bootstrap
-PASS both projections, 6 SpMM sizes [(256, 0.06484374999854481), (1024, 0.24375000000873115), (2048, 0.6187499999941792), (10000, 2.9000000001396984), (50000, 16.300000000279397), (117659, 42.799999999813735)]
+PASS both projections and matched-node comparison CSV
 Replayed Δρ 的 95% 区间　0.0466 至 0.1540　有效 500 / 500
-PASS local storage, restore, undo, replay
-PASS viewport checks and strictly offline requests
+PASS local storage, restore, undo, replay and read-only legacy data
+PASS viewport checks, deep links and strictly offline requests
 Errors [] network []

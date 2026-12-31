@@ -35,6 +35,43 @@ def browser_test(browser,url,tmp):
     p=prepare()
     try:
         p.wait_for_selector('#analyze');shot(p,'home')
+        p.click('#mainnav a[href="#guide"]')
+        expect(p.locator('.guideNav a')).to_have_count(6)
+        p.click('[data-step="0"]')
+        p.click('.guideNav a[href="#guide/lesk"]')
+        with p.expect_download() as doc:
+            p.click('#guideDownload')
+        template=doc.value.path().read_text(encoding='utf-8')
+        assert '消歧对照实验' in template and 'SHA-256' in template
+        p.click('.guideNav a[href="#guide/bank"]')
+        expect(p.locator('[data-step="0"]')).to_be_checked()
+        p.click('#mainnav a[href="#study"]')
+        p.click('#studyRun')
+        expect(p.locator('#studyTable tbody tr')).to_have_count(36)
+        expect(p.locator('#studyOverview')).to_contain_text('+50.0')
+        p.select_option('#studyFilter','loss')
+        expect(p.locator('#studyTable tbody tr')).to_have_count(2)
+        assert 'mouse' in p.inner_text('#studyTable') and 'fly' in p.inner_text('#studyTable')
+        shot(p,'study')
+        with p.expect_download() as export:
+            p.click('#studyCSV')
+        with export.value.path().open(encoding='utf-8-sig',newline='') as f:
+            assert len(list(csv.reader(f)))==37
+        with p.expect_download() as saved:
+            p.click('#studyJSON')
+        report=tmp/'study.json'
+        saved.value.save_as(report)
+        record=json.loads(report.read_text(encoding='utf-8'))
+        assert record['stats']['correct']==34 and record['stats']['covered']==35
+        subprocess.run([sys.executable,'-B',str(BASE/'scripts/replicate.py'),str(report)],check=True,timeout=60)
+        record['rows'][0]['prediction']='other.n.01'
+        report.write_text(json.dumps(record),encoding='utf-8')
+        p.set_input_files('#studyImport',report)
+        expect(p.locator('#studyCount')).to_contain_text('36 / 100')
+        p.click('#studyRun')
+        expect(p.locator('#studyReplay')).to_contain_text('行号 1',timeout=30000)
+        p.click('#mainnav a[href="#home"]')
+        print('PASS research guide, paired study, full CSV, independent CLI and replay comparison')
         p.click('button[data-case="1"]');p.click('#analyze')
         p.wait_for_selector('.syn')
         assert 'financial' in p.inner_text('.syn')
@@ -122,10 +159,10 @@ def browser_test(browser,url,tmp):
         t.goto(url+'atlas?sense=bank.n.01')
         t.wait_for_selector('#busy[hidden]',state='attached',timeout=15000)
         assert t.evaluate('S[root().id][0]')=='bank.n.01'
-        print('PASS 3 students, state sync, export, key recovery, 2.0 CSV import, deep links')
+        print('PASS 3 students, state sync, export, key recovery, atlas CSV import, deep links')
         for w,h in [(390,844),(1024,768),(1920,1080)]:
             p.set_viewport_size({'width':w,'height':h})
-            for route,sel in [('home','#analyze'),('wsd','#saveWsd'),('wsd/test','#only'),('diffuse','#rankCsv'),('class','#pool'),('quest','[data-quest-pick]'),('api','#send')]:
+            for route,sel in [('home','#analyze'),('guide','#guideDownload'),('study','#studyRun'),('study/custom','#studyCount'),('wsd','#saveWsd'),('wsd/test','#only'),('diffuse','#rankCsv'),('class','#pool'),('quest','[data-quest-pick]'),('api','#send')]:
                 p.goto(url+'#'+route)
                 p.wait_for_selector(sel)
                 p.wait_for_timeout(260)
