@@ -107,24 +107,34 @@ export async function diffusion(root,key){
   el('#rankCsv').onclick=()=>csv('pagerank.csv',[['query','family','depth','restart','limit','synset','score','hops','path'],...d.results.map(r=>[d.seed.synset,d.family,d.depth,d.restart,d.limit,r.synset,r.score,r.hops,r.path.join(' > ')])])
  }
  let rev=0
+ function clearResult(message){
+  el('#saveGraph').disabled=true;el('#saveGraph').onclick=null
+  el('#spread').innerHTML='<p class="tip">'+esc(message)+'</p>'
+ }
  async function run(){
   const v=++rev
-  el('#calc').disabled=true;el('#saveGraph').disabled=true
+  el('#calc').disabled=true;clearResult('正在计算扩散…')
   try{
-   const word=el('#seed').value.trim(),matches=await api('senses',{word})
-   if(v!==rev)return
-   if(!matches.items.length)throw Error('未找到词义，请检查输入。')
-   el('#options').innerHTML=matches.items.length>1?'<label class="grow">当前使用首项，可切换词义<select id="chooseSense">'+matches.items.map(o=>`<option value="${esc(o.synset)}">${esc(o.synset+' · '+o.gloss.slice(0,100))}</option>`).join('')+'</select></label>':''
-   async function load(s){
-    const seq=++rev
-    const d=await api('diffusion',{word:s,family:el('#family').value,depth:+el('#depth').value,restart:el('#restart').value/100,limit:+el('#cap').value})
-    if(rev===seq)render(d)
+   let word=el('#chooseSense')?.value
+   if(!word){
+    const matches=await api('senses',{word:el('#seed').value.trim()})
+    if(v!==rev)return
+    if(!matches.items.length)throw Error('未找到词义，请检查输入。')
+    word=matches.items[0].synset
+    if(matches.items.length>1){
+     el('#options').innerHTML='<label class="grow">起点词义（默认首项，可切换）<select id="chooseSense">'+matches.items.map(o=>`<option value="${esc(o.synset)}">${esc(o.synset+' · '+o.gloss.slice(0,100))}</option>`).join('')+'</select></label>'
+     el('#chooseSense').onchange=run
+    }
    }
-   if(el('#chooseSense'))el('#chooseSense').onchange=e=>load(e.target.value)
-   await load(matches.items[0].synset)
-  }catch(e){el('#spread').textContent=e.message;el('#options').innerHTML=''}finally{el('#calc').disabled=false}
+   const d=await api('diffusion',{word,family:el('#family').value,depth:+el('#depth').value,restart:el('#restart').value/100,limit:+el('#cap').value})
+   if(v===rev)render(d)
+  }catch(e){if(v===rev)clearResult(e.message)}finally{if(v===rev)el('#calc').disabled=false}
  }
  el('form').onsubmit=e=>{e.preventDefault();run()}
- el('form').oninput=()=>{rev++;el('#options').innerHTML='';el('#spread').innerHTML='<p class="tip">参数已修改，请点击计算扩散。</p>';el('#saveGraph').disabled=true}
+ el('form').oninput=e=>{
+  rev++;el('#calc').disabled=false
+  if(e.target===el('#seed'))el('#options').innerHTML=''
+  clearResult('参数已修改，请点击计算扩散。')
+ }
  await run()
 }
