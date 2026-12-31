@@ -1,0 +1,9 @@
+LexiGraph Research 2.0
+Princeton WordNet 3.0. Synset metadata and taxonomy from the same database. Smoothed weights derived from index.sense tag_cnt, summed once over each synset's unique descendants including itself, with one pseudocount per synset.
+Chinese Open WordNet via Open Multilingual Wordnet 1.4, plus labels in app/supplement.json.
+SimLex-999 (word1, word2, POS, similarity; POS lowercased), Felix Hill, Roi Reichart & Anna Korhonen, 2015. SimLex-999: Evaluating Semantic Models with (Genuine) Similarity Estimation. Computational Linguistics 41(4), 665–695. https://doi.org/10.1162/COLI_a_00237
+Data and author citation request: https://fh295.github.io/simlex.html
+Download: https://fh295.github.io/SimLex-999.zip
+SHA256 30f40eb18f41b08b65dfbc328f473e8b69ba444b1c9d053c1adde2324fc76315
+Methods: Wu & Palmer (1994), Verb Semantics and Lexical Selection. Leacock & Chodorow (1998), Combining Local Context and WordNet Similarity for Word Sense Identification. Resnik (1995), Using Information Content to Evaluate Semantic Similarity in a Taxonomy. Lin (1998), An Information-Theoretic Definition of Similarity. Seco, Veale & Hayes (2004), An Intrinsic Information Content Metric for Semantic Similarity in WordNet.
+Definitions and implementation conventions are given in the application. Senses, not words, are scored. No virtual root is added. The IC options use natural logarithms, the first based on descendant counts, the second based on smoothed WordNet sense tag counts.

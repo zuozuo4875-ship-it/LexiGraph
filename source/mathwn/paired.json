@@ -1,0 +1,330 @@
+{
+  "dataset": "SimLex-999",
+  "sourceRowsSHA256": "bb47441b2c0195a07ab8358ac309d1df2527d0103103d3befb140e09a64464dc",
+  "sample": "Intersection by original row number. Finite human rating and all five measures required in all four runs.",
+  "selection": "first = first listed sense for supplied POS. max = one pair maximizing Lin, keeping first on ties.",
+  "statistics": "Spearman uses average ranks recomputed within each common subset. Pearson uses raw scores. LCH is unnormalized.",
+  "groups": {
+    "all": {
+      "total": 999,
+      "common": 703,
+      "excluded": 296,
+      "runs": {
+        "first_intrinsic": {
+          "validBeforeIntersection": 703,
+          "metrics": {
+            "path": {
+              "spearman": 0.5177216303066835,
+              "pearson": 0.5283073418914661
+            },
+            "wup": {
+              "spearman": 0.4825233320228733,
+              "pearson": 0.46410263487418596
+            },
+            "lch": {
+              "spearman": 0.5132679912836963,
+              "pearson": 0.5413016656081995
+            },
+            "res": {
+              "spearman": 0.46099452604931057,
+              "pearson": 0.47240734639251203
+            },
+            "lin": {
+              "spearman": 0.49663010858653267,
+              "pearson": 0.51463263442094
+            }
+          }
+        },
+        "first_tagged": {
+          "validBeforeIntersection": 703,
+          "metrics": {
+            "path": {
+              "spearman": 0.5177216303066835,
+              "pearson": 0.5283073418914661
+            },
+            "wup": {
+              "spearman": 0.4825233320228733,
+              "pearson": 0.46410263487418596
+            },
+            "lch": {
+              "spearman": 0.5132679912836963,
+              "pearson": 0.5413016656081995
+            },
+            "res": {
+              "spearman": 0.45299031624278785,
+              "pearson": 0.46916104788614443
+            },
+            "lin": {
+              "spearman": 0.4875651564199198,
+              "pearson": 0.5007305734194559
+            }
+          }
+        },
+        "max_intrinsic": {
+          "validBeforeIntersection": 810,
+          "metrics": {
+            "path": {
+              "spearman": 0.604242067896045,
+              "pearson": 0.5712918940832082
+            },
+            "wup": {
+              "spearman": 0.5695724001468117,
+              "pearson": 0.5496122792987035
+            },
+            "lch": {
+              "spearman": 0.5963506244862745,
+              "pearson": 0.6099377782491461
+            },
+            "res": {
+              "spearman": 0.5116305986847993,
+              "pearson": 0.5231345051505117
+            },
+            "lin": {
+              "spearman": 0.5964651176910833,
+              "pearson": 0.6064915625125362
+            }
+          }
+        },
+        "max_tagged": {
+          "validBeforeIntersection": 810,
+          "metrics": {
+            "path": {
+              "spearman": 0.5940161291833134,
+              "pearson": 0.5674772908009819
+            },
+            "wup": {
+              "spearman": 0.5654545185529655,
+              "pearson": 0.5475682822508432
+            },
+            "lch": {
+              "spearman": 0.5853815732221175,
+              "pearson": 0.6017161701099153
+            },
+            "res": {
+              "spearman": 0.5128340563866216,
+              "pearson": 0.5243425542284975
+            },
+            "lin": {
+              "spearman": 0.5990041433569259,
+              "pearson": 0.6067667133333249
+            }
+          }
+        }
+      }
+    },
+    "n": {
+      "total": 666,
+      "common": 666,
+      "excluded": 0,
+      "runs": {
+        "first_intrinsic": {
+          "validBeforeIntersection": 666,
+          "metrics": {
+            "path": {
+              "spearman": 0.5068155231433517,
+              "pearson": 0.5127825038763533
+            },
+            "wup": {
+              "spearman": 0.48539103773688397,
+              "pearson": 0.4637326319980724
+            },
+            "lch": {
+              "spearman": 0.5068155231433517,
+              "pearson": 0.5337800399422294
+            },
+            "res": {
+              "spearman": 0.4541850644232251,
+              "pearson": 0.4682337439225809
+            },
+            "lin": {
+              "spearman": 0.47979618799582485,
+              "pearson": 0.49881448917126864
+            }
+          }
+        },
+        "first_tagged": {
+          "validBeforeIntersection": 666,
+          "metrics": {
+            "path": {
+              "spearman": 0.5068155231433517,
+              "pearson": 0.5127825038763533
+            },
+            "wup": {
+              "spearman": 0.48539103773688397,
+              "pearson": 0.4637326319980724
+            },
+            "lch": {
+              "spearman": 0.5068155231433517,
+              "pearson": 0.5337800399422294
+            },
+            "res": {
+              "spearman": 0.44824423747233494,
+              "pearson": 0.46752368775173714
+            },
+            "lin": {
+              "spearman": 0.4709427662936698,
+              "pearson": 0.48525723457603825
+            }
+          }
+        },
+        "max_intrinsic": {
+          "validBeforeIntersection": 666,
+          "metrics": {
+            "path": {
+              "spearman": 0.5946704305628562,
+              "pearson": 0.5556547828076522
+            },
+            "wup": {
+              "spearman": 0.5767268030125561,
+              "pearson": 0.5574764605691477
+            },
+            "lch": {
+              "spearman": 0.5946704305628562,
+              "pearson": 0.6080434496306925
+            },
+            "res": {
+              "spearman": 0.5202762671503052,
+              "pearson": 0.5330804615863534
+            },
+            "lin": {
+              "spearman": 0.5900008081693399,
+              "pearson": 0.6026108635277525
+            }
+          }
+        },
+        "max_tagged": {
+          "validBeforeIntersection": 666,
+          "metrics": {
+            "path": {
+              "spearman": 0.5837173698679955,
+              "pearson": 0.5508166956568098
+            },
+            "wup": {
+              "spearman": 0.5703048328929917,
+              "pearson": 0.5531430669975698
+            },
+            "lch": {
+              "spearman": 0.5837173698679955,
+              "pearson": 0.5989660859811241
+            },
+            "res": {
+              "spearman": 0.5234947908123682,
+              "pearson": 0.5358714087140778
+            },
+            "lin": {
+              "spearman": 0.5932659750200553,
+              "pearson": 0.6037770000986235
+            }
+          }
+        }
+      }
+    },
+    "v": {
+      "total": 222,
+      "common": 37,
+      "excluded": 185,
+      "runs": {
+        "first_intrinsic": {
+          "validBeforeIntersection": 37,
+          "metrics": {
+            "path": {
+              "spearman": 0.6260469374205953,
+              "pearson": 0.5542009531380901
+            },
+            "wup": {
+              "spearman": 0.5821000998366909,
+              "pearson": 0.5289536003567038
+            },
+            "lch": {
+              "spearman": 0.6260469374205953,
+              "pearson": 0.5255740623936537
+            },
+            "res": {
+              "spearman": 0.39459020555717506,
+              "pearson": 0.4539868748243581
+            },
+            "lin": {
+              "spearman": 0.5983038631825902,
+              "pearson": 0.552043563600926
+            }
+          }
+        },
+        "first_tagged": {
+          "validBeforeIntersection": 37,
+          "metrics": {
+            "path": {
+              "spearman": 0.6260469374205953,
+              "pearson": 0.5542009531380901
+            },
+            "wup": {
+              "spearman": 0.5821000998366909,
+              "pearson": 0.5289536003567038
+            },
+            "lch": {
+              "spearman": 0.6260469374205953,
+              "pearson": 0.5255740623936537
+            },
+            "res": {
+              "spearman": 0.39103106359484335,
+              "pearson": 0.3728247732220184
+            },
+            "lin": {
+              "spearman": 0.5797996199913761,
+              "pearson": 0.5395191436217557
+            }
+          }
+        },
+        "max_intrinsic": {
+          "validBeforeIntersection": 144,
+          "metrics": {
+            "path": {
+              "spearman": 0.7060303470684988,
+              "pearson": 0.6177208508600913
+            },
+            "wup": {
+              "spearman": 0.6150776983884377,
+              "pearson": 0.542433590590619
+            },
+            "lch": {
+              "spearman": 0.7060303470684988,
+              "pearson": 0.6343207078157046
+            },
+            "res": {
+              "spearman": 0.21832197816874463,
+              "pearson": 0.26598036283388327
+            },
+            "lin": {
+              "spearman": 0.5972349651238835,
+              "pearson": 0.5121719358228313
+            }
+          }
+        },
+        "max_tagged": {
+          "validBeforeIntersection": 144,
+          "metrics": {
+            "path": {
+              "spearman": 0.7235002182673406,
+              "pearson": 0.6249472319128379
+            },
+            "wup": {
+              "spearman": 0.6626237022487012,
+              "pearson": 0.5725379250606891
+            },
+            "lch": {
+              "spearman": 0.7235002182673406,
+              "pearson": 0.6332274117510812
+            },
+            "res": {
+              "spearman": 0.19495998485030752,
+              "pearson": 0.21984928018862243
+            },
+            "lin": {
+              "spearman": 0.5314821490112779,
+              "pearson": 0.4987328067587454
+            }
+          }
+        }
+      }
+    }
+  }
+}

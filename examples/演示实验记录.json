@@ -1,0 +1,1447 @@
+{
+  "format": "lexigraph2",
+  "records": [
+    {
+      "name": "SpMM · 多规模对照 × 16",
+      "params": {
+        "size": 2048,
+        "dim": 16,
+        "rounds": 3,
+        "seed": 42,
+        "series": true,
+        "dense": true
+      },
+      "data": {
+        "rows": [
+          {
+            "type": "bench",
+            "size": 256,
+            "requestedSize": 256,
+            "dim": 16,
+            "rounds": 3,
+            "seed": 42,
+            "start": 85671,
+            "selection": "bfs",
+            "components": 1,
+            "nnz": 652,
+            "edges": 326,
+            "csrBytes": 3636,
+            "denseBytes": 262144,
+            "featuresBytes": 16384,
+            "denseSkipped": false,
+            "csr": {
+              "times": [
+                0.0625,
+                0.06640625,
+                0.0625
+              ],
+              "median": 0.0625,
+              "min": 0.0625,
+              "max": 0.06640625,
+              "maxAbs": 0,
+              "maxRel": 0,
+              "checksum": 182.05066172452644,
+              "repeats": 128
+            },
+            "adj": {
+              "times": [
+                0.06328124999708962,
+                0.06093749999854481,
+                0.06093750000218279
+              ],
+              "median": 0.06093750000218279,
+              "min": 0.06093749999854481,
+              "max": 0.06328124999708962,
+              "maxAbs": 0,
+              "maxRel": 0,
+              "checksum": 182.05066172452644,
+              "repeats": 128
+            },
+            "dense": {
+              "times": [
+                6.2000000001862645,
+                6.2999999998137355,
+                6.2000000001862645
+              ],
+              "median": 6.2000000001862645,
+              "min": 6.2000000001862645,
+              "max": 6.2999999998137355,
+              "maxAbs": 0,
+              "maxRel": 0,
+              "checksum": 182.05066172452644,
+              "repeats": 1
+            }
+          },
+          {
+            "type": "bench",
+            "size": 1024,
+            "requestedSize": 1024,
+            "dim": 16,
+            "rounds": 3,
+            "seed": 42,
+            "start": 85671,
+            "selection": "bfs",
+            "components": 1,
+            "nnz": 2500,
+            "edges": 1250,
+            "csrBytes": 14100,
+            "denseBytes": 4194304,
+            "featuresBytes": 65536,
+            "denseSkipped": false,
+            "csr": {
+              "times": [
+                0.24375000000873115,
+                0.24374999999417923,
+                0.24375000000873115
+              ],
+              "median": 0.24375000000873115,
+              "min": 0.24374999999417923,
+              "max": 0.24375000000873115,
+              "maxAbs": 0,
+              "maxRel": 0,
+              "checksum": 394.2020695041865,
+              "repeats": 32
+            },
+            "adj": {
+              "times": [
+                0.23750000000291038,
+                0.234375,
+                0.23750000000291038
+              ],
+              "median": 0.23750000000291038,
+              "min": 0.234375,
+              "max": 0.23750000000291038,
+              "maxAbs": 0,
+              "maxRel": 0,
+              "checksum": 394.2020695041865,
+              "repeats": 32
+            },
+            "dense": {
+              "times": [
+                99.6999999997206,
+                99.70000000018626,
+                102.29999999981374
+              ],
+              "median": 99.70000000018626,
+              "min": 99.6999999997206,
+              "max": 102.29999999981374,
+              "maxAbs": 0,
+              "maxRel": 0,
+              "checksum": 394.2020695041865,
+              "repeats": 1
+            }
+          },
+          {
+            "type": "bench",
+            "size": 2048,
+            "requestedSize": 2048,
+            "dim": 16,
+            "rounds": 3,
+            "seed": 42,
+            "start": 85671,
+            "selection": "bfs",
+            "components": 1,
+            "nnz": 5742,
+            "edges": 2871,
+            "csrBytes": 31164,
+            "denseBytes": 16777216,
+            "featuresBytes": 131072,
+            "denseSkipped": false,
+            "csr": {
+              "times": [
+                0.5687500000058208,
+                0.5625,
+                0.5687500000058208
+              ],
+              "median": 0.5687500000058208,
+              "min": 0.5625,
+              "max": 0.5687500000058208,
+              "maxAbs": 0,
+              "maxRel": 0,
+              "checksum": -2380.2686531087384,
+              "repeats": 16
+            },
+            "adj": {
+              "times": [
+                0.5562499999941792,
+                0.5625,
+                0.5499999999883585
+              ],
+              "median": 0.5562499999941792,
+              "min": 0.5499999999883585,
+              "max": 0.5625,
+              "maxAbs": 0,
+              "maxRel": 0,
+              "checksum": -2380.2686531087384,
+              "repeats": 16
+            },
+            "dense": {
+              "times": [
+                405.70000000018626,
+                403.09999999962747,
+                403.39999999990687
+              ],
+              "median": 403.39999999990687,
+              "min": 403.09999999962747,
+              "max": 405.70000000018626,
+              "maxAbs": 0,
+              "maxRel": 0,
+              "checksum": -2380.2686531087384,
+              "repeats": 1
+            }
+          },
+          {
+            "type": "bench",
+            "size": 10000,
+            "requestedSize": 10000,
+            "dim": 16,
+            "rounds": 3,
+            "seed": 42,
+            "start": 85671,
+            "selection": "bfs",
+            "components": 1,
+            "nnz": 29684,
+            "edges": 14842,
+            "csrBytes": 158740,
+            "denseBytes": 400000000,
+            "featuresBytes": 640000,
+            "denseSkipped": true,
+            "csr": {
+              "times": [
+                2.949999999953434,
+                3,
+                2.8999999999068677
+              ],
+              "median": 2.949999999953434,
+              "min": 2.8999999999068677,
+              "max": 3,
+              "maxAbs": 0,
+              "maxRel": 0,
+              "checksum": -3279.983494254295,
+              "repeats": 2
+            },
+            "adj": {
+              "times": [
+                3.199999999953434,
+                3.1500000001396984,
+                3.25
+              ],
+              "median": 3.199999999953434,
+              "min": 3.1500000001396984,
+              "max": 3.25,
+              "maxAbs": 0,
+              "maxRel": 0,
+              "checksum": -3279.983494254295,
+              "repeats": 2
+            },
+            "dense": null
+          },
+          {
+            "type": "bench",
+            "size": 50000,
+            "requestedSize": 50000,
+            "dim": 16,
+            "rounds": 3,
+            "seed": 42,
+            "start": 85671,
+            "selection": "bfs",
+            "components": 1,
+            "nnz": 164236,
+            "edges": 82118,
+            "csrBytes": 856948,
+            "denseBytes": 10000000000,
+            "featuresBytes": 3200000,
+            "denseSkipped": true,
+            "csr": {
+              "times": [
+                17,
+                16.399999999906868,
+                16.800000000279397
+              ],
+              "median": 16.800000000279397,
+              "min": 16.399999999906868,
+              "max": 17,
+              "maxAbs": 0,
+              "maxRel": 0,
+              "checksum": -11412.283778724726,
+              "repeats": 1
+            },
+            "adj": {
+              "times": [
+                16.600000000093132,
+                16.799999999813735,
+                17.5
+              ],
+              "median": 16.799999999813735,
+              "min": 16.600000000093132,
+              "max": 17.5,
+              "maxAbs": 0,
+              "maxRel": 0,
+              "checksum": -11412.283778724726,
+              "repeats": 1
+            },
+            "dense": null
+          },
+          {
+            "type": "bench",
+            "size": 117659,
+            "requestedSize": 117659,
+            "dim": 16,
+            "rounds": 3,
+            "seed": 42,
+            "start": null,
+            "selection": "all",
+            "components": 1377,
+            "nnz": 367578,
+            "edges": 183789,
+            "csrBytes": 1940952,
+            "denseBytes": 55374561124,
+            "featuresBytes": 7530176,
+            "denseSkipped": true,
+            "csr": {
+              "times": [
+                41.60000000009313,
+                45.10000000009313,
+                50.5
+              ],
+              "median": 45.10000000009313,
+              "min": 41.60000000009313,
+              "max": 50.5,
+              "maxAbs": 0,
+              "maxRel": 0,
+              "checksum": 1348.3849502555095,
+              "repeats": 1
+            },
+            "adj": {
+              "times": [
+                42.89999999990687,
+                41.10000000009313,
+                46.89999999990687
+              ],
+              "median": 42.89999999990687,
+              "min": 41.10000000009313,
+              "max": 46.89999999990687,
+              "maxAbs": 0,
+              "maxRel": 0,
+              "checksum": 1348.3849502555095,
+              "repeats": 1
+            },
+            "dense": null
+          }
+        ],
+        "completed": "2026-12-31T15:46:43.626Z",
+        "runtime": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/133.0.6943.0 Safari/537.36",
+        "reference": "adj",
+        "timeUnit": "ms",
+        "storage": "uint32 CSR with implicit unit values; float32 dense",
+        "graph": "simple undirected all links",
+        "features": "seeded synthetic Float32, [-1,1)",
+        "sampling": "BFS induced subset of largest component or all nodes",
+        "denominatorFloor": 1e-8
+      },
+      "brief": "CSR 45.100 ms，邻接表 42.900 ms · 3 轮中位数",
+      "tab": "bench",
+      "meta": {
+        "version": "LexiGraph Research 2.0",
+        "wordnet": "Princeton WordNet 3.0",
+        "language": "Chinese Open WordNet 1.4 + supplementary labels",
+        "root": "actual roots only",
+        "distance": "minimum sum of upward hops via a common hypernym, @ and @i",
+        "hierarchy": "longest root-to-node depth, root=1",
+        "simlex": "Hill, Reichart & Korhonen (2015), https://doi.org/10.1162/COLI_a_00237",
+        "ic": "intrinsic",
+        "definition": "ln(POS size / unique subtree size)"
+      },
+      "created": "2026-12-31T15:46:44.937Z",
+      "notes": "六档规模、16 维、3 轮，种子 42。以下为打包时的离线测量。请在自己的电脑上重新运行。"
+    },
+    {
+      "name": "全关系图 · 结构统计",
+      "brief": "117,659 个节点，183,789 条边，平均度数 3.124",
+      "params": {
+        "view": "all",
+        "logY": false
+      },
+      "data": {
+        "nodes": 117659,
+        "edges": 183789,
+        "nnz": 367578,
+        "rawLinks": 377592,
+        "loops": 19,
+        "meanDegree": 3.124095904265717,
+        "density": 0.000026552345818097512,
+        "bins": [
+          {
+            "min": 0,
+            "max": 0,
+            "label": "0",
+            "count": 1009
+          },
+          {
+            "min": 1,
+            "max": 1,
+            "label": "1",
+            "count": 44093
+          },
+          {
+            "min": 2,
+            "max": 3,
+            "label": "2–3",
+            "count": 48333
+          },
+          {
+            "min": 4,
+            "max": 7,
+            "label": "4–7",
+            "count": 16677
+          },
+          {
+            "min": 8,
+            "max": 15,
+            "label": "8–15",
+            "count": 5516
+          },
+          {
+            "min": 16,
+            "max": 31,
+            "label": "16–31",
+            "count": 1493
+          },
+          {
+            "min": 32,
+            "max": 63,
+            "label": "32–63",
+            "count": 358
+          },
+          {
+            "min": 64,
+            "max": 127,
+            "label": "64–127",
+            "count": 115
+          },
+          {
+            "min": 128,
+            "max": null,
+            "label": "128+",
+            "count": 65
+          }
+        ],
+        "largest": [
+          115426,
+          17,
+          14,
+          13,
+          12,
+          11,
+          11,
+          9
+        ],
+        "isolated": 1009,
+        "components": 1377,
+        "triangles": 10616,
+        "triples": 3716480,
+        "top": [
+          {
+            "id": 46302,
+            "degree": 674,
+            "synset": "city.n.01"
+          },
+          {
+            "id": 45936,
+            "degree": 604,
+            "synset": "law.n.01"
+          },
+          {
+            "id": 47828,
+            "degree": 552,
+            "synset": "united_kingdom.n.01"
+          },
+          {
+            "id": 17,
+            "degree": 411,
+            "synset": "person.n.01"
+          },
+          {
+            "id": 82726,
+            "degree": 411,
+            "synset": "change.v.01"
+          },
+          {
+            "id": 7663,
+            "degree": 400,
+            "synset": "bird_genus.n.01"
+          },
+          {
+            "id": 58655,
+            "degree": 378,
+            "synset": "writer.n.01"
+          },
+          {
+            "id": 44680,
+            "degree": 376,
+            "synset": "military.n.01"
+          },
+          {
+            "id": 9597,
+            "degree": 361,
+            "synset": "mammal_genus.n.01"
+          },
+          {
+            "id": 65720,
+            "degree": 360,
+            "synset": "herb.n.01"
+          },
+          {
+            "id": 62780,
+            "degree": 322,
+            "synset": "asterid_dicot_genus.n.01"
+          },
+          {
+            "id": 70046,
+            "degree": 308,
+            "synset": "shrub.n.01"
+          }
+        ],
+        "clustering": 0.008569399001205442,
+        "csrBytes": 1940952,
+        "denseBytes": 55374561124,
+        "posCounts": {
+          "n": 82115,
+          "v": 13767,
+          "a": 18156,
+          "r": 3621
+        },
+        "axes": {
+          "n": {
+            "n": 82115,
+            "D": 20,
+            "roots": 1
+          },
+          "v": {
+            "n": 13767,
+            "D": 13,
+            "roots": 559
+          }
+        },
+        "relations": [
+          {
+            "symbol": "~",
+            "count": 89089,
+            "label": "下位词"
+          },
+          {
+            "symbol": "@",
+            "count": 89089,
+            "label": "上位词"
+          },
+          {
+            "symbol": "+",
+            "count": 74717,
+            "label": "派生词"
+          },
+          {
+            "symbol": "&",
+            "count": 21386,
+            "label": "相近义"
+          },
+          {
+            "symbol": "#m",
+            "count": 12293,
+            "label": "所属集合"
+          },
+          {
+            "symbol": "%m",
+            "count": 12293,
+            "label": "包含成员"
+          },
+          {
+            "symbol": "%p",
+            "count": 9097,
+            "label": "组成部分"
+          },
+          {
+            "symbol": "#p",
+            "count": 9097,
+            "label": "所属整体"
+          },
+          {
+            "symbol": "~i",
+            "count": 8577,
+            "label": "具体实例"
+          },
+          {
+            "symbol": "@i",
+            "count": 8577,
+            "label": "实例所属类"
+          },
+          {
+            "symbol": "\\",
+            "count": 8023,
+            "label": "相关词"
+          },
+          {
+            "symbol": "!",
+            "count": 7979,
+            "label": "反义词"
+          },
+          {
+            "symbol": "-c",
+            "count": 6654,
+            "label": "主题词"
+          },
+          {
+            "symbol": ";c",
+            "count": 6654,
+            "label": "所属主题"
+          },
+          {
+            "symbol": "^",
+            "count": 3272,
+            "label": "另见"
+          },
+          {
+            "symbol": "$",
+            "count": 1750,
+            "label": "动词组"
+          },
+          {
+            "symbol": ";u",
+            "count": 1376,
+            "label": "用法类别"
+          },
+          {
+            "symbol": "-u",
+            "count": 1376,
+            "label": "用法词"
+          },
+          {
+            "symbol": ";r",
+            "count": 1360,
+            "label": "所属地域"
+          },
+          {
+            "symbol": "-r",
+            "count": 1360,
+            "label": "地域词"
+          },
+          {
+            "symbol": "=",
+            "count": 1278,
+            "label": "属性"
+          },
+          {
+            "symbol": "%s",
+            "count": 797,
+            "label": "构成物质"
+          },
+          {
+            "symbol": "#s",
+            "count": 797,
+            "label": "构成的整体"
+          },
+          {
+            "symbol": "*",
+            "count": 408,
+            "label": "蕴含"
+          },
+          {
+            "symbol": ">",
+            "count": 220,
+            "label": "使役"
+          },
+          {
+            "symbol": "<",
+            "count": 73,
+            "label": "分词来源"
+          }
+        ],
+        "words": 147306,
+        "wordSenses": 206941,
+        "multiple": 26873,
+        "polyBins": [
+          {
+            "label": "1",
+            "count": 120433
+          },
+          {
+            "label": "2",
+            "count": 15711
+          },
+          {
+            "label": "3–4",
+            "count": 7397
+          },
+          {
+            "label": "5–9",
+            "count": 2941
+          },
+          {
+            "label": "10–19",
+            "count": 695
+          },
+          {
+            "label": "20+",
+            "count": 129
+          }
+        ],
+        "polyTop": [
+          {
+            "word": "break",
+            "count": 75,
+            "id": 39867
+          },
+          {
+            "word": "cut",
+            "count": 70,
+            "id": 70961
+          },
+          {
+            "word": "run",
+            "count": 57,
+            "id": 864
+          },
+          {
+            "word": "play",
+            "count": 52,
+            "id": 37942
+          },
+          {
+            "word": "make",
+            "count": 51,
+            "id": 32045
+          },
+          {
+            "word": "light",
+            "count": 47,
+            "id": 62347
+          },
+          {
+            "word": "clear",
+            "count": 45,
+            "id": 74910
+          },
+          {
+            "word": "draw",
+            "count": 45,
+            "id": 49797
+          },
+          {
+            "word": "give",
+            "count": 45,
+            "id": 27841
+          },
+          {
+            "word": "hold",
+            "count": 45,
+            "id": 4132
+          },
+          {
+            "word": "set",
+            "count": 45,
+            "id": 43770
+          },
+          {
+            "word": "fall",
+            "count": 44,
+            "id": 81763
+          }
+        ],
+        "definition": "保留所有语义与词汇指针，将词元间关系投影到所属词义。一个词义内的同义表达不另建边。"
+      },
+      "tab": "net",
+      "meta": {
+        "version": "LexiGraph Research 2.0",
+        "wordnet": "Princeton WordNet 3.0",
+        "language": "Chinese Open WordNet 1.4 + supplementary labels",
+        "root": "actual roots only",
+        "distance": "minimum sum of upward hops via a common hypernym, @ and @i",
+        "hierarchy": "longest root-to-node depth, root=1",
+        "simlex": "Hill, Reichart & Korhonen (2015), https://doi.org/10.1162/COLI_a_00237",
+        "ic": "intrinsic",
+        "definition": "ln(POS size / unique subtree size)"
+      },
+      "created": "2026-12-31T15:46:38.954Z",
+      "notes": "切换至分类层级图，比较无向边数与孤立词义数。"
+    },
+    {
+      "name": "相似度矩阵 · Lin",
+      "params": {
+        "view": "matrix",
+        "customText": "dog, cat, wolf, animal, apple, pear, car, bicycle",
+        "method": "lin"
+      },
+      "data": {
+        "synsets": [
+          "dog.n.01",
+          "cat.n.01",
+          "wolf.n.01",
+          "animal.n.01",
+          "apple.n.01",
+          "pear.n.01",
+          "car.n.01",
+          "bicycle.n.01"
+        ],
+        "matrix": [
+          [
+            1,
+            0.7890353562990988,
+            0.7648551888742819,
+            0.6641954954161328,
+            0.1358189239461624,
+            0.12129970487035133,
+            0.1399690006604361,
+            0.1239432999742715
+          ],
+          [
+            0.7890353562990988,
+            1,
+            0.6360185116441227,
+            0.5656258142031436,
+            0.12209640527964374,
+            0.11023476653563535,
+            0.12543991512822217,
+            0.11241373069780737
+          ],
+          [
+            0.7648551888742819,
+            0.6360185116441227,
+            1,
+            0.487196428744656,
+            0.11003665751573402,
+            0.10030915829616334,
+            0.11274496853655523,
+            0.10211019190954392
+          ],
+          [
+            0.6641954954161328,
+            0.5656258142031436,
+            0.487196428744656,
+            1,
+            0.17336502296938186,
+            0.15038781020424166,
+            0.18018436645412947,
+            0.15447266298232656
+          ],
+          [
+            0.1358189239461624,
+            0.12209640527964374,
+            0.11003665751573402,
+            0.17336502296938186,
+            1,
+            0.8788565687289492,
+            0.12248726166820567,
+            0.11003665751573402
+          ],
+          [
+            0.12129970487035133,
+            0.11023476653563535,
+            0.10030915829616334,
+            0.15038781020424166,
+            0.8788565687289492,
+            1,
+            0.11055326958113264,
+            0.10030915829616334
+          ],
+          [
+            0.1399690006604361,
+            0.12543991512822217,
+            0.11274496853655523,
+            0.18018436645412947,
+            0.12248726166820567,
+            0.11055326958113264,
+            1,
+            0.6926353116586983
+          ],
+          [
+            0.1239432999742715,
+            0.11241373069780737,
+            0.10211019190954392,
+            0.15447266298232656,
+            0.11003665751573402,
+            0.10030915829616334,
+            0.6926353116586983,
+            1
+          ]
+        ]
+      },
+      "brief": "dog · cat · wolf · animal · apple · pear · car · bicycle",
+      "tab": "batch",
+      "meta": {
+        "version": "LexiGraph Research 2.0",
+        "wordnet": "Princeton WordNet 3.0",
+        "language": "Chinese Open WordNet 1.4 + supplementary labels",
+        "root": "actual roots only",
+        "distance": "minimum sum of upward hops via a common hypernym, @ and @i",
+        "hierarchy": "longest root-to-node depth, root=1",
+        "simlex": "Hill, Reichart & Korhonen (2015), https://doi.org/10.1162/COLI_a_00237",
+        "ic": "intrinsic",
+        "definition": "ln(POS size / unique subtree size)"
+      },
+      "created": "2026-12-31T15:46:36.504Z",
+      "notes": "点击任一单元格，观察它对应的词义路径。"
+    },
+    {
+      "name": "SimLex-999 · 同样本对照",
+      "params": {
+        "view": "paired",
+        "method": "lin",
+        "scope": "all",
+        "source": "simlex",
+        "policy": "first",
+        "contrast": "2"
+      },
+      "data": {
+        "count": 999,
+        "common": 703,
+        "arms": [
+          {
+            "name": "首义 · 结构",
+            "pol": "first",
+            "ic": "intrinsic",
+            "available": 703,
+            "switches": 0,
+            "scores": {
+              "path": {
+                "rho": 0.5177216303066835,
+                "r": 0.5283073418914668
+              },
+              "wup": {
+                "rho": 0.4825233320228733,
+                "r": 0.4641026348741856
+              },
+              "lch": {
+                "rho": 0.5132679912836963,
+                "r": 0.541301665608199
+              },
+              "res": {
+                "rho": 0.46099452604931057,
+                "r": 0.47240734639251203
+              },
+              "lin": {
+                "rho": 0.49663010858653267,
+                "r": 0.5146326344209399
+              }
+            }
+          },
+          {
+            "name": "首义 · 频次",
+            "pol": "first",
+            "ic": "tagged",
+            "available": 703,
+            "switches": 0,
+            "scores": {
+              "path": {
+                "rho": 0.5177216303066835,
+                "r": 0.5283073418914668
+              },
+              "wup": {
+                "rho": 0.4825233320228733,
+                "r": 0.4641026348741856
+              },
+              "lch": {
+                "rho": 0.5132679912836963,
+                "r": 0.541301665608199
+              },
+              "res": {
+                "rho": 0.45299031624278785,
+                "r": 0.4691610478861441
+              },
+              "lin": {
+                "rho": 0.4875651564199198,
+                "r": 0.5007305734194559
+              }
+            }
+          },
+          {
+            "name": "最高 Lin · 结构",
+            "pol": "max",
+            "ic": "intrinsic",
+            "available": 810,
+            "switches": 333,
+            "scores": {
+              "path": {
+                "rho": 0.604242067896045,
+                "r": 0.5712918940832092
+              },
+              "wup": {
+                "rho": 0.5695724001468117,
+                "r": 0.5496122792987033
+              },
+              "lch": {
+                "rho": 0.5963506244862745,
+                "r": 0.6099377782491443
+              },
+              "res": {
+                "rho": 0.5116305986847993,
+                "r": 0.5231345051505122
+              },
+              "lin": {
+                "rho": 0.5964651176910833,
+                "r": 0.6064915625125364
+              }
+            }
+          },
+          {
+            "name": "最高 Lin · 频次",
+            "pol": "max",
+            "ic": "tagged",
+            "available": 810,
+            "switches": 306,
+            "scores": {
+              "path": {
+                "rho": 0.5940161291833134,
+                "r": 0.5674772908009821
+              },
+              "wup": {
+                "rho": 0.5654545185529655,
+                "r": 0.5475682822508434
+              },
+              "lch": {
+                "rho": 0.5853815732221175,
+                "r": 0.6017161701099152
+              },
+              "res": {
+                "rho": 0.5128340563866216,
+                "r": 0.5243425542284963
+              },
+              "lin": {
+                "rho": 0.5990041433569259,
+                "r": 0.6067667133333244
+              }
+            }
+          }
+        ],
+        "delta": 0.09983500910455068,
+        "ci": {
+          "method": "lin",
+          "contrast": "2",
+          "seed": 42,
+          "rounds": 500,
+          "valid": 500,
+          "lo": 0.04660691377408477,
+          "hi": 0.1539601583097534
+        }
+      },
+      "brief": "最高 Lin · 结构 对比首义 · 结构，703 个共同样本，Lin Δρ = +0.0998",
+      "tab": "batch",
+      "meta": {
+        "version": "LexiGraph Research 2.0",
+        "wordnet": "Princeton WordNet 3.0",
+        "language": "Chinese Open WordNet 1.4 + supplementary labels",
+        "root": "actual roots only",
+        "distance": "minimum sum of upward hops via a common hypernym, @ and @i",
+        "hierarchy": "longest root-to-node depth, root=1",
+        "simlex": "Hill, Reichart & Korhonen (2015), https://doi.org/10.1162/COLI_a_00237",
+        "ic": "intrinsic",
+        "definition": "ln(POS size / unique subtree size)"
+      },
+      "created": "2026-12-31T15:46:36.179Z",
+      "notes": "固定 703 对后比较两种选义策略。重复用词使区间只适合作描述。"
+    },
+    {
+      "name": "SimLex-999 · 全部 · 首义",
+      "params": {
+        "view": "eval",
+        "source": "simlex",
+        "method": "lin",
+        "scope": "all",
+        "policy": "first"
+      },
+      "data": {
+        "count": 999,
+        "valid": 703,
+        "rated": 703,
+        "excluded": {
+          "该词性无上下位层级": 111,
+          "两者没有共同的上位概念，无法计算层级相似度。此处不添加虚拟根。": 185
+        },
+        "metrics": {
+          "path": {
+            "rho": 0.5177216303066835,
+            "r": 0.5283073418914668,
+            "n": 703
+          },
+          "wup": {
+            "rho": 0.4825233320228733,
+            "r": 0.4641026348741856,
+            "n": 703
+          },
+          "lch": {
+            "rho": 0.5132679912836963,
+            "r": 0.541301665608199,
+            "n": 703
+          },
+          "res": {
+            "rho": 0.46099452604931057,
+            "r": 0.47240734639251203,
+            "n": 703
+          },
+          "lin": {
+            "rho": 0.49663010858653267,
+            "r": 0.5146326344209399,
+            "n": 703
+          }
+        },
+        "ci": {
+          "met": "lin",
+          "seed": 42,
+          "rounds": 500,
+          "valid": 500,
+          "lo": 0.43426019942091376,
+          "hi": 0.5515952549737282,
+          "key": "simlex|first|intrinsic|all|lin"
+        }
+      },
+      "brief": "703 / 999 对参与相关性计算 · Lin ρ = 0.4966 · 结构信息量",
+      "tab": "batch",
+      "meta": {
+        "version": "LexiGraph Research 2.0",
+        "wordnet": "Princeton WordNet 3.0",
+        "language": "Chinese Open WordNet 1.4 + supplementary labels",
+        "root": "actual roots only",
+        "distance": "minimum sum of upward hops via a common hypernym, @ and @i",
+        "hierarchy": "longest root-to-node depth, root=1",
+        "simlex": "Hill, Reichart & Korhonen (2015), https://doi.org/10.1162/COLI_a_00237",
+        "ic": "intrinsic",
+        "definition": "ln(POS size / unique subtree size)"
+      },
+      "created": "2026-12-31T15:46:31.987Z",
+      "notes": "默认首义与结构信息量。检查 296 对未计入的原因，再切到动词分组。"
+    },
+    {
+      "name": "wet × dry",
+      "params": {
+        "a": "wet.a.01",
+        "b": "dry.a.01",
+        "x": "wet",
+        "y": "dry",
+        "routeMode": "full",
+        "masked": [],
+        "pairHeat": "lin"
+      },
+      "data": {
+        "path": null,
+        "wup": null,
+        "lch": null,
+        "res": null,
+        "lin": null,
+        "distance": null,
+        "lcs": "",
+        "mica": "",
+        "route": [],
+        "depthA": null,
+        "depthB": null,
+        "depthL": null,
+        "icA": null,
+        "icB": null,
+        "icL": null,
+        "reason": "形容词和副词没有可用于这些指标的上下位层级。请比较两个名词或两个动词。",
+        "via": "",
+        "lchNorm": null,
+        "maxDepth": null,
+        "maxDepthA": null,
+        "maxDepthB": null,
+        "displayPath": [
+          "wet.a.01",
+          "dry.a.01"
+        ],
+        "displayEdges": [
+          {
+            "p": "!",
+            "r": "反义词",
+            "a": "wet",
+            "b": "dry"
+          }
+        ]
+      },
+      "brief": "形容词和副词没有可用于这些指标的上下位层级。请比较两个名词或两个动词。　结构信息量",
+      "tab": "pair",
+      "meta": {
+        "version": "LexiGraph Research 2.0",
+        "wordnet": "Princeton WordNet 3.0",
+        "language": "Chinese Open WordNet 1.4 + supplementary labels",
+        "root": "actual roots only",
+        "distance": "minimum sum of upward hops via a common hypernym, @ and @i",
+        "hierarchy": "longest root-to-node depth, root=1",
+        "simlex": "Hill, Reichart & Korhonen (2015), https://doi.org/10.1162/COLI_a_00237",
+        "ic": "intrinsic",
+        "definition": "ln(POS size / unique subtree size)"
+      },
+      "created": "2026-12-31T15:46:31.355Z",
+      "notes": "wet 和 dry 通过反义指针相连。比较页保留空值，避免把缺失结果计成零。"
+    },
+    {
+      "name": "dog.n.01 · 全库近邻",
+      "params": {
+        "near": true,
+        "a": "dog.n.01",
+        "x": "dog",
+        "k": "15",
+        "score": "lin",
+        "pool": "all"
+      },
+      "data": {
+        "candidates": 82114,
+        "valid": 82114,
+        "skipped": 0,
+        "ties": 0,
+        "rows": [
+          {
+            "synset": "domestic_animal.n.01",
+            "d": 1,
+            "via": "domestic_animal.n.01",
+            "path": 0.5,
+            "wup": 0.9411764705882353,
+            "lch": 2.995732273553991,
+            "res": 5.9498999677498094,
+            "lin": 0.9901028040128251
+          },
+          {
+            "synset": "canine.n.02",
+            "d": 1,
+            "via": "canine.n.02",
+            "path": 0.5,
+            "wup": 0.9629629629629629,
+            "lch": 2.995732273553991,
+            "res": 5.904229930916621,
+            "lin": 0.9862506594481317
+          },
+          {
+            "synset": "hunting_dog.n.01",
+            "d": 1,
+            "via": "dog.n.01",
+            "path": 0.5,
+            "wup": 0.9655172413793104,
+            "lch": 2.995732273553991,
+            "res": 6.068851910611175,
+            "lin": 0.9512489655975898
+          },
+          {
+            "synset": "carnivore.n.01",
+            "d": 2,
+            "via": "carnivore.n.01",
+            "path": 0.3333333333333333,
+            "wup": 0.9230769230769231,
+            "lch": 2.5902671654458267,
+            "res": 5.413242649370295,
+            "lin": 0.9429015971070406
+          },
+          {
+            "synset": "working_dog.n.01",
+            "d": 1,
+            "via": "dog.n.01",
+            "path": 0.5,
+            "wup": 0.9655172413793104,
+            "lch": 2.995732273553991,
+            "res": 6.068851910611175,
+            "lin": 0.8953693106047678
+          },
+          {
+            "synset": "terrier.n.01",
+            "d": 2,
+            "via": "dog.n.01",
+            "path": 0.3333333333333333,
+            "wup": 0.9333333333333333,
+            "lch": 2.5902671654458267,
+            "res": 6.068851910611175,
+            "lin": 0.8829256332977353
+          },
+          {
+            "synset": "hound.n.01",
+            "d": 2,
+            "via": "dog.n.01",
+            "path": 0.3333333333333333,
+            "wup": 0.9333333333333333,
+            "lch": 2.5902671654458267,
+            "res": 6.068851910611175,
+            "lin": 0.8679999525905708
+          },
+          {
+            "synset": "sporting_dog.n.01",
+            "d": 2,
+            "via": "dog.n.01",
+            "path": 0.3333333333333333,
+            "wup": 0.9333333333333333,
+            "lch": 2.5902671654458267,
+            "res": 6.068851910611175,
+            "lin": 0.8659006704171918
+          },
+          {
+            "synset": "placental.n.01",
+            "d": 3,
+            "via": "placental.n.01",
+            "path": 0.25,
+            "wup": 0.88,
+            "lch": 2.302585092994046,
+            "res": 4.284134724008533,
+            "lin": 0.8276133013989737
+          },
+          {
+            "synset": "domestic_cat.n.01",
+            "d": 2,
+            "via": "domestic_animal.n.01",
+            "path": 0.3333333333333333,
+            "wup": 0.8275862068965517,
+            "lch": 2.5902671654458267,
+            "res": 5.9498999677498094,
+            "lin": 0.8240693802036275
+          },
+          {
+            "synset": "shepherd_dog.n.01",
+            "d": 2,
+            "via": "dog.n.01",
+            "path": 0.3333333333333333,
+            "wup": 0.9333333333333333,
+            "lch": 2.5902671654458267,
+            "res": 6.068851910611175,
+            "lin": 0.8231367823343747
+          },
+          {
+            "synset": "mammal.n.01",
+            "d": 4,
+            "via": "mammal.n.01",
+            "path": 0.2,
+            "wup": 0.8333333333333334,
+            "lch": 2.0794415416798357,
+            "res": 4.240912784805618,
+            "lin": 0.8226982690867651
+          },
+          {
+            "synset": "toy_dog.n.01",
+            "d": 1,
+            "via": "dog.n.01",
+            "path": 0.5,
+            "wup": 0.9655172413793104,
+            "lch": 2.995732273553991,
+            "res": 6.068851910611175,
+            "lin": 0.8146207677786826
+          },
+          {
+            "synset": "spaniel.n.01",
+            "d": 3,
+            "via": "dog.n.01",
+            "path": 0.25,
+            "wup": 0.9032258064516129,
+            "lch": 2.302585092994046,
+            "res": 6.068851910611175,
+            "lin": 0.8146207677786826
+          },
+          {
+            "synset": "feline.n.01",
+            "d": 3,
+            "via": "carnivore.n.01",
+            "path": 0.25,
+            "wup": 0.8888888888888888,
+            "lch": 2.302585092994046,
+            "res": 5.413242649370295,
+            "lin": 0.8146104614873468
+          }
+        ]
+      },
+      "brief": "Lin · 结构信息量，从 82,114 个词义中选出 15 项",
+      "tab": "pair",
+      "meta": {
+        "version": "LexiGraph Research 2.0",
+        "wordnet": "Princeton WordNet 3.0",
+        "language": "Chinese Open WordNet 1.4 + supplementary labels",
+        "root": "actual roots only",
+        "distance": "minimum sum of upward hops via a common hypernym, @ and @i",
+        "hierarchy": "longest root-to-node depth, root=1",
+        "simlex": "Hill, Reichart & Korhonen (2015), https://doi.org/10.1162/COLI_a_00237",
+        "ic": "intrinsic",
+        "definition": "ln(POS size / unique subtree size)"
+      },
+      "created": "2026-12-31T15:46:30.771Z",
+      "notes": "检索 dog 的近邻，再排除祖先与后代，观察前 15 项是否变化。"
+    },
+    {
+      "name": "dog × cat",
+      "params": {
+        "a": "dog.n.01",
+        "b": "cat.n.01",
+        "x": "dog",
+        "y": "cat",
+        "routeMode": "tax",
+        "masked": [],
+        "pairHeat": "lin"
+      },
+      "data": {
+        "path": 0.2,
+        "wup": 0.8571428571428571,
+        "lch": 2.0794415416798357,
+        "res": 5.413242649370295,
+        "lin": 0.7890353562990988,
+        "distance": 4,
+        "lcs": "carnivore.n.01",
+        "mica": "carnivore.n.01",
+        "route": [
+          "dog.n.01",
+          "canine.n.02",
+          "carnivore.n.01",
+          "feline.n.01",
+          "cat.n.01"
+        ],
+        "depthA": 14,
+        "depthB": 14,
+        "depthL": 12,
+        "icA": 6.068851910611175,
+        "icB": 7.652314336642015,
+        "icL": 5.413242649370295,
+        "reason": "",
+        "via": "carnivore.n.01",
+        "lchNorm": 0.5637054741273227,
+        "maxDepth": 20,
+        "maxDepthA": 14,
+        "maxDepthB": 14,
+        "displayPath": [
+          "dog.n.01",
+          "canine.n.02",
+          "carnivore.n.01",
+          "feline.n.01",
+          "cat.n.01"
+        ],
+        "displayEdges": [
+          {
+            "p": "@",
+            "r": "上位词",
+            "a": "",
+            "b": ""
+          },
+          {
+            "p": "@",
+            "r": "上位词",
+            "a": "",
+            "b": ""
+          },
+          {
+            "p": "~",
+            "r": "下位词",
+            "a": "",
+            "b": ""
+          },
+          {
+            "p": "~",
+            "r": "下位词",
+            "a": "",
+            "b": ""
+          }
+        ]
+      },
+      "brief": "层级距离 4 · Wu–Palmer 0.8571 · Lin 0.7890　结构信息量",
+      "tab": "pair",
+      "meta": {
+        "version": "LexiGraph Research 2.0",
+        "wordnet": "Princeton WordNet 3.0",
+        "language": "Chinese Open WordNet 1.4 + supplementary labels",
+        "root": "actual roots only",
+        "distance": "minimum sum of upward hops via a common hypernym, @ and @i",
+        "hierarchy": "longest root-to-node depth, root=1",
+        "simlex": "Hill, Reichart & Korhonen (2015), https://doi.org/10.1162/COLI_a_00237",
+        "ic": "intrinsic",
+        "definition": "ln(POS size / unique subtree size)"
+      },
+      "created": "2026-12-31T15:46:29.839Z",
+      "notes": "起点是 dog.n.01。点选 carnivore.n.01，再核对最短路共 4 条边。"
+    }
+  ]
+}

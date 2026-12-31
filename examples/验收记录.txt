@@ -1,0 +1,13 @@
+Nearest dog senses: ['domestic_animal.n.01', 'canine.n.02', 'hunting_dog.n.01', 'carnivore.n.01', 'working_dog.n.01']
+PASS map 3D, picker, SVG, IC, path masking and matrix
+Spearman ρ 的 95% 区间　0.434 至 0.552 · 有效 500 / 500
+
+按词对有放回抽样并重新计算秩，种子 42。重复用词可能造成样本相关，区间仅供描述。
+PASS 120 correlations on shared samples, all/n/v
+Δρ 的 95% 区间　0.0466 至 0.1540　有效 500 / 500
+PASS imports, matrix, CSV and bootstrap
+PASS both projections, 6 SpMM sizes [(256, 0.06484374999854481), (1024, 0.24375000000873115), (2048, 0.6187499999941792), (10000, 2.9000000001396984), (50000, 16.300000000279397), (117659, 42.799999999813735)]
+Replayed Δρ 的 95% 区间　0.0466 至 0.1540　有效 500 / 500
+PASS local storage, restore, undo, replay
+PASS viewport checks and strictly offline requests
+Errors [] network []

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8fafd">
+<title>LexiGraph Research · 语义网络实验室</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header id="top">
+<button id="home" aria-label="回到森林示例" title="回到森林示例"><svg viewBox="0 0 42 42" width="40" height="40" fill="none"><g stroke="#4854db" stroke-width="3.3" stroke-linecap="round"><path d="M9 14 21 23 33 9M21 23 31 33M21 23 8 32"/></g><g fill="#4b52d9"><circle cx="9" cy="14" r="5.8"/><circle cx="33" cy="9" r="6.2"/><circle cx="31" cy="33" r="4.8"/><circle cx="8" cy="32" r="4.5"/><circle cx="21" cy="23" r="5.8"/></g></svg><strong>LexiGraph</strong></button><span id="brand2">研究版</span>
+<div id="find"><form id="searchbox" autocomplete="off"><i data-i="search"></i><input id="query" placeholder="搜索英文单词或中文词条" maxlength="120" aria-label="搜索英文单词或中文词条" spellcheck="false" enterkeyhint="search"><kbd>/</kbd><button id="clear" type="button" title="清空" hidden><i data-i="close"></i></button></form>
+<div id="results" class="panel" hidden></div></div>
+<nav><button id="book" title="我的收藏"><i data-i="star"></i><span>收藏</span></button><button id="export" title="导出图谱"><i data-i="download"></i><span>导出</span></button><div class="sep"></div><button id="screen" title="全屏"><i data-i="full"></i></button><button id="help" title="使用帮助"><i data-i="help"></i></button></nav>
+</header>
+<div id="labNav" inert></div>
+<div id="labBody" hidden></div>
+<main id="atlas">
+<div id="map" aria-label="语义网络">
+<svg id="graph" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="词义关系图"><defs id="defs"></defs><g id="world"><g id="edges"></g><g id="nodes"></g></g></svg>
+<div id="orbit" hidden></div><div class="tools">
+<div class="bar history"><button id="prev" title="后退"><i data-i="back"></i></button><button id="next" title="前进"><i data-i="forward"></i></button></div>
+<div class="bar depth" aria-label="展开深度"><button data-d="1">1 层</button><button data-d="2">2 层</button><button data-d="3">3 层</button></div>
+<button id="filter" class="bar" title="筛选关系"><i data-i="sliders"></i><span>关系筛选</span><i data-i="down"></i></button>
+</div>
+<div id="views" class="bar"><button id="spaceBtn" title="切换到三维视图">3D</button><div class="sep"></div><button id="language" title="切换中文注释">中 / EN</button><div class="sep"></div><button id="redo" title="重新布局"><i data-i="reset"></i></button></div>
+<div id="legend"></div>
+<div id="zoom" class="bar"><button id="plus" title="放大"><i data-i="plus"></i></button><button id="pct" title="实际大小"></button><button id="minus" title="缩小"><i data-i="minus"></i></button><div></div><button id="fit" title="适应画布"><i data-i="fit"></i></button></div>
+<div id="hint"><i data-i="pointer"></i>单击展开　·　双击聚焦　·　拖动调整位置</div>
+<div id="tooltip" hidden></div>
+<div id="busy"><div class="spinner"></div><b>正在打开本地词库</b><small>WordNet 3.0</small></div>
+</div>
+<aside id="info"></aside>
+</main>
+<div id="popup" class="panel" hidden></div>
+<div id="toast" role="status"></div>
+<dialog id="modal"><div id="inner"></div></dialog>
+<script type="text/plain" id="notices">@@NOTICES@@</script>
+<script type="application/octet-stream" id="payload">@@DATA@@</script>
+<script id="csrScript" type="text/plain">@@CSR@@</script>
+<script>/*SCRIPT*/</script>
+</body>
+</html>

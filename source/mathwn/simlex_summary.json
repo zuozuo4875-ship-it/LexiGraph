@@ -1,0 +1,246 @@
+{
+  "n": {
+    "total": 666,
+    "valid": 666,
+    "excluded": {},
+    "metrics": {
+      "path": {
+        "n": 666,
+        "spearman": 0.5068155231433517,
+        "pearson": 0.5127825038763533
+      },
+      "wup": {
+        "n": 666,
+        "spearman": 0.48539103773688397,
+        "pearson": 0.4637326319980724
+      },
+      "lch": {
+        "n": 666,
+        "spearman": 0.5068155231433517,
+        "pearson": 0.5337800399422296
+      },
+      "lchNorm": {
+        "n": 666,
+        "spearman": 0.5068155231433517,
+        "pearson": 0.5337800399422296
+      },
+      "res": {
+        "n": 666,
+        "spearman": 0.4541850644232251,
+        "pearson": 0.4682337439225809
+      },
+      "lin": {
+        "n": 666,
+        "spearman": 0.47979618799582485,
+        "pearson": 0.49881448917126864
+      },
+      "resCorpus": {
+        "n": 666,
+        "spearman": 0.44824423747233494,
+        "pearson": 0.46752368775173714
+      },
+      "linCorpus": {
+        "n": 666,
+        "spearman": 0.4709427662936698,
+        "pearson": 0.48525723457603825
+      }
+    }
+  },
+  "v": {
+    "total": 222,
+    "valid": 37,
+    "excluded": {
+      "disconnected": 185
+    },
+    "metrics": {
+      "path": {
+        "n": 37,
+        "spearman": 0.6260469374205953,
+        "pearson": 0.5542009531380901
+      },
+      "wup": {
+        "n": 37,
+        "spearman": 0.5821000998366909,
+        "pearson": 0.5289536003567038
+      },
+      "lch": {
+        "n": 37,
+        "spearman": 0.6260469374205953,
+        "pearson": 0.5255740623936538
+      },
+      "lchNorm": {
+        "n": 37,
+        "spearman": 0.6260469374205953,
+        "pearson": 0.5255740623936538
+      },
+      "res": {
+        "n": 37,
+        "spearman": 0.39459020555717506,
+        "pearson": 0.453986874824358
+      },
+      "lin": {
+        "n": 37,
+        "spearman": 0.5983038631825902,
+        "pearson": 0.552043563600926
+      },
+      "resCorpus": {
+        "n": 37,
+        "spearman": 0.39103106359484335,
+        "pearson": 0.3728247732220184
+      },
+      "linCorpus": {
+        "n": 37,
+        "spearman": 0.5797996199913761,
+        "pearson": 0.5395191436217557
+      }
+    }
+  },
+  "nv": {
+    "total": 888,
+    "valid": 703,
+    "excluded": {
+      "disconnected": 185
+    },
+    "metrics": {
+      "path": {
+        "n": 703,
+        "spearman": 0.5177216303066835,
+        "pearson": 0.5283073418914661
+      },
+      "wup": {
+        "n": 703,
+        "spearman": 0.4825233320228733,
+        "pearson": 0.46410263487418596
+      },
+      "lch": {
+        "n": 703,
+        "spearman": 0.5132679912836963,
+        "pearson": 0.5413016656081995
+      },
+      "lchNorm": {
+        "n": 703,
+        "spearman": 0.5180027571220261,
+        "pearson": 0.5463101909772401
+      },
+      "res": {
+        "n": 703,
+        "spearman": 0.46099452604931057,
+        "pearson": 0.47240734639251203
+      },
+      "lin": {
+        "n": 703,
+        "spearman": 0.49663010858653267,
+        "pearson": 0.51463263442094
+      },
+      "resCorpus": {
+        "n": 703,
+        "spearman": 0.45299031624278785,
+        "pearson": 0.46916104788614443
+      },
+      "linCorpus": {
+        "n": 703,
+        "spearman": 0.4875651564199198,
+        "pearson": 0.5007305734194559
+      }
+    }
+  },
+  "a": {
+    "total": 111,
+    "valid": 0,
+    "excluded": {
+      "unsupportedPOS": 111
+    },
+    "metrics": {
+      "path": {
+        "n": 0,
+        "spearman": null,
+        "pearson": null
+      },
+      "wup": {
+        "n": 0,
+        "spearman": null,
+        "pearson": null
+      },
+      "lch": {
+        "n": 0,
+        "spearman": null,
+        "pearson": null
+      },
+      "lchNorm": {
+        "n": 0,
+        "spearman": null,
+        "pearson": null
+      },
+      "res": {
+        "n": 0,
+        "spearman": null,
+        "pearson": null
+      },
+      "lin": {
+        "n": 0,
+        "spearman": null,
+        "pearson": null
+      },
+      "resCorpus": {
+        "n": 0,
+        "spearman": null,
+        "pearson": null
+      },
+      "linCorpus": {
+        "n": 0,
+        "spearman": null,
+        "pearson": null
+      }
+    }
+  },
+  "all": {
+    "total": 999,
+    "valid": 703,
+    "excluded": {
+      "unsupportedPOS": 111,
+      "disconnected": 185
+    },
+    "metrics": {
+      "path": {
+        "n": 703,
+        "spearman": 0.5177216303066835,
+        "pearson": 0.5283073418914661
+      },
+      "wup": {
+        "n": 703,
+        "spearman": 0.4825233320228733,
+        "pearson": 0.46410263487418596
+      },
+      "lch": {
+        "n": 703,
+        "spearman": 0.5132679912836963,
+        "pearson": 0.5413016656081995
+      },
+      "lchNorm": {
+        "n": 703,
+        "spearman": 0.5180027571220261,
+        "pearson": 0.5463101909772401
+      },
+      "res": {
+        "n": 703,
+        "spearman": 0.46099452604931057,
+        "pearson": 0.47240734639251203
+      },
+      "lin": {
+        "n": 703,
+        "spearman": 0.49663010858653267,
+        "pearson": 0.51463263442094
+      },
+      "resCorpus": {
+        "n": 703,
+        "spearman": 0.45299031624278785,
+        "pearson": 0.46916104788614443
+      },
+      "linCorpus": {
+        "n": 703,
+        "spearman": 0.4875651564199198,
+        "pearson": 0.5007305734194559
+      }
+    }
+  }
+}

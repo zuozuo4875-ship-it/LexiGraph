@@ -1,0 +1,56 @@
+Chinese Open WordNet (COW) • Chinese labels only
+Source: Open Multilingual Wordnet 1.4, omw-1.4/cow/wn-data-cmn.tab
+https://omwn.org/omw1.html
+https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora/omw-1.4.zip
+
+Changes: segmentation markers removed, unique labels grouped by synset,
+selected original labels moved to the front, only matched Princeton
+WordNet 3.0 senses displayed. Coverage is partial.
+
+Copyright: 2013, 2014 Francis Bond, Shan Wang
+
+Chinese Open WordNet
+
+This software and database is being provided to you, the LICENSEE
+under the following license.  By obtaining, using and/or copying this
+software and database, you agree that you have read, understood, and
+will comply with these terms and conditions:
+  
+  Permission to use, copy, modify and distribute this software and
+  database and its documentation for any purpose and without fee or
+  royalty is hereby granted, provided that you agree to comply with
+  the following copyright notice and statements, including the
+  disclaimer, and that the same appear on ALL copies of the software,
+  database and documentation, including modifications that you make
+  for internal use or for distribution.
+  
+Chinese Open Wordnet Copyright 2013,2014 by Francis Bond and Shan
+Wang.  All rights reserved.
+  
+THIS SOFTWARE AND DATABASE IS PROVIDED "AS IS" AND WE MAKE NO
+REPRESENTATIONS OR WARRANTIES, EXPRESS OR IMPLIED.  BY WAY OF EXAMPLE,
+BUT NOT LIMITATION, WE MAKE NO REPRESENTATIONS OR WARRANTIES OF
+MERCHANTABILITY OR FITNESS FOR ANY PARTICULAR PURPOSE OR THAT THE USE
+OF THE LICENSED SOFTWARE, DATABASE OR DOCUMENTATION WILL NOT INFRINGE
+ANY THIRD PARTY PATENTS, COPYRIGHTS, TRADEMARKS OR OTHER RIGHTS.
+  
+Title to copyright in this software, database and any associated
+documentation shall at all times remain with the copyright holders and
+LICENSEE agrees to preserve same.
+
+
+Citation for cowWN
+
+@inproceedings{Wang:Bond:2013,
+  title =    {Building the Chinese Open Wordnet (COW): Starting from Core Synsets},
+  author =   {Wang, Shan and Bond, Francis},
+  booktitle =    {Sixth International Joint Conference on Natural Language Processing},
+  year =    {2013}
+  pages =    {10-18}
+}
+
+
+Open Multilingual Wordnet reference:
+Francis Bond and Ryan Foster (2013). Linking and Extending an Open
+Multilingual Wordnet. ACL 2013, pages 1352–1362.
+https://aclanthology.org/P13-1133/
