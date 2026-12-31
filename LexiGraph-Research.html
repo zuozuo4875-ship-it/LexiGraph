@@ -3018,7 +3018,11 @@ async function boot(){
   for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i)
   const stream=new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))
   const all=await new Response(stream).json();bootIndex(all);Lab.init(all.extra)
-  loaded=true;actions();navigate(W.forest[0],'forest',true,true)
+  loaded=true;actions();const focus = synIndex.get(new URLSearchParams(location.search).get('sense')?.toLowerCase())
+  const id = focus ?? W.forest[0]
+  navigate(id,S[id][2][0],true,true)
+  const tab = new URLSearchParams(location.search).get('page')
+  if (['pair','net','bench','batch','log'].includes(tab)) Lab.go(tab)
   $('#busy').hidden=true;query.disabled=false;document.querySelector('header').inert=false
  }catch(e){console.error(e);$('#busy').innerHTML='<b>词库打开失败</b><p>'+esc(e.message)+'</p>请将完整文件下载到本地后，用新版 Edge 或 Chrome 打开。'}
 }
