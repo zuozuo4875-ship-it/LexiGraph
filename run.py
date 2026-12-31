@@ -1,6 +1,7 @@
 """Run the 3.0 server. No pip, Node.js, or network download needed."""
 import argparse
 import hashlib
+import ipaddress
 import os
 from pathlib import Path
 import secrets
@@ -46,9 +47,13 @@ def main():
     if args.lan:
         print('请在同一可信网络使用本机局域网 IP，学生入口为 /#class。',flush=True)
         try:
-            for ip in sorted(set(socket.gethostbyname_ex(socket.gethostname())[2])):
-                if not ip.startswith('127.'):
-                    print(f'http://{ip}:{args.port}/#class',flush=True)
+            ips=sorted({a for a in socket.gethostbyname_ex(socket.gethostname())[2]
+                        if ipaddress.ip_address(a).is_private and not ipaddress.ip_address(a).is_loopback
+                        and not ipaddress.ip_address(a).is_link_local})
+            for ip in ips:
+                print(f'http://{ip}:{args.port}/#class',flush=True)
+            if args.open and len(ips)==1:
+                url=f'http://{ips[0]}:{args.port}/#class'
         except OSError:
             pass
     if args.open:

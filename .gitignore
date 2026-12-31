@@ -23,3 +23,7 @@ source/zh/*.zip
 source/r2/ext.json
 source/mathwn/extra.json
 source/csr/local-results.json
+
+backups/
+artifacts/
+*.bundle
