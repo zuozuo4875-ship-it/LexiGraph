@@ -100,7 +100,7 @@ class Service:
                 good.append(item)
         results = {}
         for met in measures:
-            results[met] = rho([(r['mean'],r['model'][met]) for r in good])
+            results[met] = rho([(round(r['mean'],12),r['model'][met]) for r in good])
         state['models'] = {'n':len(good),'rho':results,'policy':'first','ic':'intrinsic'}
         return state
 

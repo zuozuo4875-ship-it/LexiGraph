@@ -2,9 +2,9 @@
 from collections import defaultdict, deque
 import json
 import logging
+import os
 import threading
 import time
-from urllib.parse import urlsplit
 from .service import ROOT, Service, API, HTML, VERSION
 
 MAX_BODY = 128 * 1024
@@ -52,6 +52,7 @@ class App:
     def __init__(self, service: Service, local=True):
         self.service=service
         self.local=local
+        self.origin=None if local else os.getenv('LEXIGRAPH_PUBLIC_ORIGIN','').rstrip('/').lower()
         self.lock=threading.Lock()
         self.buckets=defaultdict(deque)
         self.files={'/':ROOT/'web/index.html','/atlas':HTML}
@@ -119,7 +120,8 @@ class App:
             obj={}
             if method=='POST':
                 origin=env.get('HTTP_ORIGIN')
-                if origin and urlsplit(origin).netloc.lower()!=host:
+                allowed=self.origin or env.get('wsgi.url_scheme','http')+'://'+host
+                if origin and origin.lower()!=allowed:
                     return error("403 Forbidden","仅接受同源请求")
                 if env.get('CONTENT_TYPE','').split(';')[0].strip().lower()!='application/json':
                     return error("415 Unsupported Media Type","需要 application/json")
