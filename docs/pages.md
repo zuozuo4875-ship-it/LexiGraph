@@ -4,8 +4,8 @@
 
 - [语境消歧](https://zuozuo4875-ship-it.github.io/LexiGraph/#wsd)中输入英文原句、目标词和词性。首次查询需要下载约 8 MB 的 WordNet。切换语境后，比较前两名的证据来源，再点词义编号检查邻居。
 - 在[自有语料](https://zuozuo4875-ship-it.github.io/LexiGraph/#study/custom)导入样本，比较首义和扩展 Lesk。样本在浏览器线程内计算，无需向服务器提交原句。关闭页面前下载完整 JSON。导出文件可能包含原句和个人笔记。
-- 在[跨库验证](https://zuozuo4875-ship-it.github.io/LexiGraph/#cross)记录假设，再检查各库的命中率、覆盖率、配对差异和反例。六种方法的逐例结果在发布时由 Python 生成。浏览器按需读取压缩报告，支持重新筛选和导出。下载的完整 JSON 可以在同版本代码中复核。
-- [图谱](https://zuozuo4875-ship-it.github.io/LexiGraph/atlas.html?sense=bank.n.01)自带词库，首次单独打开需要下载完整页面。可沿关系浏览、比较相似度并导出记录。
+- 在[跨库验证](https://zuozuo4875-ship-it.github.io/LexiGraph/#cross)记录假设，再检查各库的命中率、覆盖率、配对差异和反例。七种方法的逐例结果在发布时由 Python 生成。浏览器按需读取压缩报告，支持重新筛选和导出。下载的完整 JSON 可以在同版本代码中复核。
+- [图谱](https://zuozuo4875-ship-it.github.io/LexiGraph/atlas.html?sense=bank.n.01)与工作台共用一份按版本校验的词库，详见[词库缓存](cache.md)。可沿关系浏览、比较相似度并导出记录。
 
 ```bash
 python -B scripts/cross.py --verify cross-report.json
@@ -33,6 +33,9 @@ node tests/pages_engine.mjs
 python -m pip install playwright
 python -m playwright install chromium
 python -B tests/pages_browser.py artifacts/site
+python -B tests/figures_browser.py artifacts/site
+python -B tests/notebook_browser.py artifacts/site
+python -B tests/cache_browser.py artifacts/site
 python -B tests/pages_browser.py https://zuozuo4875-ship-it.github.io/LexiGraph/
 ```
 

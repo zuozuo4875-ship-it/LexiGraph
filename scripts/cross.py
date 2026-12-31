@@ -97,6 +97,7 @@ def main(argv=None):
     p.add_argument('--out', type=Path, help='写入新 JSON，含原句和逐项结果')
     p.add_argument('--verify', type=Path, help='重跑后核对 JSON，请沿用原计算参数和输入')
     p.add_argument('--extra', type=Path, help='另加自有留出集，原形单标签 JSON，最多 100 条')
+    p.add_argument('--extra-scores', type=Path, help='仅与 --extra 合用，由 scripts/minilm.py 对自有样本计算')
     p.add_argument('--scope', choices=SCOPES, default='all')
     p.add_argument('--pos', choices=('all','n','v','a','r'), default='all')
     p.add_argument('--pair', nargs=2, choices=METHODS, help='按 B 减 A 计算配对区间，依次填 A B')
@@ -109,6 +110,10 @@ def main(argv=None):
     a = p.parse_args(argv)
     if not 0 <= a.seed < 2**32 or not 100 <= a.repeats <= 20000:
         p.error('seed 取 0 至 4294967295，repeats 取 100 至 20000。')
+    if a.extra_scores and not a.extra:
+        p.error('--extra-scores 需要同时提供 --extra。')
+    if a.extra and not a.extra_scores and a.pair and 'transformer' in a.pair:
+        p.error('自有集对比 Transformer 时，请先用 scripts/minilm.py 计算 --extra-scores。')
     if a.pair and a.pair[0] == a.pair[1]:
         p.error('请选择两种不同的方法。')
     if (a.baseline and not a.predictions) or (a.predictions and (a.pair or a.extra)):
@@ -127,7 +132,7 @@ def main(argv=None):
         options = dict(unit=a.unit, seed=a.seed, repeats=a.repeats)
         guesses = predictions(a.predictions, load_data(), engine) if a.predictions else None
         pairs = [] if guesses else [tuple(a.pair)] if a.pair else PAIRS
-        doc = report(engine, VERSION, sha256(HTML.read_bytes()).hexdigest(), extra=extra,
+        doc = report(engine, VERSION, sha256(HTML.read_bytes()).hexdigest(), extra=extra, extra_scores=a.extra_scores,
                      scope=a.scope, pos=a.pos, pairs=pairs, **options)
         if guesses:
             score_submitted(doc, guesses, a.baseline or 'first', options)
@@ -146,6 +151,16 @@ def main(argv=None):
                 ci = '[%+.2f, %+.2f]' % tuple(bounds) if bounds else '分组不足'
                 print(f"  {c['b']} − {c['a']} {c['difference_pp']:+.2f} pp  95% {ci}  "
                       f"组数 {c['groups']}  获益/损失 {c['gain']}/{c['loss']}")
+        print('Transformer', doc['transformer']['model'], doc['transformer']['revision'])
+        print('候选得分 SHA-256', doc['transformer']['scores_sha256'])
+        if extra and not a.extra_scores:
+            print('自有留出集仅计六个基线，另用 --extra-scores 补充 Transformer。')
+        print('双侧组符号翻转，Holm 校正 24 项，B = transformer')
+        for t in doc['inference']['tests']:
+            if a.pair and set(a.pair) != {t['a'], 'transformer'}:
+                continue
+            print(t['dataset'], 'A =', t['a'], '净获益率', t['net_benefit'],
+                  'p', t['p'], 'Holm p', t['p_holm'], t['mode'])
         if a.verify:
             if a.verify.stat().st_size > 48*1024*1024:
                 raise ValueError('复核文件超过 48 MiB。')

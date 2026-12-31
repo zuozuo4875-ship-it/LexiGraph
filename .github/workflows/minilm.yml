@@ -1,0 +1,40 @@
+name: Reproduce MiniLM
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/minilm.yml
+      - examples/minilm.json
+      - examples/ALLamended.jsonl
+      - examples/context_cases.json
+      - LexiGraph-Research.html
+      - scripts/minilm.py
+      - server/transformer.py
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Check inputs, paired statistics and release safeguards on Linux
+        run: python -B -m unittest discover -s tests -v
+      - name: Install inference dependencies
+        run: python -m pip install --only-binary=:all: numpy==2.3.5 onnxruntime==1.22.1 tokenizers==0.21.4
+      - name: Download pinned model and verify candidate scores and decisions
+        run: |
+          for attempt in 1 2 3; do
+            python -B scripts/minilm.py --download --threads 2 && exit 0
+            sleep 5
+          done
+          exit 1

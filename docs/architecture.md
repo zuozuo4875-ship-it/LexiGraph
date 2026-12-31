@@ -26,7 +26,9 @@ flowchart TD
     R --> C
 ```
 
-## 从原始标注到六法报告
+## 从原始标注到七法报告
+
+第七组复用 [MiniLM 编码协议](transformer.md)。`scripts/minilm.py` 产生候选得分，`server/transformer.py` 校验输入和候选顺序。`server/inference.py` 在逐例预测上运行组符号翻转和 Holm 校正。Web Worker 与 Atlas 共用[校验后的静态词库](cache.md)。[个人记录](notebook.md)和[论文图表](figures.md)由浏览器生成。
 
 1. **确定数据版本。** `scripts/build_cross.py` 校验 ALLamended 原 XML、标注文件和 WordNet 压缩包，用词义键及偏移量映射到词义编号。投影后的 `examples/ALLamended.jsonl` 保留实例 ID、原词形、目标位置与多参考标注。运行评测直接读取仓库副本。数据来源和许可见[跨库实验说明](cross.md)和[随附许可](../examples/ALLamended-LICENSE.txt)。
 2. **检查数据边界。** `server/cross.py` 校验语料摘要、实例 ID、参考义与候选集合，拒绝跨集重复的规范化句子。句子按小写英文字母和数字片段规范化。该检查不能发现所有改写或近似重复。一个句子可包含多个标注实例。
@@ -43,7 +45,7 @@ flowchart TD
 | `source/mathwn`、`source/r2` | 计算五种层级相似度，提供交互图谱、词对导入和同样本批量对照 |
 | `web/guide.js` | 七项实验的控制条件、操作步骤、自查和 Markdown 模板。核对进度保存在本机浏览器 |
 | `web/study.js`、`scripts/replicate.py` | `#study` 两法实验用自编或导入的样本，浏览器保留参考义并比较预测。命令行按目标词分组复算 |
-| `web/cross.js`、`scripts/cross.py` | `#cross` 六法实验，逐例查证据，读取 `lexigraph-cross-v1` 报告复算 |
+| `web/cross.js`、`scripts/cross.py` | `#cross` 七法实验，逐例查证据，读取 `lexigraph-cross-v1` 报告复算 |
 | `server/service.py`、`server/http.py` | 读取词库、校验输入、分发同源接口。首次请求 `GET /api/v1/cross` 计算报告，后续复用进程内缓存。代码或数据变更后重启服务 |
 | `server/diffusion.py`、`web/lab.js` | 从指定词义进行局部个性化 PageRank，检查路径、截断、概率总和及收敛轨迹 |
 | `web/challenge.js`、`scripts/make_challenges.py` | 按有向关系提供 24 个寻路挑战 |

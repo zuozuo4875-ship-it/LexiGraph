@@ -36,7 +36,7 @@ def browser_test(browser,url,tmp):
     try:
         p.wait_for_selector('#analyze');shot(p,'home')
         p.click('#mainnav a[href="#guide"]')
-        expect(p.locator('.guideNav a')).to_have_count(7)
+        expect(p.locator('.guideNav a')).to_have_count(8)
         p.click('[data-step="0"]')
         p.click('.guideNav a[href="#guide/lesk"]')
         with p.expect_download() as doc:
@@ -131,23 +131,26 @@ def browser_test(browser,url,tmp):
             p.click('#guideDownload')
         assert 'SemEval-2015' in plan.value.path().read_text(encoding='utf8')
         p.click('#mainnav a[href="#cross"]')
-        hypothesis='加入一跳语义邻居后，扩展 Lesk 在四个外部集上的总体命中率均高于本义加权。' if screens else '假设 <test> & 复算'
+        hypothesis='Transformer 在四个外部集上的总体命中率都高于首义基线。' if screens else '假设 <test> & 复算'
         p.fill('#crossHypothesis', hypothesis)
         p.click('#crossRun')
         p.wait_for_selector('#crossMatrix tbody tr',timeout=60000)
         expect(p.locator('#crossMatrix tbody tr')).to_have_count(5)
         expect(p.locator('#crossQuestion')).to_contain_text(hypothesis)
+        shot(p,'cross')
+        expect(p.locator('#crossCounts')).to_contain_text('-19.21')
+        expect(p.locator('#crossInference')).to_contain_text('0.01199')
+        p.select_option('#crossB','extended')
         expect(p.locator('#crossCounts')).to_contain_text('-35.26')
         expect(p.locator('#crossCounts')).to_contain_text('-40.50')
         expect(p.locator('#crossCases article')).to_have_count(8)
-        shot(p,'cross')
         p.click('#crossNext')
         expect(p.locator('#crossRange')).to_contain_text('9–16')
         p.fill('#crossSearch','senseval2.d000.s000.t002')
         expect(p.locator('#crossCases article')).to_have_count(1)
         expect(p.locator('#crossCases mark')).to_contain_text('peculiar')
         p.click('#crossCases summary')
-        expect(p.locator('#crossCases tbody tr')).to_have_count(6)
+        expect(p.locator('#crossCases tbody tr')).to_have_count(7)
         p.click('#crossClear')
         p.select_option('#crossFilter','gain')
         with p.expect_download() as saved:

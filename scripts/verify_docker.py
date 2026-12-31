@@ -20,7 +20,7 @@ from server.service import HTML, VERSION
 
 SERVICE = 'lexigraph'
 COUNTS = dict(demo=36, senseval2=1645, senseval3=1375, semeval2013=1152, semeval2015=745)
-METHODS = ['first', 'gloss', 'local', 'extended', 'fallback', 'transfer']
+METHODS = ['first', 'gloss', 'local', 'extended', 'fallback', 'transfer', 'transformer']
 
 
 def run(*args, capture=False, timeout=60):
@@ -100,13 +100,19 @@ def check_service(port):
           'cross report provenance')
     check(doc['methods'] == METHODS and len(doc['datasets']) == len(COUNTS), 'methods or datasets')
     check({d['id']: len(d['rows']) for d in doc['datasets']} == COUNTS, 'cross dataset counts')
+    check(doc['transformer']['instances'] == 4953 and doc['transformer']['file_sha256'] ==
+          hashlib.sha256((ROOT/'examples/minilm.json').read_bytes()).hexdigest(), 'model scores')
+    tests = doc['inference']['tests']
+    check(len(tests) == 24 and all(0 <= t['p'] <= t['p_holm'] <= 1 for t in tests),
+          'Transformer pair tests or Holm adjustment')
+    print('PASS verified MiniLM scores and 24 Holm-adjusted contrasts', flush=True)
     for d in doc['datasets']:
         check(d['id'] not in d['train'] and 'demo' not in d['train'], 'held-out labels in training')
         for method in METHODS:
             hits = sum(row['results'][method]['prediction'] in row['gold'] for row in d['rows'])
             check(hits == d['stats']['methods'][method]['correct'], f"{d['id']} {method} accuracy")
     digest = hashlib.sha256(json.dumps(doc, sort_keys=True, allow_nan=False).encode()).hexdigest()
-    print('PASS six methods, 36 reference cases + 4917 external instances. SHA-256', digest, flush=True)
+    print('PASS seven methods, 36 reference cases + 4917 external instances. SHA-256', digest, flush=True)
     return digest
 
 

@@ -6,8 +6,10 @@ function start(){
  const thread=new Worker(new URL('./worker.js',import.meta.url),{type:'module'})
  const status=document.querySelector('#health')
  status.textContent='加载词库…'
- thread.onmessage=({data:{id,value,error}})=>{
-  status.innerHTML='<i></i>浏览器计算'
+ thread.onmessage=({data:{id,value,error,progress}})=>{
+  if(progress){status.textContent=progress;return}
+  if(error&&error.includes('词库加载失败'))status.textContent='请重试'
+  else status.innerHTML='<i></i>浏览器计算'
   const task=pending.get(id)
   if(!task)return
   pending.delete(id)

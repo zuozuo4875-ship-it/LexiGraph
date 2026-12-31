@@ -1,3 +1,4 @@
+import {saveExperiment} from './notebook.js'
 import {isPages,api,$,all,esc,icon,title,table,ref,fmt,pct,dl,csv,pos} from './shared.js'
 
 const format='lexigraph-wsd-v1'
@@ -128,6 +129,8 @@ export async function study(root,key=''){
   <div id="studyTable"></div>
   <div class="studyConclusion">
    <div><h3>记录结论与局限</h3><p id="studyCaution"></p>
+    <button class="btn" id="studyNotebook">保存到实验记录</button>
+    <small>保留摘要、错例编号和手填内容。原句请另存完整 JSON。</small>
     <button class="btn primary" id="studyJSON">${icon('down')} 导出完整实验 JSON</button>
     <small>含样本、版本、参数、逐句结果和笔记。重新导入后可在当前页面复算。</small>
    </div>
@@ -335,5 +338,6 @@ export async function study(root,key=''){
   const cols=['id','target','pos','text','gold','baseline','baseline_correct','prediction','correct','abstain','score','tied','overlap','reason']
   csv('wsd-results.csv',[cols,...execution.rows.map(row=>cols.map(k=>Array.isArray(row[k])?row[k].join(' | '):row[k]))])
  }
+ el('#studyNotebook').onclick=()=>saveExperiment({execution,hypothesis:question.value,notes:notes.value})
  el('#studyJSON').onclick=()=>dl('wsd-experiment.json',{...execution,hypothesis:question.value,notes:notes.value})
 }

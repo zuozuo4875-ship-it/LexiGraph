@@ -5,7 +5,7 @@ RUN groupadd --gid 10001 lexi && useradd --uid 10001 --gid 10001 -M lexi
 COPY run.py LexiGraph-Research.html ./
 COPY server/ server/
 COPY source/mathwn/cli.py source/mathwn/
-COPY examples/context_cases.json examples/
+COPY examples/context_cases.json examples/minilm.json examples/
 COPY examples/ALLamended.jsonl examples/
 COPY examples/ALLamended-LICENSE.txt examples/
 COPY web/ web/

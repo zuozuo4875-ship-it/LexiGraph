@@ -5,8 +5,9 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import random
-import re
 
+from .inference import infer, sentence_key
+from .transformer import load_scores
 from .methods import METHODS as FIXED, predict_methods
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,8 +15,9 @@ CORPUS = ROOT / 'examples/ALLamended.jsonl'
 DIGEST = '818d194f65bbb0e4db697a01ddb2a579f7bc6d544341a42e58cf51f6f3ce48b5'
 NAMES = dict(demo='自编样例', senseval2='Senseval-2', senseval3='Senseval-3',
              semeval2013='SemEval-2013', semeval2015='SemEval-2015')
-METHODS = (*FIXED, 'transfer')
-PAIRS = (('first', 'extended'), ('local', 'extended'), ('first', 'fallback'), ('first', 'transfer'))
+BASELINES = (*FIXED, 'transfer')
+METHODS = (*BASELINES, 'transformer')
+PAIRS = (('first', 'extended'), ('local', 'extended'), ('first', 'fallback'), ('first', 'transfer')) + tuple((m, 'transformer') for m in BASELINES)
 SCOPES = ('all', 'unseen', 'unique', 'supported', 'unsupported')
 ATTRIBUTION = ('外部实例据 Maru, Conia, Bevilacqua & Navigli (ACL 2022) ALLamended 改编，'
                '保留原始 ID 与多参考标签，按句拼接并映射至 WordNet 3.0。'
@@ -26,10 +28,6 @@ ATTRIBUTION = ('外部实例据 Maru, Conia, Bevilacqua & Navigli (ACL 2022) ALL
 def fingerprint(value):
     raw = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False)
     return sha256(raw.encode()).hexdigest()
-
-
-def sentence_key(text):
-    return ' '.join(re.findall('[a-z0-9]+', text.lower()))
 
 
 def single_gold(cases, prefix):
@@ -90,7 +88,7 @@ def prior(votes, target, pos, candidates):
                 tied=len(winners)>1, overlap=[])
 
 
-def evaluate(engine, cases, votes, words):
+def evaluate(engine, cases, votes, words, neural):
     rows = []
     for r in cases:
         target, pos = r['target'], r['pos']
@@ -100,6 +98,8 @@ def evaluate(engine, cases, votes, words):
             raise ValueError(f"{r['id']} 的参考标注不属于目标词与词性，请使用原形。")
         answers = predict_methods(engine, target, r['text'], pos)
         answers['transfer'] = prior(votes, target, pos, candidates)
+        if neural is not None:
+            answers['transformer'] = dict(neural[r['id']])
         for answer in answers.values():
             answer['correct'] = answer['prediction'] in r['gold']
         rows.append(dict(r, results=answers, candidates=len(candidates),
@@ -177,29 +177,37 @@ def contrasts(rows, pairs=PAIRS, *, unit='target', seed=42, repeats=2000):
     return result
 
 
-def report(engine, version, source_sha256, *, extra=None, scope='all', pos='all',
+def report(engine, version, source_sha256, *, extra=None, extra_scores=None, scope='all', pos='all',
            pairs=PAIRS, unit='target', seed=42, repeats=2000):
     data = load_data()
+    transformer, neural = load_scores(engine, data)
     names = dict(NAMES)
+    custom_neural = None
     if extra:
         data['custom'] = single_gold(extra, 'custom')
         names['custom'] = '自有留出集'
+        if extra_scores is not None:
+            transformer['custom'], custom_neural = load_scores(engine, {'custom': data['custom']}, extra_scores)
     words = audit(data)
     datasets = []
     for name, cases in data.items():
         # Only the four external pools can supply training observations.
         train = [k for k in NAMES if k not in (name, 'demo')]
         votes = fit(row for k in train for row in data[k])
-        rows = subset(evaluate(engine, cases, votes, words), scope, pos)
+        model = custom_neural if name == 'custom' else neural
+        methods = METHODS if model is not None else BASELINES
+        available = [p for p in pairs if set(p).issubset(methods)]
+        rows = subset(evaluate(engine, cases, votes, words, model), scope, pos)
         datasets.append(dict(id=name, name=names[name], train=train, rows=rows,
-                             stats=summarize(rows),
-                             contrasts=contrasts(rows, pairs, unit=unit, seed=seed, repeats=repeats)))
+                             stats=summarize(rows, methods),
+                             contrasts=contrasts(rows, available, unit=unit, seed=seed, repeats=repeats)))
     engine_hash = sha256()
-    for name in ('context.py', 'methods.py', 'cross.py'):
+    for name in ('context.py', 'methods.py', 'cross.py', 'transformer.py', 'inference.py'):
         engine_hash.update(Path(__file__).with_name(name).read_bytes())
     return dict(format='lexigraph-cross-v1', version=version, wordnet='3.0',
                 source_sha256=source_sha256, cases_sha256=fingerprint(data),
                 engine_sha256=engine_hash.hexdigest(), external_sha256=DIGEST,
+                transformer=transformer, inference=infer(datasets, unit=unit, seed=seed, repeats=repeats),
                 attribution=ATTRIBUTION, methods=list(METHODS), datasets=datasets,
                 protocol=dict(scope=scope, pos=pos, unit=unit, seed=seed, repeats=repeats,
                               pairs=[list(pair) for pair in pairs], extra=bool(extra)))

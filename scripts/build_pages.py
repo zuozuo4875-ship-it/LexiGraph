@@ -2,6 +2,7 @@
 import argparse
 import base64
 import gzip
+from hashlib import sha256
 from pathlib import Path
 import re
 import sys
@@ -12,6 +13,7 @@ from server.http import dumps, openapi
 from server.service import API, HTML, Service
 
 WEB = ('app.css app.js challenge.css challenge.js challenges.json cross.css cross.js '
+       'figures.js figures.css notebook.js notebook.css '
        'guide.css guide.js lab.js mark.svg shared.js study.css study.js').split()
 BROWSER = ('client.js', 'worker.js', 'packed.js', 'engine.js')
 LICENSES = {'ALLamended': 'examples/ALLamended-LICENSE.txt',
@@ -22,6 +24,28 @@ def relative(text):
     # A project site can sit under any prefix. Keep external references intact.
     return re.sub(r"""(?<=["'])/(atlas|assets/|openapi\.json)""",
                   lambda m: './atlas.html' if m[1] == 'atlas' else './' + m[1], text)
+
+
+def web_atlas(atlas, loader):
+    # Keep the standalone file unchanged and fail closed if its boot sequence changes.
+    start = atlas.index('<script type="application/octet-stream" id="payload">')
+    end = atlas.index('</script>', start) + len('</script>')
+    atlas = atlas[:start] + atlas[end:]
+    start = atlas.index("  if(!('DecompressionStream'in window))", atlas.index('async function boot(){'))
+    end = atlas.index('bootIndex(all);Lab.init(all.extra)', start)
+    atlas = atlas[:start] + f"""  const {{packed}} = await import('./assets/{loader}')
+  const all=await packed('wordnet.bin',status=>{{$('#busy b').textContent=status}})
+  """ + atlas[end:]
+    start = atlas.index(" }catch(e){console.error(e);$('#busy').innerHTML=")
+    end = atlas.index('\n}', start)
+    atlas = atlas[:start] + """ }catch(e){
+   $('#busy').innerHTML='<b>词库打开失败</b><p>'+esc(e.message)+'</p><button type="button">重新加载词库</button>'
+   $('#busy button').onclick=()=>location.reload()
+ }""" + atlas[end:]
+    if 'id="payload"' in atlas or "atob(tag.textContent" in atlas:
+        raise ValueError('Unexpected embedded data in Pages atlas')
+    return atlas.replace('<head>', '<head><link rel="icon" href="./assets/mark.svg">'
+                         f'<link rel="modulepreload" href="./assets/{loader}">', 1)
 
 
 def build(out):
@@ -48,36 +72,58 @@ def build(out):
         path.write_bytes(value.encode('utf-8') if isinstance(value, str) else value)
         targets.remove(name)
 
+    atlas = HTML.read_text(encoding='utf-8')
+    payload = atlas.split('id="payload">', 1)[1].split('<', 1)[0].strip()
+    service = Service()
+    report = service.call('cross', {})
+    if report['source_sha256'] != service.health['source_sha256']:
+        raise ValueError('Inconsistent report and WordNet source')
+    packs = {}
+    for name, raw in [('wordnet.bin', base64.b64decode(payload, validate=True)),
+                      ('report.bin', gzip.compress(dumps(report), mtime=0))]:
+        packs[name] = dict(size=len(raw), sha256=sha256(raw).hexdigest())
+        emit('assets/' + name, raw)
+    scripts = {name: (ROOT / 'pages' / name).read_text(encoding='utf-8') for name in BROWSER}
+    marker = '/*BUILD_MANIFEST*/{}'
+    if scripts['packed.js'].count(marker) != 1:
+        raise ValueError('Missing binary manifest in packed.js')
+    scripts['packed.js'] = scripts['packed.js'].replace(marker, dumps(packs).decode())
     web = ROOT / 'web'
     index = (web / 'index.html').read_text(encoding='utf-8')
     index = index.replace('<html ', '<html data-pages ', 1)
     index = index.replace('<head>', '<head><meta name="referrer" content="no-referrer">', 1)
     if '<html data-pages ' not in index:
         raise ValueError('The browser edition requires data-pages')
-    emit('index.html', relative(index))
+    # Give the HTML and module graph one release key, including the binary manifest.
+    # An older cached module must not consume the current release's report schema.
+    digest = sha256(index.encode())
+    digest.update((ROOT / 'source/mathwn/sim.js').read_bytes())
+    for name in WEB:
+        digest.update((web / name).read_bytes())
+    for source in scripts.values():
+        digest.update(source.encode())
+    key = digest.hexdigest()[:16]
+
+    def versioned(text):
+        return re.sub(r'''(?<=["'])(\./(?:assets/)?[A-Za-z0-9_-]+\.(?:js|css|json))(?=["'])''',
+                      lambda match: match[1] + '?v=' + key, relative(text))
+
+    emit('atlas.html', web_atlas(atlas, 'packed.js?v=' + key))
+    for name, text in scripts.items():
+        emit('assets/' + name, versioned(text))
+    emit('index.html', versioned(index))
     emit('.nojekyll', b'')
     for name in WEB:
         asset = web / name
-        emit('assets/' + name, relative(asset.read_text(encoding='utf-8'))
+        emit('assets/' + name, versioned(asset.read_text(encoding='utf-8'))
              if name.endswith('.js') else asset.read_bytes())
-    for name in BROWSER:
-        emit('assets/' + name, (ROOT / 'pages' / name).read_bytes())
     emit('assets/sim.js', (ROOT / 'source/mathwn/sim.js').read_bytes() + b'\nexport {Sim}\n')
     for name, src in LICENSES.items():
         emit('licenses/' + name + '.txt', (ROOT / src).read_bytes())
 
-    atlas = HTML.read_bytes()
-    payload = atlas.split(b'id="payload">', 1)[1].split(b'<', 1)[0].strip()
-    emit('assets/wordnet.bin', base64.b64decode(payload, validate=True))
-    emit('atlas.html', atlas.replace(b'<head>', b'<head><link rel="icon" href="./assets/mark.svg">', 1))
     emit('openapi.json', dumps(openapi()))
-    service = Service()
     emit('assets/metadata.json', dumps(dict(health=service.health, catalog=API,
                                            benchmark=service.call('benchmark', {}))))
-    report = service.call('cross', {})
-    if report['source_sha256'] != service.health['source_sha256']:
-        raise ValueError('Inconsistent report and WordNet source')
-    emit('assets/report.bin', gzip.compress(dumps(report), mtime=0))
     if targets:
         raise ValueError(f'Missing outputs: {sorted(targets)}')
     print('Pages build:', out, 'instances:', [len(d['rows']) for d in report['datasets']])

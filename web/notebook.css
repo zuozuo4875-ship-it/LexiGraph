@@ -1,0 +1,36 @@
+.nbGrid{display:grid;grid-template-columns:clamp(275px,27vw,400px) minmax(0,1fr);align-items:start;gap:20px}
+.nbGrid>*{min-width:0;overflow-wrap:anywhere}
+.nbGrid aside{padding:22px}
+#nbHistory{margin:12px -8px;max-height:55vh;overflow:auto;padding:4px}
+#nbHistory button{display:grid;gap:4px;text-align:left;width:100%;border-radius:10px;padding:12px 14px;margin-bottom:5px}
+#nbHistory button[aria-pressed=true]{background:#edf1ff;color:#364db5;box-shadow:inset 3px 0 #5466ce}
+#nbHistory button:hover{background:#f0f5fe}
+#nbHistory small,.nbScores small{font-size:12px}
+#nbSearch{width:100%;margin-top:16px}
+.nbLinks{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #e3eaf4;margin:12px 0;padding-top:15px;font-size:14px}
+.nbSnapshot{padding-top:18px;margin-top:16px;border-top:1px solid var(--border)}
+.nbScores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.nbScores>div{padding:14px 16px;border-radius:12px;background:#f5f7fb}
+.nbScores>div:nth-child(2){background:#eff2ff;color:#3952bc}
+.nbScores>div:last-child{background:#e7f7f2;color:#077464}
+.nbScores strong{display:block;font:700 clamp(19px,2vw,30px)/1.6 Arial;font-variant-numeric:tabular-nums}
+.nbSnapshot pre{background:#f5f7fb;padding:12px;border-radius:10px}
+#nbIds{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#nbIds .chip{font:12px/1.5 Consolas,monospace;white-space:normal;overflow-wrap:anywhere;max-width:100%}
+#nbForm{display:grid;gap:14px;margin-top:20px}
+#nbDelete{color:#ad4131;font-size:14px}
+.nbCompare{border-top:1px solid var(--border);margin-top:22px;padding-top:20px}
+.nbCompare td{vertical-align:top;white-space:pre-wrap;min-width:172px}
+.nbCompare .tabular td:first-child{min-width:116px;width:20%}
+.nbCompare .tabular th{white-space:normal}
+.nbChanged{color:var(--main);font-weight:650}
+@media(max-width:900px){
+ .nbGrid{grid-template-columns:minmax(0,1fr);gap:14px}
+ #nbHistory{max-height:228px}
+}
+@media(max-width:600px){
+ .nbScores{grid-template-columns:1fr}
+ .nbScores>div{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:10px 14px}
+ .nbScores strong{grid-column:2;grid-row:1/3;align-self:center}
+ .nbGrid aside{padding:18px}
+}

@@ -10,7 +10,7 @@ from .cross import report
 from .diffusion import explore
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "3.2.0"
+VERSION = "3.3.0"
 HTML = ROOT / 'LexiGraph-Research.html'
 API = {
     "health": ("GET", "检查服务和词库版本", {}),
@@ -19,7 +19,7 @@ API = {
     "diffusion": ("POST", "在有界有向子图计算个性化 PageRank", {"word":"forest.n.01","family":"all","depth":2,"restart":0.25}),
     "context": ("POST", "根据语境解析目标词义", {"target":"bank","text":"I took a check to the bank to deposit money.","pos":"n"}),
     "benchmark": ("GET", "重新评测内置语境例集", {}),
-    "cross": ("GET", "六种方法的跨数据集验证、配对区间与逐例预测", {}),
+    "cross": ("GET", "七种方法的跨数据集验证、配对检验与逐例预测", {}),
 }
 
 

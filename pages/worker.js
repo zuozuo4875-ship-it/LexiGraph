@@ -5,7 +5,7 @@ let engine
 self.onmessage=async ({data:{id,path,body}})=>{
  try{
   if(!engine){
-   engine=packed('wordnet.bin').then(makeEngine)
+   engine=packed('wordnet.bin',progress=>self.postMessage({progress})).then(makeEngine)
    engine.catch(()=>{engine=null})
   }
   const run=await engine

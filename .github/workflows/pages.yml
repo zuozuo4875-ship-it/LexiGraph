@@ -36,6 +36,9 @@ jobs:
           export BROWSER="$(command -v google-chrome)"
           test -x "$BROWSER"
           python -B tests/pages_browser.py artifacts/site
+          python -B tests/figures_browser.py artifacts/site
+          python -B tests/notebook_browser.py artifacts/site
+          python -B tests/cache_browser.py artifacts/site
       - uses: actions/upload-pages-artifact@v4
         with:
           path: artifacts/site

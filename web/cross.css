@@ -107,3 +107,15 @@
  .cxAnswers {padding:10px}
  .cxAnswers .ref {display:block}
 }
+
+#crossMatrix table{min-width:860px}
+#crossMatrix thead th:last-child{color:#00695f}
+#crossMatrix td:last-child{background:#e8f8f5}
+#crossMatrix td:last-child strong{color:#086b60}
+.cxTest{display:grid;grid-template-columns:1.5fr 1fr 1.25fr;gap:12px;background:#eef8f7;padding:18px;border-radius:12px;margin:20px 0 10px}
+.cxTest strong{display:block;color:#075b54;font-size:21px}
+.cxMethods{margin-top:15px;border-top:1px solid var(--border);padding-top:14px}
+#crossModel{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+#crossTests .scroller{max-height:380px;margin-top:14px}
+#crossTests b{color:#075b54}
+@media(max-width:620px){.cxTest{grid-template-columns:repeat(2,1fr);padding:14px}.cxTest>div:first-child{grid-column:1/-1}.cxTest strong{font-size:18px}}

@@ -18,6 +18,7 @@ FILES = frozenset("""\
 .github/workflows/ci.yml
 .github/workflows/docker.yml
 .github/workflows/pages.yml
+.github/workflows/minilm.yml
 .gitignore
 Dockerfile
 LexiGraph-Research.html
@@ -26,7 +27,25 @@ README.md
 compose.yaml
 docs/LexiGraph-科研版使用说明.pdf
 docs/README-研究版.txt
+docs/cache.md
+docs/figures.md
+docs/inference.md
+docs/notebook.md
+docs/transformer.md
 docs/api.md
+examples/minilm.json
+scripts/minilm.py
+server/transformer.py
+server/inference.py
+tests/notebook_browser.py
+tests/cache_browser.py
+tests/figures_browser.py
+tests/test_inference.py
+tests/test_transformer.py
+web/figures.css
+web/figures.js
+web/notebook.js
+web/notebook.css
 docs/architecture.md
 docs/context.md
 docs/cross.md
@@ -173,6 +192,7 @@ RETIRED = {
 }
 REQUIRED = frozenset({
     "run.py", ".gitignore", "LexiGraph-Research.html", "server/service.py", "server/cross.py", "server/methods.py",
+    "server/transformer.py", "server/inference.py", "examples/minilm.json", "web/notebook.js", "web/figures.js",
     "examples/ALLamended.jsonl", "examples/ALLamended-LICENSE.txt", "web/cross.js",
     "web/index.html", "web/app.js", "source/wn/LICENSE.txt", "source/zh/LICENSE.txt",
     "vendor/waitress-3.0.2-py3-none-any.whl", "vendor/WAITRESS-LICENSE.txt",

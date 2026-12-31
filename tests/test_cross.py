@@ -5,7 +5,6 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
-from unittest.mock import patch
 
 from scripts.cross import blind_inputs, mismatch, predictions, score_submitted
 from server.cross import (audit, contrasts, fit, load_data, prior, report, subset,
@@ -80,8 +79,8 @@ class CorpusTests(TestCase):
         self.assertTrue(any(r['results']['extended']['prediction'] in r['gold'][1:] for r in rows))
 
     def test_frozen_counts_and_paired_denominators(self):
-        counts = [(16,33,32,34,35,16), (1021,144,277,441,909,1076),
-                  (860,95,228,381,686,804), (647,124,177,361,570,667), (467,65,122,222,435,466)]
+        counts = [(16,33,32,34,35,16,23), (1021,144,277,441,909,1076,705),
+                  (860,95,228,381,686,804,589), (647,124,177,361,570,667,583), (467,65,122,222,435,466,405)]
         for d, hits in zip(self.outputs, counts):
             metrics = d['stats']['methods']
             self.assertEqual(tuple(metrics[k]['correct'] for k in METHODS),hits)
@@ -91,6 +90,22 @@ class CorpusTests(TestCase):
         d = self.outputs[1]
         self.assertEqual(d['stats']['methods']['extended']['covered'], 938)
         self.assertEqual([round(x,2) for x in d['contrasts'][0]['interval95_pp']],[-40.50,-29.71])
+
+    def test_transformer_full_family(self):
+        summary = self.doc['inference']
+        self.assertEqual(self.doc['transformer']['instances'], 4953)
+        self.assertEqual(summary['family_size'], 24)
+        self.assertEqual({(t['dataset'],t['a']) for t in summary['tests']},
+                         {(d['id'],m) for d in self.outputs[1:] for m in METHODS[:-1]})
+        for d in self.outputs:
+            self.assertEqual(d['stats']['methods']['transformer']['covered'], len(d['rows']))
+        for t in summary['tests']:
+            d = next(x for x in self.outputs if x['id'] == t['dataset'])
+            c = next(x for x in d['contrasts'] if x['a'] == t['a'] and x['b'] == 'transformer')
+            for k in ('groups','gain','loss','difference_pp'):
+                self.assertEqual(t[k], c[k])
+            self.assertLessEqual(t['p'], t['p_holm'])
+            self.assertLessEqual(t['p_holm'], 1)
 
     def test_no_target_leakage_or_case_inflation(self):
         for d in self.outputs:
@@ -106,16 +121,14 @@ class CorpusTests(TestCase):
             self.assertFalse(any(r['shared'] for r in subset(d['rows'],'unique','n')))
 
     def test_changing_heldout_labels_never_changes_its_predictions(self):
-        data = {name:[dict(cases[0])] for name,cases in self.data.items()}
         # Bank's first two senses are both valid candidates. No other input changes.
         extra = [dict(target='bank', pos='n', text='Sunlight on the bank.',gold='bank.n.01')]
-        with patch('server.cross.load_data', return_value=data):
-            before = report(self.engine, VERSION, 'test', extra=extra, pairs=[])
-            extra[0]['gold'] = 'depository_financial_institution.n.01'
-            after = report(self.engine, VERSION, 'test', extra=extra, pairs=[])
+        before = report(self.engine, VERSION, 'test', extra=extra, pairs=[], repeats=100)
+        extra[0]['gold'] = 'depository_financial_institution.n.01'
+        after = report(self.engine, VERSION, 'test', extra=extra, pairs=[], repeats=100)
         self.assertNotEqual(before['cases_sha256'], after['cases_sha256'])
         self.assertEqual(before['datasets'][:-1], after['datasets'][:-1])
-        for k in METHODS:
+        for k in before['datasets'][-1]['stats']['methods']:
             a,b = [doc['datasets'][-1]['rows'][0]['results'][k] for doc in (before,after)]
             self.assertEqual(a['prediction'], b['prediction'])
 

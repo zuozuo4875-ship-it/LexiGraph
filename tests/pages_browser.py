@@ -92,6 +92,9 @@ def exercise(page, url):
     expect(page.locator('#verdict .syn')).to_contain_text(bank)
     mobile()
 
+    page.goto(url+'#guide/transformer')
+    expect(page.locator('[data-step]')).to_have_count(8)
+    assert 'Holm' in download('#guideDownload').read_text(encoding='utf-8')
     page.click('#mainnav a[href="#study"]')
     cases = [dict(target='bank', pos='n', text=sentence, gold=bank)]
     page.set_input_files('#studyImport', dict(name='custom.json', mimeType='application/json',
@@ -109,6 +112,23 @@ def exercise(page, url):
     page.fill('#crossHypothesis', hypothesis)
     page.click('#crossRun')
     expect(page.locator('#crossMatrix tbody tr')).to_have_count(5, timeout=ASSET_TIMEOUT)
+    expect(page.locator('#crossB')).to_have_value('transformer')
+    expect(page.locator('#crossCounts')).to_contain_text('-19.21')
+    expect(page.locator('#crossInference')).to_contain_text('0.01199')
+    expect(page.locator('#crossTests tbody tr')).to_have_count(24)
+    page.click('.cxMethods summary')
+    with download('#crossTestsCSV').open(encoding='utf-8-sig', newline='') as f:
+        tests = list(csv.DictReader(f))
+    assert len(tests) == 24 and all(t['b'] == 'transformer' for t in tests)
+    page.click('.cxMethods summary')
+    page.select_option('#crossA', 'transformer')
+    expect(page.locator('#crossCounts')).to_contain_text('+19.21')
+    page.select_option('#crossA', 'first')
+    page.select_option('#crossPos', 'n')
+    expect(page.locator('#crossInference')).to_contain_text('全样本的 p 值不适用')
+    page.select_option('#crossPos', 'all')
+    page.select_option('#crossB', 'extended')
+    expect(page.locator('#crossSensitivity')).to_contain_text('938 / 1645')
     page.select_option('#crossFilter', 'gain')
     mobile()
     with download('#crossCSV').open(encoding='utf-8-sig', newline='') as f:

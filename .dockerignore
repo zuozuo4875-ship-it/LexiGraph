@@ -15,6 +15,7 @@
 !vendor/*.txt
 !examples/
 !examples/context_cases.json
+!examples/minilm.json
 !examples/ALLamended.jsonl
 !examples/ALLamended-LICENSE.txt
 !run.py

@@ -1,4 +1,4 @@
-# LexiGraph 3.2 · 词义与语义网络研究工作台
+# LexiGraph 3.3 · 词义与语义网络研究工作台
 
 用 WordNet 研究词义消歧、语义相似度和图结构。可以从一个词义出发追踪推断证据，也可以在四个外部标注集上做消融对照、留一库验证，再用自己的语料或算法复核结论。计算在本地完成，常规运行无需联网或云端密钥。
 
@@ -6,7 +6,11 @@
 
 网页版无需登录。查词、语境消歧、相似度和扩散在浏览器内计算。固定语料的跨库报告由 Python 在发布时生成，可筛选、下载和复算。详见[网页版说明](docs/pages.md)。需要 HTTP 接口时可运行本机服务或 [Docker](docs/docker.md)，容器验收命令为 `python -B scripts/verify_docker.py`。
 
-[自主研究手册](docs/research.md) · [跨库评测与算法接入](docs/cross.md) · [启动说明](docs/demo.md) · [研究手册 PDF](docs/LexiGraph-科研版使用说明.pdf)
+[Transformer 对照实验](docs/transformer.md) · [配对检验与多重校正](docs/inference.md) · [个人实验记录](docs/notebook.md) · [SVG、PDF 和 LaTeX 导出](docs/figures.md) · [词库缓存](docs/cache.md)
+
+**本次结果**　4,917 个外部标注位置上，冻结的 MiniLM 释义检索命中 2,282 个（46.41%），首义命中 2,995 个（60.91%）。下面的矩阵把各库和自编样例分开。可以进入[公开实验指引](https://zuozuo4875-ship-it.github.io/LexiGraph/#guide/transformer)，复核 24 项对照、分组敏感性和反例。网页及容器使用已核验的候选得分。重新执行模型和加入自有语料的方式见[模型复现](docs/transformer.md)。
+
+[自主研究手册](docs/research.md) · [跨库评测与算法接入](docs/cross.md) · [启动说明](docs/demo.md) · [旧版研究手册 PDF](docs/LexiGraph-科研版使用说明.pdf)
 
 ![跨数据集验证](docs/cross.png)
 
@@ -26,7 +30,7 @@ macOS 或 Linux 可将 `python` 换成 `python3`。服务就绪后打开 [本机
 
 **增加邻居信息后，词义消歧会更准确吗？**
 
-1. 在[实验指引](http://127.0.0.1:8765/#guide/cross)下载研究记录模板，先确定主比较和反例标准。打开[跨库验证](http://127.0.0.1:8765/#cross)，运行 6 种方法。
+1. 在[实验指引](http://127.0.0.1:8765/#guide/cross)下载研究记录模板，先确定主比较和反例标准。打开[跨库验证](http://127.0.0.1:8765/#cross)，运行 7 种方法。
 2. 选择“本义加权”和“扩展 Lesk”，比较加入一跳邻居后，各库的总体命中率与覆盖率。点击“仅 A 命中”，查看新增证据怎样引入错误。
 3. 换成“首义基线”和“扩展＋回退”，两组都回答所有实例，排除弃答数量差异。再选“跨库词频”，分别检查训练见过和未见的目标词。
 4. 导出筛选后的逐例 CSV 和未筛选的完整 JSON。在另一份干净的工程里用 `python -B scripts/cross.py --verify cross-report.json` 核对数据、预测和区间。
@@ -38,7 +42,7 @@ macOS 或 Linux 可将 `python` 换成 `python3`。服务就绪后打开 [本机
 | 研究方向 | 实验入口 | 可以带走的证据 |
 |---|---|---|
 | 词义与语境 | 语境消歧、对照实验 | 候选词义、逐词贡献、最小改写前后的预测 |
-| 跨数据集迁移 | 跨库验证 | 4,917 个独立于自编样例的标注位置、六法矩阵、配对区间和训练支持数 |
+| 跨数据集迁移 | 跨库验证 | 4,917 个独立于自编样例的标注位置、七法矩阵、配对区间和训练支持数 |
 | 自有模型 | [无答案输入与外部预测](docs/cross.md) | 可修改的余弦相似度示例、逐例对齐和统一计分 |
 | 相似度评测 | 图谱实验室 → 同样本对照 | SimLex-999 共同样本、四种配置、秩相关与差值区间 |
 | 语义扩散 | 语义扩散 → 更换关系和深度 | 个性化 PageRank、路径、截断、概率质量和收敛轨迹 |
@@ -58,7 +62,7 @@ python -B scripts/example_predictor.py inputs.jsonl predictions.tsv
 python -B scripts/cross.py --predictions predictions.tsv --baseline first --out model.json
 ```
 
-自编样例的原有双方法对照可用 `python -B scripts/replicate.py` 复算。向六法评测加入新的留出语料可用 `python -B scripts/cross.py --extra held-out.json`。详细格式、筛选范围和重采样设置见[研究协议](docs/cross.md)。
+自编样例的原有双方法对照可用 `python -B scripts/replicate.py` 复算。向六个基线加入新的留出语料可用 `python -B scripts/cross.py --extra held-out.json`。详细格式、筛选范围和重采样设置见[研究协议](docs/cross.md)。
 
 ## 数据来源与使用范围
 

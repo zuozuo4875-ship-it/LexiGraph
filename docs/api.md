@@ -10,7 +10,7 @@ curl -sS http://127.0.0.1:8765/api/v1/catalog
 curl -sS http://127.0.0.1:8765/openapi.json
 ```
 
-`health` 返回 `status`、`version`、`wordnet`、`senses`、`words`、`pointers`、`pairs` 和 `source_sha256`。3.2.0 的内嵌词库含 117,659 个词义、147,306 个小写检索词条、377,592 条原始有向指针和 999 条 SimLex 词对。`source_sha256` 覆盖完整的 `LexiGraph-Research.html`。跨库实验另有语料和算法摘要。
+`health` 返回 `status`、`version`、`wordnet`、`senses`、`words`、`pointers`、`pairs` 和 `source_sha256`。3.3.0 的内嵌词库含 117,659 个词义、147,306 个小写检索词条、377,592 条原始有向指针和 999 条 SimLex 词对。`source_sha256` 覆盖完整的 `LexiGraph-Research.html`。跨库实验另有语料和算法摘要。
 
 下表的路径均相对于 `/api/v1/`。GET 无需请求体。POST 使用 UTF-8 编码的 JSON 对象，指定 `Content-Type: application/json`，可附加字符集。请求体上限为 128 KiB，跨库报告的响应可以更大。`pos` 可省略，或用 `n`、`v`、`a`、`r` 限定名词、动词、形容词、副词。卫星形容词归入 `a`。
 
@@ -18,7 +18,7 @@ curl -sS http://127.0.0.1:8765/openapi.json
 | --- | --- | --- |
 | GET health | 无 | 服务版本、词库版本、计数和文件摘要 |
 | GET catalog | 无 | 接口名对应的方法、说明和示例。OpenAPI 3.1 文件位于根路径 `/openapi.json` |
-| GET cross | 无 | 自编样例和四个外部集的六法结果、逐例证据与配对区间 |
+| GET cross | 无 | 自编样例和四个外部集的七法结果、逐例证据与配对区间 |
 | GET benchmark | 无 | 36 句自编样例中首义与扩展 Lesk 的逐句判定 |
 | POST context | target、text，可选 pos | prediction、baseline、abstain、候选 results 和逐词证据 |
 | POST senses | word，可选 pos | items 中的词义编号、词性、同义词、释义、例句、中文参考词和原始指针数 |
@@ -72,16 +72,18 @@ with Path("cross-report.json").open("x", encoding="utf-8") as out:
 
 | 路径 | 读法 |
 | --- | --- |
+| `transformer` | [MiniLM](transformer.md) 修订、推理协议、输入与得分摘要。逐例结果的 `runner_up` 为次选，`margin` 为前两名余弦差 |
+| `inference.tests` | [四库共 24 项](inference.md)配对双侧检验的分组数、增益、损失、效应及 Holm 校正 p 值 |
 | `protocol`、`methods` | 记录样本范围、词性、抽样单位、种子、轮数、配对和方法名 |
-| `cases_sha256`、`external_sha256`、`engine_sha256` | 分别标识规范化后的整批输入、外部 JSONL 原文件和三个消歧算法文件的组合 |
+| `cases_sha256`、`external_sha256`、`engine_sha256` | 分别标识规范化后的整批输入、外部 JSONL 原文件和五个算法和统计文件的组合 |
 | `datasets[].id`、`train` | 当前评测集及跨库词频方法使用的训练集。自编样例单列，训练始终只用其他外部库 |
 | `datasets[].stats` | `total` 计目标实例，`sentences` 计规范化句子，`targets` 计目标词元，`multi_gold` 计多参考实例 |
 | `stats.methods[方法名]` | 命中数 `correct`、已作答数 `covered`、并列数 `tied` 和三项比例。总体命中率与覆盖率以全部实例为分母，已答命中率只计算已作答实例。分母为零时对应值为 null |
-| `datasets[].rows[]` | 实例 `id`、词元 `target`、词性 `pos`、所在句 `text`、参考词义数组 `gold` 和六法 `results`。外部集另保留原词义键 `sense_keys`，`token_index` 从 0 开始，按空格切分定位原词形 `surface` |
+| `datasets[].rows[]` | 实例 `id`、词元 `target`、词性 `pos`、所在句 `text`、参考词义数组 `gold` 和七法 `results`。外部集另保留原词义键 `sense_keys`，`token_index` 从 0 开始，按空格切分定位原词形 `surface` |
 | `rows[].results[方法名]` | `prediction` 命中任一参考义即 `correct=true`。弃答时预测为 null。`score` 的尺度随方法改变，另有 `overlap`、`tied`。跨库词频中的 `support` 为其他外部库同词元同词性的标注实例数 |
 | `datasets[].contrasts[]` | `gain` 仅 B 命中，`loss` 仅 A 命中。`difference_pp` 和 `interval95_pp` 单位均为百分点，方向为 B 减 A。默认固定预测，按目标词做 2,000 轮配对重采样，种子 42 |
 
-六种方法、数据来源、训练隔离和区间限制见[跨数据集验证](cross.md)。报告包含按 [CC BY-NC 4.0](../examples/ALLamended-LICENSE.txt) 授权的语料，非商业分享时保留 `attribution` 和变更说明。
+七种方法、数据来源、训练隔离和区间限制见[跨数据集验证](cross.md)。报告包含按 [CC BY-NC 4.0](../examples/ALLamended-LICENSE.txt) 授权的语料，非商业分享时保留 `attribution` 和变更说明。
 
 ## 从单句证据回到图谱
 

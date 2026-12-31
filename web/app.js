@@ -3,8 +3,9 @@ import {wsd,diffusion} from './lab.js'
 import {cross} from './cross.js'
 import {study} from './study.js'
 import {guide} from './guide.js'
+import {notebook} from './notebook.js'
 
-const nav=[['home','工作台'],['cross','跨库验证'],['study','对照实验'],['wsd','语境消歧'],['diffuse','语义扩散'],['guide','实验指引']]
+const nav=[['home','工作台'],['cross','跨库验证'],['study','对照实验'],['wsd','语境消歧'],['diffuse','语义扩散'],['notebook','实验记录'],['guide','实验指引']]
 const workspace=$('#view')
 $('#mainnav').innerHTML=nav.map(([k,t])=>`<a href="#${k}">${t}</a>`).join('')+'<a class="outside" href="/atlas" target="_blank">图谱实验室 '+icon('out')+'</a>'
 const health=api('health')
@@ -38,9 +39,9 @@ async function home(root){
  ['study/custom','code','自有语料','导入独立标注，比较最小语境改写前后的预测。','#fff0df','#b45921'],
  ['quest','flag','寻路挑战','在限定步数内找到目标词义，解锁 24 个关卡。','#f3eafe','#8643be']]
  root.innerHTML=`<section class="researchStart panel">
-  <div><small>跨数据集验证　/　ALLamended</small><h2>同一套消歧方法，换一组语料还能成立吗？</h2>
-  <p>对照 4 个外部数据集的 4,917 个标注实例，检验 6 种方法的覆盖率、误差与迁移表现。</p></div>
-  <div class="line"><a class="btn" href="#guide/cross">研究方案</a><a class="btn primary" href="#cross">跨库验证 ${icon('arrow')}</a></div>
+  <div><small>跨数据集验证　/　ALLamended</small><h2>Transformer 在哪些语境中能选对词义？</h2>
+  <p>在四个独立标注集的 4,917 个实例上，对比 MiniLM 与六个基线，检验差异并追踪反例。</p></div>
+  <div class="line"><a class="btn" href="#guide/transformer">研究方案</a><a class="btn primary" href="#cross">跨库验证 ${icon('arrow')}</a></div>
  </section>
  <div class="hero">
   <div class="intro"><div class="eyebrow"><span></span> WORDNET　/　词义与语义网络研究</div>
@@ -86,11 +87,12 @@ async function apiTest(root){
 function about(root){
  root.innerHTML=title('研究工作台','从语境、词义与网络结构切入，保存可复核的证据。')+
  `<article class="panel block prose">
- <h2>先定问题，再选样本</h2><p>用<a href="#guide">实验指引</a>记录假设、控制条件和反例。<a href="#cross">跨库验证</a>按来源分别比较六种消歧方法，在一组数据中发现的现象可以到另一组检查。按词元和按词性筛选会改变分母。</p>
+ <h2>先定问题，再选样本</h2><p>用<a href="#guide">实验指引</a>记录假设、控制条件和反例。<a href="#cross">跨库验证</a>按来源分别比较七种消歧方法，在一组数据中发现的现象可以到另一组检查。按词元和按词性筛选会改变分母。</p>
  <h2>追查具体词义</h2><p>从工作台的 bank 切换两条语境，查看模型的得分依据。从词义编号进入图谱，检查证据来自释义、例句还是一跳邻居。用<a href="#study/custom">自有样本</a>做最小改写，保留每次输入和结果。</p>
  <h2>数据与适用范围</h2><p>Princeton WordNet 3.0，Chinese Open WordNet（OMW 1.4）及少量补充中文标签。中文标签仅辅助查阅。相似度采用 <a href="https://doi.org/10.1162/COLI_a_00237" target="_blank" rel="noopener">SimLex-999 ↗</a>。36 句自编样例据词典释义设计，仅用于核对算法行为。</p>
  <p>外部标注据 <a href="https://github.com/SapienzaNLP/wsd-hard-benchmark" target="_blank" rel="noopener">Maru 等（ACL 2022）的 ALLamended ↗</a> 转换，合并句内词形并映射词义键，保留原 ID 和多参考义。按 <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0 ↗</a> 限非商业用途，导出时请保留署名。</p>
- <h2>复核与数据保留</h2><p>在项目根目录运行 <code>python -B scripts/cross.py --verify cross-report.json</code> 复核跨库报告。双方法对照记录请在对应页面导入，图谱记录另用图谱实验室导入。网页在浏览器保留指引、寻路进度和图谱记录。${isPages?'本页在浏览器中处理自有语境。跨库报告在发布时由 Python 生成。<a href="./licenses/ALLamended.txt">语料许可</a> · <a href="./licenses/WordNet.txt">WordNet 许可</a> · <a href="./licenses/OMW.txt">中文词库许可</a>。':'自有语境由当前服务即时处理。'}下载的 JSON 和 CSV 可能包含原句，请自行保管。</p></article>`
+ <p>第七组使用 <a href="https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2" target="_blank" rel="noopener">all-MiniLM-L6-v2 ↗</a> 的固定候选得分。模型只用于跨库对照。自有样本可通过本地脚本单独推理。</p>
+ <h2>复核与数据保留</h2><p>在项目根目录运行 <code>python -B scripts/cross.py --verify cross-report.json</code> 复核跨库报告。双方法对照记录请在对应页面导入，图谱记录另用图谱实验室导入。网页在浏览器保留手动保存的实验摘要、笔记、指引、寻路进度和图谱记录。建议定期导出实验记录。${isPages?'本页在浏览器中处理自有语境。跨库报告在发布时由 Python 生成。<a href="./licenses/ALLamended.txt">语料许可</a> · <a href="./licenses/WordNet.txt">WordNet 许可</a> · <a href="./licenses/OMW.txt">中文词库许可</a>。':'自有语境由当前服务即时处理。'}下载的 JSON 和 CSV 可能包含原句，请自行保管。</p></article>`
 }
 let cleanup
 async function route(){
@@ -104,6 +106,7 @@ async function route(){
  try{
   if(k==='quest'){const game=await import('./challenge.js');if(root.isConnected)cleanup=await game.mount(root,api)}
   else if(k==='cross')await cross(root,key)
+  else if(k==='notebook')cleanup=notebook(root)
   else if(k==='guide')guide(root,key,await health)
   else if(k==='study')await study(root,key)
   else if(k==='wsd')await wsd(root,key)
