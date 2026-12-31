@@ -56,7 +56,7 @@ async function benchmark(root){
  const d=await api('benchmark')
  root.insertAdjacentHTML('beforeend',metrics([['自编样例',d.total,'18 个多义词'],['首义命中',d.baseline_correct+' / '+d.total,pct(d.baseline_accuracy)],['扩展 Lesk 命中',d.correct+' / '+d.total,pct(d.accuracy)],['模型作答',d.covered+' / '+d.total,pct(d.coverage)]])+
  `<section class="panel block"><div class="line spread"><h2>逐句核查</h2><div class="line"><select id="only"><option value="all">全部句子</option><option value="error">误判与弃答</option><option value="changed">不同于首义</option><option value="tie">最高分并列</option></select><button id="saveCases" class="btn">导出 CSV</button></div></div>
- <p class="tip">这些句子用于课堂演示与回归测试。样本由项目自编，结果无法代表模型在外部语料上的准确率。点击目标词可查看该次计算。</p><div id="testTable"></div></section>`)
+ <p class="tip">这些句子用于回归测试。样本由项目自编，结果无法代表模型在外部语料上的准确率。点击目标词可查看该次计算。</p><div id="testTable"></div></section>`)
  const filter=$('#only',root)
  filter.onchange=()=>{
   const values=d.rows.filter(r=>({all:true,error:!r.correct,changed:r.prediction&&r.prediction!==r.baseline,tie:r.tied.length>0})[filter.value])

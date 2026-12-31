@@ -2,6 +2,7 @@
 *.html -text
 *.pdf binary
 *.csv -text
+*.jsonl text eol=lf
 *.png binary
 *.jpg binary
 *.zip binary

@@ -163,5 +163,5 @@ class ContextEngine:
                     accuracy=correct/total, baseline_accuracy=baseline/total, coverage=covered/total,
                     conditional_accuracy=correct/covered if covered else None,
                     ties=sum(bool(r['tied']) for r in rows),
-                    note='这是自编教学例句，仅用于检查算法行为，不能据此推断真实文本中的泛化表现。',
+                    note='这是自编例句，仅用于检查算法行为，不能据此推断真实文本中的泛化表现。',
                     rows=rows)

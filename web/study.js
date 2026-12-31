@@ -94,8 +94,8 @@ export async function study(root,key=''){
  <section class="panel block">
   <h2>实验设计</h2>
   <label>研究假设<textarea id="studyHypothesis" rows="2" maxlength="600"></textarea></label>
-  <label>样本来源<select id="studyPreset"><option value="demo">教学样例 · 18 个目标词，36 句</option><option value="custom">自编或导入样本</option></select></label>
-  <div id="studyDemo"><small>每个词含两个语境，含名词、动词和形容词。例句按词典释义编写，适合练习方法。</small>
+  <label>样本来源<select id="studyPreset"><option value="demo">自编样例 · 18 个目标词，36 句</option><option value="custom">自编或导入样本</option></select></label>
+  <div id="studyDemo"><small>每个词含两个语境，含名词、动词和形容词。例句按词典释义编写，用于核对算法行为。</small>
    <button id="studyCopy" class="ref">复制到自编样本并修改</button></div>
   <div id="studyCustom" hidden>
    <div class="line spread"><b id="studyCount"></b><button class="ref" id="studySaveCases">保存样本 JSON</button></div>
@@ -293,7 +293,7 @@ export async function study(root,key=''){
    results.scrollIntoView({block:'start'})
   })
   showRows()
-  el('#studyCaution').textContent=(source==='demo'?'教学例句来源于词典释义，得分可能偏高。':'请记录样本来源、标注分歧和增删依据。')+'本次差值只描述这批样本。独立验证时请另选未经调试的文本，并按目标词划分数据。'
+  el('#studyCaution').textContent=(source==='demo'?'内置例句来源于词典释义，得分可能偏高。':'请记录样本来源、标注分歧和增删依据。')+'本次差值只描述这批样本。独立验证时请另选未经调试的文本，并按目标词划分数据。'
   results.hidden=false
  }
  run.onclick=async()=>{

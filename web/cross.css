@@ -1,0 +1,109 @@
+.cross {font-variant-numeric:tabular-nums;scroll-margin-top:18px}
+.cross .panel {overflow-wrap:anywhere}
+.cross .ref {font-size:14px}
+.cross .block p {font-size:14px;line-height:1.8}
+.cxDesign {
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:clamp(22px,4vw,66px);
+ align-items:center
+}
+.cxDesign h2 {margin-top:12px}
+.cxDesign>div:last-child {padding:16px 24px 23px;background:#f5f8fe;border-radius:14px}
+.cxDesign>div>small {display:block;margin-top:12px}
+.cxDesign dl {font-size:14px;margin:12px 0 0}
+.cxDesign dl>div {display:grid;grid-template-columns:98px minmax(0,1fr);gap:7px;padding:10px 0;border-bottom:1px solid #e3e9f2}
+.cxDesign dt {font-weight:600;color:var(--main)}
+.cxDesign dd {margin:0}
+#crossStatus,.cxSource {font-size:13px;color:var(--muted)}
+.cxSource {margin:18px 2px}
+.cxSource .ref {font-size:inherit}
+.cxSwipe {display:none}
+.cxControls {display:grid;grid-template-columns:minmax(0,1.35fr) repeat(2,minmax(0,1fr));gap:14px}
+#crossQuestion {white-space:pre-wrap}
+#crossMatrix {margin:18px 0 12px;overflow:auto}
+#crossMatrix table {width:100%;border-spacing:0;font-size:14px;text-align:left;table-layout:fixed;min-width:770px}
+#crossMatrix th,#crossMatrix td {padding:10px 12px;border-bottom:1px solid #ebeff6}
+#crossMatrix th:first-child {width:20%}
+#crossMatrix thead th {background:#f5f7fc;color:#506480;font-size:13px;white-space:nowrap}
+#crossMatrix thead th:first-child {border-radius:9px 0 0 9px}
+#crossMatrix thead th:last-child {border-radius:0 9px 9px 0}
+#crossMatrix strong {font-size:17px;color:var(--navy)}
+#crossMatrix small {display:block;font-weight:400;font-size:12px}
+#crossMatrix .meter {height:5px;margin-top:4px;max-width:140px}
+#crossMatrix .cxDemo>* {border-bottom:1px dashed #afc3dc}
+#crossMatrix .cxDemo i {background:#8296b6}
+#crossMatrix .cxActive>* {background:#f0f5ff}
+#crossMatrix .cxActive i {background:#078b7d}
+#crossMatrix button {text-align:left;font-weight:650;color:var(--main)}
+#crossMatrix button:hover {text-decoration:underline}
+#crossMatrix button[aria-pressed=true] {color:var(--mint)}
+#crossMatrix button .ic {width:15px}
+#crossCounts {margin-top:19px}
+.cxScores,.cxPairs,.cxAnswers {display:grid;gap:12px}
+.cxScores {grid-template-columns:repeat(3,minmax(0,1fr));background:#f7f9fd;padding:18px 14px;border-radius:13px}
+.cxScores>div {padding:0 12px}
+.cxScores>div+div {border-left:1px solid var(--border)}
+.cxScores strong {display:block;font:bold 29px/1.5 Arial,sans-serif;font-variant-numeric:tabular-nums;color:var(--main)}
+.cxScores>div:nth-child(2) strong {color:#077b70}
+.cxScores>div:last-child strong {color:var(--navy)}
+.cxScores span,.cxPairs button {font-size:13px}
+.cxInterval {display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px 18px;margin:12px 0;color:#516480;font-size:13px}
+.cxInterval details,.cxInterval summary {margin:0}
+.cxInterval .mono {white-space:pre-wrap}
+.cxPairs {grid-template-columns:repeat(4,minmax(0,1fr));margin:15px 0 10px}
+.cxPairs button {display:flex;align-items:center;justify-content:space-between;border:1px solid var(--border);padding:10px 15px;border-radius:10px}
+.cxPairs button:hover {border-color:#97aceb;background:#f1f5ff;color:var(--main)}
+.cxPairs strong {font-size:18px}
+#crossPair,#crossReview,#crossPager,#crossResults {scroll-margin-top:14px}
+#crossSearch {flex:1 1 215px}
+#crossCases article {padding:19px 0;border-top:1px solid var(--border);margin-top:17px}
+#crossCases article+article {margin-top:0}
+#crossCases article:last-child {padding-bottom:0}
+#crossCases h3 small {font-weight:400;margin-left:7px}
+#crossCases .english {font-size:18px;line-height:1.55;margin:8px 0}
+#crossCases mark {background:#d3f5eb;color:#124d47;border-radius:4px;padding:0 3px}
+#crossCases .cxGold {font-size:14px;margin:9px 0}
+.cxAnswers {grid-template-columns:repeat(2,minmax(0,1fr));background:#f5f8fd;padding:10px 14px;border-radius:9px}
+.cxAnswers .tag {font-size:12px;margin:0 5px;padding:3px 7px}
+#crossCases details {margin-top:10px}
+#crossCases summary {margin:0}
+#crossCases details[open] small {display:block;margin-top:10px}
+#crossCases .tabular {min-width:690px}
+#crossCases .tabular td:first-child {white-space:nowrap}
+#crossCases .tabular td:nth-child(4) {min-width:105px}
+@media(max-width:970px){
+ .cxSwipe {display:block;margin-top:10px}
+ .cxDesign {grid-template-columns:minmax(0,1fr)}
+ .cxDesign>div:last-child {padding:10px 17px 17px}
+ .cxControls {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cxControls label:first-child {grid-column:1/-1}
+ .cxPairs {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cxAnswers {grid-template-columns:minmax(0,1fr)}
+ #crossMatrix th:first-child {position:sticky;left:0;background:#fff;z-index:1;box-shadow:2px 0 6px #122a5712}
+ #crossMatrix .cxActive th:first-child {background:#f0f5ff}
+ #crossMatrix thead th:first-child {background:#f5f7fc}
+}
+@media(max-width:620px){
+ .cxScores {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px}
+ .cxScores strong {font-size:23px}
+ .cxScores>div {padding:0}
+ .cxScores>div+div {border-left:0}
+ .cxScores>div:last-child {grid-column:1/-1;border-top:1px solid var(--border);padding-top:10px}
+ .cxScores>div:last-child strong {display:inline-block;margin:0 7px}
+ .cxScores span,.cxScores small {font-size:12px}
+ .cxPairs {gap:8px}
+ .cxPairs button {padding:7px}
+ .cross .btn {font-size:13px;padding:8px 11px}
+ .cxDesign dl>div {grid-template-columns:minmax(0,1fr);gap:3px}
+ .cxControls {gap:9px}
+ .cxControls select {font-size:13px;padding:8px}
+ #crossMatrix table {min-width:660px}
+ #crossMatrix th,#crossMatrix td {padding:9px 6px}
+ #crossMatrix th:first-child {width:125px}
+ #crossMatrix button {font-size:13px}
+ #crossMatrix strong {font-size:15px}
+ #crossCases .english {font-size:17px}
+ .cxAnswers {padding:10px}
+ .cxAnswers .ref {display:block}
+}

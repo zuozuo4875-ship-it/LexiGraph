@@ -28,7 +28,7 @@ checklist:'<path d="m3 6 2 2 3-4m3 2h10M3 13l2 2 3-4m3 2h10M4 20h17"/>'
 Object.assign(paths,glyphs)
 let tab='map',space=false,extra,icMode='intrinsic',icTagged,log=[],orbitZoom=1
 const icNames={intrinsic:'结构信息量',tagged:'标注频次信息量'}
-const cfg={version:'LexiGraph Research 3.1.0',wordnet:'Princeton WordNet 3.0',language:'Chinese Open WordNet 1.4 + supplementary labels',root:'actual roots only',distance:'minimum sum of upward hops via a common hypernym, @ and @i',hierarchy:'longest root-to-node depth, root=1',simlex:'Hill, Reichart & Korhonen (2015), https://doi.org/10.1162/COLI_a_00237'}
+const cfg={version:'LexiGraph Research 3.2.0',wordnet:'Princeton WordNet 3.0',language:'Chinese Open WordNet 1.4 + supplementary labels',root:'actual roots only',distance:'minimum sum of upward hops via a common hypernym, @ and @i',hierarchy:'longest root-to-node depth, root=1',simlex:'Hill, Reichart & Korhonen (2015), https://doi.org/10.1162/COLI_a_00237'}
 const provenance=()=>({...cfg,ic:icMode,definition:icMode==='intrinsic'?'ln(POS size / unique subtree size)':'ln(total POS mass / unique subtree mass). mass per synset = WordNet index.sense tags + 1'})
 function init(data){
  extra=data;setIC('intrinsic');pairView='path';pairA=resolve('dog.n.01');pairB=resolve('cat.n.01')

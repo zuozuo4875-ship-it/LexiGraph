@@ -51,7 +51,7 @@ class WindowsLaunchTests(unittest.TestCase):
         # Keep a working interpreter on PATH even when the registered py is stale.
         env=dict(os.environ,PATH=str(Path(sys.executable).parent)+os.pathsep+os.environ['PATH'])
         with tempfile.TemporaryDirectory() as workdir:
-            for name in ('启动.cmd','启动课堂.cmd'):
+            for name in ('启动.cmd',):
                 with self.subTest(name=name):
                     result=subprocess.run([env['COMSPEC'],'/d','/c','call',str(pub.ROOT/name),'--no-open','--help'],
                         cwd=workdir,env=env,stdin=subprocess.DEVNULL,timeout=20,

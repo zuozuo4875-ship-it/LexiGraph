@@ -1,10 +1,10 @@
 import {api,$,all,esc,icon,title,metrics,table,ref,fmt,dl,toast,sample} from './shared.js'
 import {wsd,diffusion} from './lab.js'
-import {rooms} from './rooms.js'
+import {cross} from './cross.js'
 import {study} from './study.js'
 import {guide} from './guide.js'
 
-const nav=[['home','工作台'],['guide','实验指引'],['study','对照实验'],['wsd','语境消歧'],['diffuse','语义扩散'],['class','盲评课堂'],['quest','寻路挑战']]
+const nav=[['home','工作台'],['cross','跨库验证'],['study','对照实验'],['wsd','语境消歧'],['diffuse','语义扩散'],['guide','实验指引']]
 const workspace=$('#view')
 $('#mainnav').innerHTML=nav.map(([k,t])=>`<a href="#${k}">${t}</a>`).join('')+'<a class="outside" href="/atlas" target="_blank">图谱实验室 '+icon('out')+'</a>'
 const health=api('health')
@@ -35,22 +35,22 @@ async function home(root){
  const tools=[
  ['wsd','book','语境消歧','找出影响单词含义的线索，复核每一项得分。','#eaeaff','#5357c5'],
  ['diffuse','net','语义扩散','从一个词义出发，观察概率怎样沿语义关系传播。','#e0f4f0','#0f857c'],
- ['class','group','盲评课堂','独立给词对打分，再与全班和五种算法比较。','#fff0df','#b45921'],
+ ['study/custom','code','自有语料','导入独立标注，比较最小语境改写前后的预测。','#fff0df','#b45921'],
  ['quest','flag','寻路挑战','在限定步数内找到目标词义，解锁 24 个关卡。','#f3eafe','#8643be']]
- root.innerHTML=`<div class="hero">
-  <div class="intro"><div class="eyebrow"><span></span> WORDNET　/　语义网络科研实践</div>
+ root.innerHTML=`<section class="researchStart panel">
+  <div><small>跨数据集验证　/　ALLamended</small><h2>同一套消歧方法，换一组语料还能成立吗？</h2>
+  <p>对照 4 个外部数据集的 4,917 个标注实例，检验 6 种方法的覆盖率、误差与迁移表现。</p></div>
+  <div class="line"><a class="btn" href="#guide/cross">研究方案</a><a class="btn primary" href="#cross">跨库验证 ${icon('arrow')}</a></div>
+ </section>
+ <div class="hero">
+  <div class="intro"><div class="eyebrow"><span></span> WORDNET　/　词义与语义网络研究</div>
   <h1>bank <span>是</span><b id="which"></b><span>？</span></h1>
   <div class="cases"><button data-case="0">语境一</button><button data-case="1">语境二</button></div>
   <p class="sentence" lang="en"></p>
   <div class="line"><button class="btn luminous" id="analyze">查看消歧依据 ${icon('arrow')}</button><a id="atlasGo" class="subtle" href="/atlas" target="_blank">打开词义图谱 ${icon('out')}</a></div>
   </div><div id="cosmos"></div>
  </div>
- <section class="researchStart panel">
-  <div><small>研究起点　/　词义消歧</small><h2>有语境，选词义就更准吗？</h2>
-  <p>先用 36 句检验假设，找出两种方法各自答对的句子，再换成自己的样本。</p></div>
-  <div class="line"><a class="btn" href="#guide">六个实验指引</a><a class="btn primary" href="#study">开始对照实验 ${icon('arrow')}</a></div>
- </section>
- <div class="sectionTitle"><h2>实践模块</h2><a href="/atlas?page=paired" target="_blank" rel="noopener">同样本相似度对照 ${icon('out')}</a></div>
+ <div class="sectionTitle"><h2>自主探索</h2><a href="/atlas?page=paired" target="_blank" rel="noopener">同样本相似度对照 ${icon('out')}</a></div>
  <div class="toolsGrid">${tools.map(([k,ic,t,d,bg,c])=>`<a class="tool panel" style="--tone:${c};--tint:${bg}" href="#${k}"><div class="line spread"><span class="tileIcon">${icon(ic)}</span>${icon('arrow')}</div><h3>${t}</h3><p>${d}</p></a>`).join('')}</div>
  <div class="footdata"><b>Princeton WordNet 3.0</b><span>${h.senses.toLocaleString('en-US')} 个词义</span><span>${h.pointers.toLocaleString('en-US')} 条有向指针</span><a href="/atlas?page=batch" target="_blank">SimLex-999 评测 ${icon('out')}</a></div>`
  let side=0
@@ -69,7 +69,7 @@ async function home(root){
 }
 async function apiTest(root){
  const catalog=await api('catalog')
- root.innerHTML=title('API 调试台','直接向当前服务发出请求。课堂写入操作会改变真实数据。','<a class="btn" target="_blank" href="/openapi.json">OpenAPI 3.1 '+icon('out')+'</a>')+
+ root.innerHTML=title('API 调试台','在本机复核请求参数，查看或下载原始结果。','<a class="btn" target="_blank" href="/openapi.json">OpenAPI 3.1 '+icon('out')+'</a>')+
  `<div class="grid2"><div class="panel block"><label>接口<select id="op">${Object.entries(catalog).map(([k,[m]])=>`<option value="${k}">${m} /api/v1/${k}</option>`).join('')}</select></label><p class="muted" id="ophelp"></p><textarea id="json" class="mono" rows="10" spellcheck="false"></textarea><div class="line spaced"><button class="btn primary" id="send">发送请求 ${icon('arrow')}</button><button class="btn" id="reset">重置样例</button></div></div>
  <div class="panel block"><div class="line spread"><h2>响应内容</h2><button class="btn" id="copyRes" disabled>下载 JSON</button></div><pre class="response" id="response">选择接口后点击发送请求。</pre></div></div>`
  const op=$('#op',root),json=$('#json',root),res=$('#response',root)
@@ -84,14 +84,13 @@ async function apiTest(root){
  }
 }
 function about(root){
- root.innerHTML=title('使用说明','每项实践都可以单独运行。打算给全班演示时，请先启动同一个服务。')+
+ root.innerHTML=title('研究工作台','从语境、词义与网络结构切入，保存可复核的证据。')+
  `<article class="panel block prose">
- <h2>从一次选义开始</h2><p>在工作台切换 bank 的两个语境。词义分支取自 WordNet，按钮下的例句来自教学例集。选择“查看消歧依据”，可以追查每个证据词出现在释义、例句还是邻接概念中。点击词义编号可以打开原图谱。</p>
- <h2>邀请同学参加盲评</h2><p>在可信局域网运行 python run.py --lan。教师在控制台获取创建密钥，创建任务后仅分享学生链接或邀请码。请使用昵称。师生应访问同一服务地址。保存各自的恢复凭证，切勿将教师凭证发给学生。学生提交后可在公布前的开放阶段改分。</p>
- <h2>第一次设计实验</h2><p>打开<a href="#guide">实验指引</a>选择课题，先预测结果，再操作和检查反例。<a href="#study">对照实验</a>可运行内置例句，也可导入自己的标注。改变一种条件，其他条件尽量保持一致。下载完整实验 JSON，在另一台电脑上导入并复算。CSV 只用于查看数据。</p>
- <h2>复核与导出</h2><p>从扩散页下载排名和迭代轨迹，从盲评课堂导出匿名昵称对应的逐题分数或汇总。图谱实验室中的双词比较、批量评测和全网概览直接在浏览器内运行。图谱实验记录与消歧对照实验使用不同格式，请在各自页面导入。正式分析应保留版本、样本、参数和排除规则。</p>
- <h2>词库与评分</h2><p>Princeton WordNet 3.0，Chinese Open WordNet（OMW 1.4）及少量补充中文标签。中文标签仅作辅助。SimLex-999 来自 Hill、Reichart 与 Korhonen (2015)，<a href="https://doi.org/10.1162/COLI_a_00237" target="_blank" rel="noopener">原论文 ↗</a>。36 句消歧例集仅用于演示和回归测试。</p>
- <h2>数据保留</h2><p>语境查询由当前服务器即时处理。课堂任务、昵称和评分保存在当前实例的 SQLite 数据库。网页保存本设备的课堂凭证和挑战进度。共享电脑上完成后请移除凭证。请勿提交真实姓名、密码或敏感文本。</p></article>`
+ <h2>先定问题，再选样本</h2><p>用<a href="#guide">实验指引</a>记录假设、控制条件和反例。<a href="#cross">跨库验证</a>按来源分别比较六种消歧方法，在一组数据中发现的现象可以到另一组检查。按词元和按词性筛选会改变分母。</p>
+ <h2>追查具体词义</h2><p>从工作台的 bank 切换两条语境，查看模型的得分依据。从词义编号进入图谱，检查证据来自释义、例句还是一跳邻居。用<a href="#study/custom">自有样本</a>做最小改写，保留每次输入和结果。</p>
+ <h2>数据与适用范围</h2><p>Princeton WordNet 3.0，Chinese Open WordNet（OMW 1.4）及少量补充中文标签。中文标签仅辅助查阅。相似度采用 <a href="https://doi.org/10.1162/COLI_a_00237" target="_blank" rel="noopener">SimLex-999 ↗</a>。36 句自编样例据词典释义设计，仅用于核对算法行为。</p>
+ <p>外部标注据 <a href="https://github.com/SapienzaNLP/wsd-hard-benchmark" target="_blank" rel="noopener">Maru 等（ACL 2022）的 ALLamended ↗</a> 转换，合并句内词形并映射词义键，保留原 ID 和多参考义。按 <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0 ↗</a> 限非商业用途，导出时请保留署名。</p>
+ <h2>复核与数据保留</h2><p>在项目根目录运行 <code>python -B scripts/cross.py --verify cross-report.json</code> 复核跨库报告。双方法对照记录请在对应页面导入，图谱记录另用图谱实验室导入。网页在浏览器保留指引、寻路进度和图谱记录。自有语境由当前服务即时处理，下载的 JSON 和 CSV 可能包含原句，请自行保管。</p></article>`
 }
 let cleanup
 async function route(){
@@ -104,7 +103,7 @@ async function route(){
  window.scrollTo(0,0)
  try{
   if(k==='quest'){const game=await import('./challenge.js');if(root.isConnected)cleanup=await game.mount(root,api)}
-  else if(k==='class')cleanup=await rooms(root,await health,key)
+  else if(k==='cross')await cross(root,key)
   else if(k==='guide')guide(root,key,await health)
   else if(k==='study')await study(root,key)
   else if(k==='wsd')await wsd(root,key)

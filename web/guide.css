@@ -14,10 +14,10 @@
 .guideNav a[aria-current],.guideNav a:hover{background:#edf1ff;color:#374db0}
 .guideNav a[aria-current] b{color:#4355c5}
 .guideBody h2{font-size:clamp(22px,2vw,29px);margin-top:13px;letter-spacing:-.3px}
-.guideBody p,.guideSteps span{font-size:15px;color:#51617b;line-height:1.8}
+.guideBody p,.guideSteps span{font-size:15px;color:#51617b;line-height:1.8;overflow-wrap:anywhere;min-width:0}
 .guideBody b{color:#243553;font-weight:600}
 .guideSteps{margin:24px 0 18px;border-block:1px solid #e6ecf4}
-.guideSteps label{display:flex;gap:14px;align-items:flex-start;padding:16px 0;font-weight:400}
+.guideSteps label{display:flex;gap:14px;align-items:flex-start;padding:16px 0;font-weight:400;cursor:pointer}
 .guideSteps label+label{border-top:1px solid #edf1f6}
 .guideSteps b{display:block;font-size:16px;margin-bottom:2px}
 .guideSteps input[type=checkbox]{flex:none;width:19px;height:19px;min-height:0;margin:5px 0;accent-color:var(--mint);cursor:pointer}

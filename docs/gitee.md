@@ -1,48 +1,49 @@
-# 将 LexiGraph 交付到自己的 Gitee 空仓库
+# 从 Gitee 获取、复现和维护 LexiGraph
 
-## 从完整 ZIP 首次发布
+[公开仓库](https://gitee.com/minizuo/lexigraph)提供源代码、词库、固定语料和实验说明。阅读代码或下载工程可直接使用原链接。运行工作台需要在本机启动服务。
 
-1. 安装 Python 3.10 或更高版本和 Git 2.28 或更高版本。在 Gitee 新建自己有权写入的空仓库，建议先选私有。不要初始化 README、许可证或 .gitignore。复制该仓库的 HTTPS 或 SSH 克隆地址。
-2. 完整解压工程，检查文件内容、版权说明和保密要求。不要在包含真实学生信息、改过的演示数据或私人文档的目录发布。Windows 用户可直接双击根目录的 **发布到Gitee.cmd**。其他平台可在工程根目录执行下方命令。
-3. 将克隆地址粘贴到提示框。可用的地址形式包括 `https://gitee.com/owner/repo.git`、`git@gitee.com:owner/repo.git` 和 `ssh://git@gitee.com/owner/repo.git`。示例中的 owner 和 repo 要换成实际路径。地址不能包含个人用户名与口令组合、令牌、查询参数或自定义端口。
-4. 核对仓库归属、地址和可见性，输入大写 `PUSH` 并回车才会发布。直接回车取消。认证由 Git 或 SSH 完成，脚本不收集和保存密码或访问令牌。使用 HTTPS 时可能需要分别为查询和推送认证。
-5. 成功后在 Gitee 核对 main 分支、项目文件与提交。脚本不设置或改写 origin，不强制覆盖远端。已有分支或标签的远端会被拒绝。
+## 复现一次发布
 
-以下首条命令只做本地预检，不创建提交或连接远端。第二条启动交互式发布。
+如需比较自己和他人的结果，优先使用 Git 克隆并保留提交号。在终端运行以下命令。
 
-```sh
-python scripts/push_gitee.py --check
-python scripts/push_gitee.py
-```
-
-如果解压目录不带 .git，确认后工具使用明确的项目文件列表执行 Git 初始化，并创建一份本地快照提交。发布失败时可能已有本地提交，重新执行会复用 main。仅解压 ZIP 无法恢复早期提交。
-
-## 从 Git bundle 保留项目历史
-
-若收到配套 Git bundle，可在其所在目录将它克隆到新目录。下面的 bundle 名按实际文件替换。克隆后进入新目录，使用其中的发布脚本，原有 origin 继续指向本地 bundle。
-
-```sh
-git clone -b main LexiGraph.bundle LexiGraph-history
-cd LexiGraph-history
-git log --oneline
+```bash
+git clone -b main https://gitee.com/minizuo/lexigraph.git LexiGraph
+cd LexiGraph
+git log -1 --oneline
+git rev-parse HEAD
 git tag --list
-python scripts/push_gitee.py --check
-python scripts/push_gitee.py
+python run.py --open
 ```
 
-默认只发送 main。若要同时发布一个已有的版本标签，最后一条命令改为下例，版本号须与 `git tag --list` 一致。标签指向的提交必须已包含在 main 历史内。工具不会新建标签，也不会发送其他分支和其他标签。
+Windows 也可下载 ZIP，完整解压后双击 `启动.cmd`。需要 Python 3.10 或更高版本。没有 Git 的 ZIP 只含该版本的文件，复现时请另记下载页所示的提交号。只做图谱与相似度实验，可用新版浏览器直接打开 `LexiGraph-Research.html`。
 
-```sh
-python scripts/push_gitee.py --tag v3.0.0
-```
+1. 访问[跨数据集指引](http://127.0.0.1:8765/#guide/cross)，下载实验记录模板，先写出可检验的假设。
+2. 在[跨库验证](http://127.0.0.1:8765/#cross)运行评测。分别保存完整 JSON、所选数据集的 CSV、筛选规则和比较方向。不同筛选范围的 CSV 请使用不同文件名。
+3. 在同一工程根目录另开终端，按实际下载位置运行 `python -B scripts/cross.py --verify cross-report.json`。核对版本、数据摘要、预测与区间。若报告来自不同提交，先在独立目录检出对应提交再复算。
 
-## 文件范围和失败处理
+已有完整仓库时，可以用 `git worktree add --detach ../LexiGraph-repro 提交号` 创建单独的复现目录。把“提交号”替换成实验记录中的真实值，并使用尚未存在的目录名。这样可同时保留正在修改的代码和待核对的版本。
 
-- 完整名单为 `scripts/push_gitee.py` 顶部的 `FILES`，逐个列出发行文件。包括程序、界面、源数据构建工具、公开样例、文档、测试、许可证及内置 Waitress 安装包。新建快照时名单外文件不加入提交。不会遍历加入 runtime、备份库、.env、个人密钥、缓存和其他未列出的文件。
-- 已有 Git 仓库必须是完整的 main 工作树。工具不自动提交改动。发布前检查所有可达提交的文件路径，历史中出现非名单路径、符号链接或子模块会中止，即使后来已删除它们。已提交的作者、邮箱和提交说明随历史一起发布，请先自行确认是否适合共享。
-- 内置检查能识别 SQLite 文件头和若干常见凭证模式，不能判断所有文本、截图或附件是否含私人数据。请使用可信的原始工程，勿将私有内容写入同名白名单文件。工具遇到 Git URL 重写配置会停止。请在无地址重写的可信 Git 环境中运行。
-- 若提示远端非空，请核实是否已成功发布。需要另行交付时可新建空仓库。若提示权限不足，请核对仓库归属、Git 或 SSH 认证设置。不要把个人令牌粘贴在克隆地址中。课堂服务和本地数据库无需随仓库开启或上传。
+## 在现有仓库继续研究
 
-## 本地验证
+- 在自己的分支修改实验代码。用 `git status -sb` 确认工作区，再用 `git diff` 审阅变更。提交时明确列出文件，检查 `git diff --cached`，避免混入私有语料、研究笔记、导出结果、日志或本机配置。
+- 在项目根目录运行 `python -B scripts/check.py --full`。涉及消歧规则的改动还应运行 `python -B scripts/cross.py`，报告每库分母、覆盖率和变化方向。开发期间反复据以调整规则的数据应记作开发数据，最终评估请另设留出集。
+- 维护已有远端时先核对 `git remote -v`，用 `git fetch origin --tags` 取得远端引用，再检查 `git log --oneline --left-right origin/main...main`。远端如有新提交，先检查并整合差异，避免覆盖协作者的工作。
+- 有权限的维护者在确认目标仓库和本地 `main` 后，用 `git push origin main` 发布常规更新。若要一并发布已核对的标签，明确指定该标签。用 `git ls-remote origin refs/heads/main` 对照本地 `git rev-parse main`，再从全新目录克隆复验。
 
-`python -m unittest -v tests.test_publish` 使用隔离的临时仓库与本地 bare 仓库进行测试。传输层只允许本地文件协议，不向 Gitee 或任何公网仓库发送内容。
+## 首次发布到另一个空仓库
+
+这个流程仅用于有权写入且没有任何分支或标签的 Gitee 仓库。使用现有公开仓库开展实验可跳过本节。
+
+1. 准备 Git 2.28 或更高版本，在 Gitee 建立未初始化 README、许可证及忽略文件的空仓库。检查所属账号、可见性及历史中会共享的作者信息。
+2. 需要保留历史时，请从完整克隆开始。若收到可信的 Git bundle，可用 `git clone -b main LexiGraph.bundle LexiGraph-history`，进入新目录后检查 `git log --oneline` 与 `git tag --list`。克隆源若是本地 bundle，`origin` 会指向该文件。
+3. 运行 `python -B scripts/push_gitee.py --check` 做本地预检，不创建提交或连接远端。已有仓库需位于 `main`、保有完整历史且已跟踪文件无未提交改动。脚本检查允许的发布路径、历史对象及部分敏感内容。新增源码和文档应先审阅再纳入脚本的文件清单。
+4. 用 `python -B scripts/push_gitee.py` 启动首次发布。若需同时推送一个已有版本标签，可附加 `--tag v3.2.0`，先确认标签存在且对应提交包含在 `main` 历史内。工具默认只发送 `main`。
+5. 根据提示粘贴目标仓库的 HTTPS 或 SSH 克隆地址。确认归属与可见性后输入 `PUSH`。认证通过本机 Git 或 SSH 完成，地址中不得包含口令或令牌。工具保留原有 `origin`。若目标已有分支或标签，请转到常规维护流程。
+
+仅解压 ZIP 后用于首次发布，工具会在确认后从允许的发行文件建立本地快照，无法从快照还原旧提交。发布失败时先核对本地提交与远端实际状态。
+
+## 共享前检查
+
+脚本无法识别所有文本、截图和附件中的私人信息。请按实际授权范围共享数据及写明来源。随包 ALLamended 及包含其文本的报告适用 [CC BY-NC 4.0](../examples/ALLamended-LICENSE.txt)，仅限非商业使用，保留署名、许可与变更说明。词库与其他数据的许可另见[项目说明](../README.md)和[跨库数据来源](cross.md)。
+
+`python -B -m unittest tests.test_publish -v` 使用隔离的本地仓库测试发布逻辑，不向 Gitee 上传任何内容。

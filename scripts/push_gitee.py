@@ -26,9 +26,9 @@ docs/LexiGraph-科研版使用说明.pdf
 docs/README-研究版.txt
 docs/api.md
 docs/architecture.md
-docs/classroom.md
-docs/classroom.png
 docs/context.md
+docs/cross.md
+docs/cross.png
 docs/demo.md
 docs/diffusion.md
 docs/diffusion.png
@@ -36,12 +36,13 @@ docs/gitee.md
 docs/home.png
 docs/quest.png
 docs/quickstart.pdf
-docs/storage.md
 docs/study.png
 docs/research.md
 docs/verification.md
 docs/wsd.png
 docs/部署与演示.pdf
+examples/ALLamended-LICENSE.txt
+examples/ALLamended.jsonl
 examples/SimLex-同样本四组.csv
 examples/SimLex-首义基线.csv
 examples/context_cases.json
@@ -52,18 +53,21 @@ examples/词对导入模板.csv
 examples/验收记录.txt
 requirements.txt
 run.py
+scripts/build_cross.py
 scripts/check.py
-scripts/database.py
+scripts/cross.py
+scripts/example_predictor.py
 scripts/make_challenges.py
 scripts/push_gitee.py
 scripts/python.cmd
 scripts/replicate.py
 scripts/smoke.py
 server/__init__.py
-server/classroom.py
 server/context.py
+server/cross.py
 server/diffusion.py
 server/http.py
+server/methods.py
 server/service.py
 source/assemble.py
 source/benchdata/simlex.zip
@@ -116,10 +120,10 @@ source/zh/build.py
 tests/__init__.py
 tests/browser.py
 tests/test_api.py
-tests/test_classroom.py
 tests/test_context.py
-tests/test_database.py
+tests/test_cross.py
 tests/test_diffusion.py
+tests/test_methods.py
 tests/test_publish.py
 tests/test_replicate.py
 vendor/WAITRESS-LICENSE.txt
@@ -129,21 +133,35 @@ web/app.js
 web/challenge.css
 web/challenge.js
 web/challenges.json
+web/cross.css
+web/cross.js
 web/guide.css
 web/guide.js
 web/index.html
 web/lab.js
 web/mark.svg
-web/rooms.js
 web/shared.js
 web/study.css
 web/study.js
 发布到Gitee.cmd
 启动.cmd
-启动课堂.cmd
 """.splitlines())
+# Match retired files only by exact content in older commits.
+RETIRED = {
+    'docs/classroom.md': (b'7e2cc8ac8a32b9315cb1f924306f78f78c26be60',),
+    'docs/classroom.png': (b'e333505b2e647057f7c299f24c0940f4e132e1d2', b'22ffe593802c73c968b923a30a321ee9c7a97a04'),
+    'docs/storage.md': (b'bc0b5cf230fcaff10eac58477d6e660ddc937355',),
+    'examples/SpMM-示例计时.csv': (b'33d9b7e8476f032bdd8a428e5b351d6ee8db2cd9',),
+    'scripts/database.py': (b'84e66d72164ba7026f7a4692efa1f8e4ca944dca',),
+    'server/classroom.py': (b'7b3ad8910f689c552abe3056d72143fc235eec2c',),
+    'tests/test_classroom.py': (b'97e0a54d2c625fe7dfeec0defaff0348698d0ddb',),
+    'tests/test_database.py': (b'a04e42eb8f8c2098767c871b262787862cc8e8ae',),
+    'web/rooms.js': (b'd743861080a93deee45409f0a7a0890b2ce35fa6',),
+    '启动课堂.cmd': (b'2223bc1bcdb255974b0211a0d70604e183c7d9b3', b'c99ec9be092a73b69c6c67f75073b325bd458612'),
+}
 REQUIRED = frozenset({
-    "run.py", ".gitignore", "LexiGraph-Research.html", "server/classroom.py",
+    "run.py", ".gitignore", "LexiGraph-Research.html", "server/service.py", "server/cross.py", "server/methods.py",
+    "examples/ALLamended.jsonl", "examples/ALLamended-LICENSE.txt", "web/cross.js",
     "web/index.html", "web/app.js", "source/wn/LICENSE.txt", "source/zh/LICENSE.txt",
     "vendor/waitress-3.0.2-py3-none-any.whl", "vendor/WAITRESS-LICENSE.txt",
 })
@@ -254,9 +272,7 @@ def _history(root):
             hdr,rawname=entry.split(b"\t",1)
             mode,kind,key=hdr.split()
             name=rawname.decode("utf-8",errors="replace")
-            # A retired timing sample belongs to earlier releases only.
-            archived = (n > 0 and name == 'examples/SpMM-示例计时.csv'
-                        and key == b'33d9b7e8476f032bdd8a428e5b351d6ee8db2cd9')
+            archived = n > 0 and key in RETIRED.get(name, ())
             if (name not in FILES and not archived) or kind!=b"blob" or mode not in (b"100644",b"100755"):
                 raise PublishError("main 历史含未批准的路径或链接。请使用已核对的原始发布包。")
             paths.add(name)

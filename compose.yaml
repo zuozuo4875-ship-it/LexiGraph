@@ -4,7 +4,6 @@ services:
     ports:
       - "${LEXIGRAPH_BIND:-127.0.0.1}:8765:8765"
     environment:
-      LEXIGRAPH_TEACHER_KEY: "${LEXIGRAPH_TEACHER_KEY:?Set a private key of at least 12 characters}"
       LEXIGRAPH_PUBLIC_ORIGIN: "${LEXIGRAPH_PUBLIC_ORIGIN:-}"
     restart: unless-stopped
     read_only: true
@@ -12,7 +11,3 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
-    volumes:
-      - classroom:/data
-volumes:
-  classroom:

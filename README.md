@@ -1,24 +1,14 @@
-# LexiGraph 3.1 · WordNet 科研实践平台
+# LexiGraph 3.2 · 词义与语义网络研究工作台
 
-同一个 `bank`，在河边指河岸，在存款语境中指银行。把两句分别放进 WordNet，哪些词支持了模型的选择？换一批例句，结论还成立吗？
+用 WordNet 研究词义消歧、语义相似度和图结构。可以从一个词义出发追踪推断证据，也可以在四个外部标注集上做消融对照、留一库验证，再用自己的语料或算法复核结论。计算在本地完成，常规运行无需联网或云端密钥。
 
-**第一次使用**　[教师演示与启动](docs/部署与演示.pdf) · [六个实验与复算步骤](docs/research.md) · [图谱实验手册](docs/LexiGraph-科研版使用说明.pdf)
+[自主研究手册](docs/research.md) · [跨库评测与算法接入](docs/cross.md) · [启动说明](docs/demo.md) · [研究手册 PDF](docs/LexiGraph-科研版使用说明.pdf)
 
-想先看图谱，可下载仓库 ZIP 并完整解压，用新版 Edge 或 Chrome 打开根目录的 `LexiGraph-Research.html`。如要自编例句、对照实验或多人盲评，请启动下面的本地服务。
+![跨数据集验证](docs/cross.png)
 
-![工作台实拍](docs/home.png)
+## 第一次运行
 
-## 拉取后第一次运行
-
-安装 **Python 3.10 或更高版本**。根目录已包含词库、页面、题库和纯 Python 的 Waitress 运行包。常规启动无需 pip、Node.js、云端密钥或外部下载。
-
-| 用途 | Windows | 终端命令 |
-| --- | --- | --- |
-| 本机演示完整系统 | 双击 `启动.cmd` | `python run.py --open` |
-| 同一可信局域网内组织盲评 | 双击 `启动课堂.cmd` | `python run.py --lan --open` |
-| 只使用原有图谱与相似度实验 | 双击 `LexiGraph-Research.html` | 用新版浏览器打开该文件 |
-
-从 [Gitee 仓库](https://gitee.com/minizuo/lexigraph) 拉取 `main` 后即可运行。Windows 也可在执行前两行后双击 `启动.cmd`。
+安装 Python 3.10 或更高版本。下载仓库 ZIP 并完整解压，Windows 双击 `启动.cmd`。也可以从终端运行以下命令。
 
 ```bash
 git clone -b main https://gitee.com/minizuo/lexigraph.git LexiGraph
@@ -26,70 +16,54 @@ cd LexiGraph
 python run.py --open
 ```
 
-Windows 上如果终端找不到 `python`，可在克隆目录双击 `启动.cmd`。启动器会检查 Python 版本，依次尝试 `py -3`、PATH 和常见安装目录。需要更换端口或关闭自动打开浏览器时，在 PowerShell 中运行 `.\启动.cmd --port 8877 --no-open`。
+macOS 或 Linux 可将 `python` 换成 `python3`。服务就绪后打开 [本机工作台](http://127.0.0.1:8765/)，按 Ctrl+C 停止。依赖、词库和评测数据随工程提供。只用图谱、相似度与全网分析时，可直接在新版 Chrome 或 Edge 打开 `LexiGraph-Research.html`。
 
-在 macOS 或 Linux 上，若系统将解释器命名为 `python3`，将上述命令中的 `python` 换成 `python3`。控制台显示就绪后访问 [工作台](http://127.0.0.1:8765/)。退出用 Ctrl+C。端口被占用时可以运行 `python run.py --port 8877 --open`。
+## 先检验一个可以被推翻的判断
 
-## 先做一次可以复算的实验
+**增加邻居信息后，词义消歧会更准确吗？**
 
-1. 在工作台选择“实验指引”，打开“消歧对照实验”。写下预期，下载实验记录模板，思考什么结果会推翻假设。
-2. 点击“对照实验”，用同一批 36 句比较首义和扩展 Lesk。点击“仅首义命中”，查看 mouse 的弃答和 fly 的误判。换成自己的标注样本，检查结论是否改变。
-3. 下载完整实验 JSON 和逐句 CSV。把 JSON 导回网页重跑，或在项目目录用下面的命令复算。第一条使用内置例句，第二条读取放在当前目录的网页导出文件。
+1. 在[实验指引](http://127.0.0.1:8765/#guide/cross)下载研究记录模板，先确定主比较和反例标准。打开[跨库验证](http://127.0.0.1:8765/#cross)，运行 6 种方法。
+2. 选择“本义加权”和“扩展 Lesk”，比较加入一跳邻居后，各库的总体命中率与覆盖率。点击“仅 A 命中”，查看新增证据怎样引入错误。
+3. 换成“首义基线”和“扩展＋回退”，两组都回答所有实例，排除弃答数量差异。再选“跨库词频”，分别检查训练见过和未见的目标词。
+4. 导出筛选后的逐例 CSV 和未筛选的完整 JSON。在另一份干净的工程里用 `python -B scripts/cross.py --verify cross-report.json` 核对数据、预测和区间。
 
-```sh
-python -B scripts/replicate.py
-python -B scripts/replicate.py wsd-experiment.json --out reproduced.json
-```
+**这组实验得到的结果有两个方向。** 扩展 Lesk 相对本义加权在四库分别多命中 164、153、184、100 个实例。换成首义作对照，扩展 Lesk 在四库都落后，即使零分时回退首义也没有反超。36 句自编样例中观察到的优势无法直接外推。[查看分母、区间、覆盖率与反例](docs/cross.md)。
 
-内置例句中首义命中 16 句，扩展 Lesk 命中 34 句。20 句只有扩展方法答对，另有 2 句只有首义答对。教学样本的净增益为 50 个百分点，仍需另选独立文本检验。分组抽样、样本规范及排错见 [科研实践手册](docs/research.md)。
+## 继续自己的研究
 
-![配对结果与逐句检查](docs/study.png)
-
-## 可以做哪些实验
-
-| 入口 | 操作 | 可复核的结果 |
+| 研究方向 | 实验入口 | 可以带走的证据 |
 |---|---|---|
-| 实验指引 | 选择六个研究问题之一，按步骤控制变量、观察并复核 | 可勾选的进度、预期现象、解释局限和 Markdown 实验模板 |
-| 对照实验 | 导入或逐句标注最多 100 条语境，在相同样本上比较两种方法 | 配对四格、误判与弃答、预测分歧、JSON 回放、离线分组重采样 |
-| 语境消歧 | 改变一句话中的关键词，观察首义与扩展 Lesk | 每个重合词、证据出处、权重、IDF、并列与弃答 |
-| 语义扩散 | 选择具体词义，改变关系范围、深度、重启概率 | 有向邻域、前 50 项、逐轮残差、最短路与截断标记 |
-| 盲评课堂 | 用相同题目、不同顺序收集匿名昵称评分 | 均分、分歧、一致性、五种算法对照和可导入 CSV |
-| 寻路挑战 | 沿真实 WordNet 指针找到目标词义 | 24 关、三档难度、回退、提示与最短路径复盘 |
-| 图谱实验室 | 切换 2D/3D，比较双词、全库近邻、批量评测和两种全网结构 | 词义路径、信息量、同样本排序相关、连通分量、三角形和对照 CSV |
-| API 调试台 | 选择请求并修改 JSON | 实际响应与可下载结果，接口契约见 `/openapi.json` |
+| 词义与语境 | 语境消歧、对照实验 | 候选词义、逐词贡献、最小改写前后的预测 |
+| 跨数据集迁移 | 跨库验证 | 4,917 个独立于自编样例的标注位置、六法矩阵、配对区间和训练支持数 |
+| 自有模型 | [无答案输入与外部预测](docs/cross.md) | 可修改的余弦相似度示例、逐例对齐和统一计分 |
+| 相似度评测 | 图谱实验室 → 同样本对照 | SimLex-999 共同样本、四种配置、秩相关与差值区间 |
+| 语义扩散 | 语义扩散 → 更换关系和深度 | 个性化 PageRank、路径、截断、概率质量和收敛轨迹 |
+| 图结构 | 图谱实验室 → 全网概览 | 同一批 117,659 个词义在两种无向投影下的连通性与三角形数 |
 
-![课堂端，使用程序生成的模拟答卷](docs/classroom.png)
+![工作台与词义图谱入口](docs/home.png)
 
-## 课堂与部署
+### 命令行快速复现
 
-教师运行一次共享服务。学生打开同一个可访问地址，输入邀请码和昵称。初次创建课堂需使用服务器控制台的临时创建密钥，或由管理者预置 `LEXIGRAPH_TEACHER_KEY`。教师与学生在不同设备或独立浏览器配置中操作。**分享学生链接即可，切勿发送教师密钥或恢复凭证**。邀请码只负责加入，重启后可用原浏览器或已下载的个人恢复凭证继续。
-
-- `127.0.0.1` 仅本机可用。多网卡时在控制台选择教室网络对应的 IP。访客 Wi-Fi 的设备隔离可能阻止同学连接。HTTP 课堂模式用于可信网络，跨互联网请使用 HTTPS 反向代理并设置 `LEXIGRAPH_PUBLIC_ORIGIN`。
-- SQLite 默认保存在 `runtime/classroom.sqlite3`。教师收卷后仍可重开，公布后本轮永久锁定。请在课后妥善保留或清理评分数据。数据库、备份和教师凭证不属于 Git 提交内容。
-- Gitee 托管源码。多人实验还需要运行 Python 服务，静态页面只覆盖独立版。容器部署默认仅向宿主机回环地址发布 8765 端口。首次构建需要获取基础镜像。
+以下命令独立运行，无需开启网页服务。输出只写入新文件。输入自有语料时，将原句、标注和报告保存在本地。
 
 ```bash
-# Linux / macOS，密钥只放在自己的终端环境中
-export LEXIGRAPH_TEACHER_KEY="$(python3 -c 'import secrets;print(secrets.token_urlsafe(24))')"
-docker compose up --build -d
-docker compose ps
+python -B scripts/cross.py
+python -B scripts/cross.py --pair first transfer --scope supported --pos n --unit sentence
+python -B scripts/cross.py --blind inputs.jsonl
+python -B scripts/example_predictor.py inputs.jsonl predictions.tsv
+python -B scripts/cross.py --predictions predictions.tsv --baseline first --out model.json
 ```
 
-需查看创建密钥时仅在私人终端读取该环境变量。若使用反向代理，在启动前设置 `LEXIGRAPH_PUBLIC_ORIGIN=https://你的域名`，在域名根路径部署，代理层限制访问并启用 TLS。容器将 SQLite 持久化至命名卷 `classroom`。普通停止用 `docker compose down`，保留该卷。详见 [部署与操作](docs/demo.md)。
+自编样例的原有双方法对照可用 `python -B scripts/replicate.py` 复算。向六法评测加入新的留出语料可用 `python -B scripts/cross.py --extra held-out.json`。详细格式、筛选范围和重采样设置见[研究协议](docs/cross.md)。
 
-## 自动复核
+## 数据来源与使用范围
 
-```bash
-python -B scripts/check.py
-python -B scripts/check.py --full
-python -B tests/browser.py
-```
+- 外部数据据 Maru、Conia、Bevilacqua 与 Navigli（ACL 2022）的 [ALLamended](https://github.com/SapienzaNLP/wsd-hard-benchmark) 改编，按句拼接词形，保留原始编号和多参考义，映射至 WordNet 3.0。数据采用 [CC BY-NC 4.0](examples/ALLamended-LICENSE.txt)，仅限非商业使用。见[上游论文](https://aclanthology.org/2022.acl-long.324/)及[数据校验步骤](docs/cross.md)。
+- Princeton WordNet 3.0、Chinese Open WordNet 和 SimLex-999 的来源与处理方式见[数据说明](source/r2/SOURCES.txt)、[英文词库许可](source/wn/LICENSE.txt)、[中文词库许可](source/zh/LICENSE.txt)和 [SimLex-999 论文](https://doi.org/10.1162/COLI_a_00237)。服务运行包使用 [Waitress](vendor/WAITRESS-LICENSE.txt)。
+- 自编样例与外部结果分开报告。已用来调参的数据不能再当成未见测试集。自有语料需另行确认使用与分享范围。
 
-默认检查需要 Python 和 Git，运行单元测试、真实 HTTP 服务重启测试、离线 HTML 字节对照和 24 关题库验证。`--full` 另需 Node.js 18+，包含独立数值检查。浏览器测试需要 Python Playwright 和 Chromium。`scripts/check.py` 可直接作为流水线的命令行步骤，失败返回非零退出码。详细环境和结果见 [验收记录](docs/verification.md)。
+## 工程资料
 
-## 设计、数据和许可
+[部署 PDF](docs/部署与演示.pdf) · [架构](docs/architecture.md) · [HTTP API](docs/api.md) · [语境证据](docs/context.md) · [语义扩散](docs/diffusion.md) · [完整图导出](source/csr/EXPORT.md) · [验收记录](docs/verification.md) · [版本维护](docs/gitee.md)
 
-- [体系结构](docs/architecture.md) · [HTTP API](docs/api.md) · [语境消歧](docs/context.md) · [个性化 PageRank](docs/diffusion.md)
-- [课堂统计](docs/classroom.md) · [数据库备份和恢复](docs/storage.md) · [完整图导出](source/csr/EXPORT.md) · [单文件图谱说明](docs/LexiGraph-科研版使用说明.pdf)
-- 词库含 117,659 个词义，中文标签覆盖部分词义。WordNet 3.0、Chinese Open WordNet、SimLex-999 的来源与处理方式见 [数据说明](source/r2/SOURCES.txt)、[英文授权](source/wn/LICENSE.txt)、[中文授权](source/zh/LICENSE.txt)。随附运行包的许可见 [Waitress](vendor/WAITRESS-LICENSE.txt)。
-- SimLex-999 引用 Hill, Reichart & Korhonen (2015), [SimLex-999: Evaluating Semantic Models with (Genuine) Similarity Estimation](https://doi.org/10.1162/COLI_a_00237)。36 句自编例集用于演示和回归测试，不能单独作为外部泛化证据。示范截图中的课堂数据均由测试程序生成。
+`python -B scripts/check.py` 检查单元测试、真实 HTTP 服务、图谱组装和路径约束，需本机 Git。附加 `--full` 使用 Node.js 18+ 做数值复核。`python -B tests/browser.py` 另需 Playwright 与 Chromium。

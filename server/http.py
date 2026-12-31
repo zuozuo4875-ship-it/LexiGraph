@@ -35,12 +35,10 @@ def openapi():
     for route,(method,summary,sample) in API.items():
         op={"summary":summary,"operationId":route.replace('/','_'),
             "responses":{"200":{"description":"结果","content":{"application/json":{"schema":{"type":"object"}}}},
-                         "400":{"description":"输入或课堂操作无效"},"403":{"description":"来源或权限错误"}}}
+                         "400":{"description":"输入无效"},"403":{"description":"来源错误"}}}
         if method=='POST':
             fields={k:{"type":"string" if isinstance(v,str) else "integer" if type(v)==int else "number"}
                     for k,v in sample.items()}
-            if route=='class/create':
-                fields.update(key={"type":"string","writeOnly":True},pairs={"type":"array","items":{"type":"array","items":{}}})
             if route=='diffusion':
                 fields.update(limit={"type":"integer","minimum":2,"maximum":2500})
             op["requestBody"]={"required":True,"content":{"application/json":{"schema":{"type":"object","properties":fields},"example":sample}}}
@@ -61,8 +59,7 @@ class App:
                 self.files['/assets/'+path.name]=path
 
     def limited(self, ip, route):
-        threshold={'class/create':30,'class/join':200,'diffusion':100,'benchmark':60,
-                   'class/export':50}.get(route,1800)
+        threshold={'diffusion':100,'benchmark':60,'cross':12}.get(route,1800)
         with self.lock:
             t=time.monotonic()
             if len(self.buckets)>8192:
@@ -130,8 +127,6 @@ class App:
                     return error("413 Payload Too Large","请求体为空或超过 128 KiB")
                 obj=validate_json(env['wsgi.input'].read(length))
             return send('200 OK',self.service.call(route,obj))
-        except PermissionError as e:
-            return error('403 Forbidden',str(e))
         except ValueError as e:
             return error('400 Bad Request',str(e)[:250])
         except Exception:

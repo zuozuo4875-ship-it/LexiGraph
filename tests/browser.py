@@ -1,4 +1,4 @@
-"""Run from project root. Requires Playwright with Chromium. Uses an ephemeral DB."""
+"""Run from project root. Requires Playwright with Chromium. Uses an ephemeral local server."""
 import csv
 import json
 import os
@@ -36,7 +36,7 @@ def browser_test(browser,url,tmp):
     try:
         p.wait_for_selector('#analyze');shot(p,'home')
         p.click('#mainnav a[href="#guide"]')
-        expect(p.locator('.guideNav a')).to_have_count(6)
+        expect(p.locator('.guideNav a')).to_have_count(7)
         p.click('[data-step="0"]')
         p.click('.guideNav a[href="#guide/lesk"]')
         with p.expect_download() as doc:
@@ -109,60 +109,87 @@ def browser_test(browser,url,tmp):
         p.fill('#seed','forest.n.01');p.click('#calc')
         expect(p.locator('#chooseSense')).to_have_count(0)
         expect(seed_link).to_have_attribute('href','/atlas?sense=forest.n.01')
+        p.click('#mainnav a[href="#home"]')
         p.click('a[href="#quest"]')
         p.wait_for_selector('[data-quest-pick]');shot(p,'quest');p.click('[data-quest-action="hint"]')
         p.click('a[href="#api"]')
         p.click('#send')
         expect(p.locator('#response')).to_contain_text('carnivore.n.01')
-        p.click('a[href="#class"]')
-        p.fill('#size','5');p.click('#createRoom button')
-        p.wait_for_selector('.roomBanner strong')
-        code=p.inner_text('.roomBanner strong')
-        print('PASS context, rank, challenge, API and room creation')
-        students=[]
-        for i,name in enumerate(['观测员 A','观测员 B','观测员 C']):
-            s=prepare('#class/'+code);students.append(s)
-            s.fill('#alias',name);s.click('#joinRoom button')
-            s.wait_for_selector('[data-rate]')
-            assert '参考分' not in s.inner_text('#inside')
-            for j in range(5):
-                with s.expect_response('**/api/v1/class/rate'):
-                    s.click('[data-rate="'+str((i*4+2*j+1)%11)+'"]')
-                expect(s.locator('.answered')).to_have_count(j+1)
-        expect(p.locator('.metrics')).to_contain_text('15 / 15',timeout=12000)
-        shot(p,'classroom')
-        p.click('#closeRoom')
-        s.wait_for_selector('[data-rate]:disabled')
-        p.click('[data-state=released]')
-        s.wait_for_selector('.tabular')
-        assert '参考分' in s.inner_text('#inside')
-        for selector,rows in [('#avgCsv',5),('#rawCsv',15)]:
-            with p.expect_download() as dl:
-                p.click(selector)
-            csvfile=tmp/dl.value.suggested_filename;dl.value.save_as(csvfile)
-            with csvfile.open(encoding='utf-8-sig') as fp:
-                assert len(list(csv.reader(fp)))==rows+1
-            if rows==5:
-                means=csvfile
-        with p.expect_download() as dl:
-            p.click('#credential')
-        dl.value.save_as(tmp/'credential.json')
-        t=prepare('#class')
-        t.set_input_files('#keyFile',tmp/'credential.json')
-        t.wait_for_selector('.roomBanner')
-        assert t.inner_text('.roomBanner strong')==code
+        print('PASS context, rank, challenge and API')
+        p.click('#mainnav a[href="#guide"]')
+        p.click('a[href="#guide/robust"]')
+        with p.expect_download() as group:
+            p.click('#guideCases')
+        p.click('#mainnav a[href="#study"]')
+        p.set_input_files('#studyImport',group.value.path())
+        expect(p.locator('#studyCount')).to_contain_text('3 / 100')
+        p.click('#studyRun')
+        expect(p.locator('#studyTable tbody tr')).to_have_count(3)
+        p.goto(url+'#guide/cross')
+        expect(p.locator('[data-step]')).to_have_count(7)
+        with p.expect_download() as plan:
+            p.click('#guideDownload')
+        assert 'SemEval-2015' in plan.value.path().read_text(encoding='utf8')
+        p.click('#mainnav a[href="#cross"]')
+        hypothesis='加入一跳语义邻居后，扩展 Lesk 在四个外部集上的总体命中率均高于本义加权。' if screens else '假设 <test> & 复算'
+        p.fill('#crossHypothesis', hypothesis)
+        p.click('#crossRun')
+        p.wait_for_selector('#crossMatrix tbody tr',timeout=60000)
+        expect(p.locator('#crossMatrix tbody tr')).to_have_count(5)
+        expect(p.locator('#crossQuestion')).to_contain_text(hypothesis)
+        expect(p.locator('#crossCounts')).to_contain_text('-35.26')
+        expect(p.locator('#crossCounts')).to_contain_text('-40.50')
+        expect(p.locator('#crossCases article')).to_have_count(8)
+        shot(p,'cross')
+        p.click('#crossNext')
+        expect(p.locator('#crossRange')).to_contain_text('9–16')
+        p.fill('#crossSearch','senseval2.d000.s000.t002')
+        expect(p.locator('#crossCases article')).to_have_count(1)
+        expect(p.locator('#crossCases mark')).to_contain_text('peculiar')
+        p.click('#crossCases summary')
+        expect(p.locator('#crossCases tbody tr')).to_have_count(6)
+        p.click('#crossClear')
+        p.select_option('#crossFilter','gain')
+        with p.expect_download() as saved:
+            p.click('#crossCSV')
+        with saved.value.path().open(encoding='utf-8-sig',newline='') as f:
+            rows=list(csv.DictReader(f))
+        assert len(rows)==136 and all(r['dataset']=='senseval2' for r in rows)
+        assert all(r['first_correct']=='false' and r['extended_correct']=='true' for r in rows)
+        p.select_option('#crossB','transfer')
+        p.select_option('#crossScope','unsupported')
+        expect(p.locator('#crossCounts')).to_contain_text('0.00')
+        p.select_option('#crossDataset','demo')
+        p.select_option('#crossPos','r')
+        expect(p.locator('#crossCSV')).to_be_disabled()
+        with p.expect_download(timeout=30000) as saved:
+            p.click('#crossJSON')
+        full=tmp/'cross-report.json'
+        saved.value.save_as(full)
+        doc=json.loads(full.read_text('utf8'))
+        assert doc['hypothesis']==hypothesis
+        assert [len(d['rows']) for d in doc['datasets']]==[36,1645,1375,1152,745]
+        subprocess.run([sys.executable,'-B',str(BASE/'scripts/cross.py'),'--verify',str(full)],check=True,timeout=120)
+        p.select_option('#crossDataset','senseval2')
+        p.select_option('#crossScope','all')
+        p.select_option('#crossPos','all')
+        p.set_viewport_size({'width':390,'height':844})
+        assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+        print('PASS independent datasets, paired filters, predictions, CSV and full JSON replay')
+        t=prepare()
+        means=BASE/'examples/词对导入模板.csv'
         t.goto(url+'atlas?page=batch');t.wait_for_selector('#csvIn',timeout=20000)
         t.click('#csvIn');t.set_input_files('#pairFile',means)
         expect(t.locator('#pairText')).to_have_value(means.read_text(encoding='utf-8-sig'))
         t.click('#importOK')
-        assert '自定义数据' in t.inner_text('#lab') and t.locator('#rows tbody tr').count()==5
+        assert '自定义数据' in t.inner_text('#lab') and t.locator('#rows tbody tr').count()==len(means.read_text(encoding='utf-8-sig').strip().splitlines())-1
         t.goto(url+'atlas?sense=bank.n.01')
         t.wait_for_selector('#busy[hidden]',state='attached',timeout=15000)
         assert t.evaluate('S[root().id][0]')=='bank.n.01'
-        print('PASS 3 students, state sync, export, key recovery, atlas CSV import, deep links')
+        print('PASS atlas CSV import, deep links')
         for w,h in [(390,844),(1024,768),(1920,1080)]:
             p.set_viewport_size({'width':w,'height':h})
-            for route,sel in [('home','#analyze'),('guide','#guideDownload'),('study','#studyRun'),('study/custom','#studyCount'),('wsd','#saveWsd'),('wsd/test','#only'),('diffuse','#rankCsv'),('class','#pool'),('quest','[data-quest-pick]'),('api','#send')]:
+            for route,sel in [('home','#analyze'),('guide','#guideDownload'),('study','#studyRun'),('study/custom','#studyCount'),('wsd','#saveWsd'),('wsd/test','#only'),('diffuse','#rankCsv'),('cross','#crossRun'),('quest','[data-quest-pick]'),('api','#send')]:
                 p.goto(url+'#'+route)
                 p.wait_for_selector(sel)
                 p.wait_for_timeout(260)
@@ -187,8 +214,7 @@ if __name__=='__main__':
             sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
         url='http://127.0.0.1:%d/'%port
         env=os.environ.copy()
-        env.pop('LEXIGRAPH_TEACHER_KEY',None)
-        proc=subprocess.Popen([sys.executable,str(BASE/'run.py'),'--port',str(port),'--db',folder+'/test.sqlite'],env=env)
+        proc=subprocess.Popen([sys.executable,str(BASE/'run.py'),'--port',str(port)],env=env)
         try:
             for _ in range(220):
                 try:

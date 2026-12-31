@@ -15,6 +15,8 @@
 !vendor/*.txt
 !examples/
 !examples/context_cases.json
+!examples/ALLamended.jsonl
+!examples/ALLamended-LICENSE.txt
 !run.py
 !LexiGraph-Research.html
 **/__pycache__/

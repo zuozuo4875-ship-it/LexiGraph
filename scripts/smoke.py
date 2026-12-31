@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the real Waitress service and a restart with disposable classroom data.
-
-The service is launched twice in LAN mode on ephemeral ports. Every test request
-goes directly to IPv4 loopback, bypassing proxies. No real login is used.
-"""
+"""Launch Waitress in local and LAN modes and test both over IPv4 loopback."""
 from __future__ import annotations
 
 from contextlib import contextmanager
@@ -11,7 +7,6 @@ from http.client import HTTPConnection, HTTPException
 import json
 import os
 from pathlib import Path
-import secrets
 import socket
 import subprocess
 import sys
@@ -31,10 +26,12 @@ def check(ok, name):
         raise SmokeError(name)
 
 
-def request(port, route, body=None, expected=200, *, foreign=False, timeout=12):
-    """Do not put tokens into URLs, stdout or exception details."""
+def request(port, route, body=None, expected=200, *, foreign=False, timeout=12, host=None):
+    """Always connect to loopback, including when testing a different Host header."""
     conn=HTTPConnection(HOST,port,timeout=timeout)
     headers={'Origin':'https://invalid.example' if foreign else f'http://{HOST}:{port}'}
+    if host:
+        headers['Host']=host
     try:
         if body is None:
             conn.request('GET','/api/v1/'+route,headers=headers)
@@ -55,17 +52,17 @@ def request(port, route, body=None, expected=200, *, foreign=False, timeout=12):
 
 
 @contextmanager
-def service(tmp,db,key):
-    # Reserve an ephemeral port long enough to pick a free LAN listener.
+def service(tmp, *, lan=False):
     with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as sock:
-        sock.bind(('0.0.0.0',0))
+        sock.bind(('0.0.0.0' if lan else HOST,0))
         port=sock.getsockname()[1]
     env=os.environ.copy()
-    env.update(LEXIGRAPH_TEACHER_KEY=key,LEXIGRAPH_PUBLIC_ORIGIN=f'http://{HOST}:{port}',
+    env.update(LEXIGRAPH_PUBLIC_ORIGIN=f'http://{HOST}:{port}',
                PYTHONUTF8='1', PYTHONDONTWRITEBYTECODE='1')
-    command=[sys.executable,'-B',str(ROOT/'run.py'),'--lan','--port',str(port),'--db',str(db)]
-    # An isolated log in the disposable directory also lets us detect readiness
-    # without guessing a fixed sleep or mixing child diagnostics with credentials.
+    command=[sys.executable,'-B',str(ROOT/'run.py'),'--port',str(port)]
+    if lan:
+        command.append('--lan')
+    # Check the ready message before making requests on the ephemeral port.
     with (tmp/'service.log').open('wb') as sink:
         proc=subprocess.Popen(command,cwd=ROOT,env=env,stdin=subprocess.DEVNULL,
                               stdout=sink,stderr=subprocess.STDOUT)
@@ -80,8 +77,7 @@ def service(tmp,db,key):
                     except (HTTPException,OSError):
                         time.sleep(.15)
                         continue
-                    check(status.get('protected') is True and status.get('status')=='ok',
-                          'LAN protection or health')
+                    check(status.get('status')=='ok', 'service health')
                     check(status.get('senses')==117659 and status.get('pairs')==999,
                           'bundled WordNet or SimLex corpus')
                     break
@@ -102,53 +98,36 @@ def service(tmp,db,key):
 def smoke():
     with tempfile.TemporaryDirectory(prefix='lexigraph-http-') as tmp_name:
         tmp=Path(tmp_name)
-        db=tmp/'smoke.sqlite3'
-        key=secrets.token_urlsafe(32)
-        with service(tmp,db,key) as p:
-            print('PASS 1/4  LAN startup, protected health and corpus checks',flush=True)
-            spec={'title':'HTTP 盲评测试','seed':42,
-                  'pairs':[['dog','cat','n',8.0],['dog','car','n',1.0]]}
-            request(p,'class/create',spec,403)
-            request(p,'class/create',dict(spec,key=secrets.token_urlsafe(24)),403)
-            request(p,'class/create',dict(spec,key=key),403,foreign=True)
-            room=request(p,'class/create',dict(spec,key=key))
-            teacher={'token':room['teacher_token']}
-            def join(alias):
-                return {'token':request(p,'class/join',{'code':room['code'],'alias':alias})['student_token']}
-            a,b=join('测试甲'),join('测试乙')
-            request(p,'class/teacher',a,400)
-            request(p,'class/export',b,400)
-            request(p,'class/rate',dict(teacher,idx=0,score=5),400)
-            request(p,'class/rate',dict(a,idx=1,score=11),400)
-            print('PASS 2/4  Create key, origin, student/teacher roles and score range',flush=True)
-            for token,values in [(a,[7.0,1.0]),(b,[9.0,3.0])]:
-                for i,score in enumerate(values):
-                    state=request(p,'class/rate',dict(token,idx=i,score=score))
-                    check(state['done']==i+1 and all(not {'gold','mean','n'} & item.keys()
-                            for item in state['items']),'blind ratings')
-            before=request(p,'class/student',a)
-            result=request(p,'class/change',dict(teacher,state='closed'))
-            check(result['summary']['complete']==2 and result['summary']['submitted']==4,
-                  'completed rating counts')
-            check([row['mean'] for row in result['items']]==[8,2] and result['summary']['rho']==1,
-                  'teacher statistics')
-            request(p,'class/rate',dict(a,idx=1,score=9),400)
-            print('PASS 3/4  Two blind raters, means and closed-room write lock',flush=True)
-        check(db.is_file(),'temporary database creation')
-        # A fresh port avoids relying on immediate address reuse on Windows.
-        with service(tmp,db,key) as p:
-            check(request(p,'class/student',a)==dict(before,state='closed'),
-                  'blind answers and order after restart')
-            check(request(p,'class/teacher',teacher)==result,'teacher report after restart')
-            request(p,'class/change',dict(teacher,state='released'))
-            published=request(p,'class/student',b)
-            items=sorted(published['items'],key=lambda x:x['idx'])
-            check([(q['gold'],q['mean'],q['n']) for q in items]==[(8,8,2),(1,2,2)],'released results')
-            request(p,'class/change',dict(teacher,state='open'),400)
-            export=request(p,'class/export',teacher)
-            check(len(export['ratings'])==4 and export['state']=='released','teacher export')
+        with service(tmp) as p:
+            request(p,'health',host='demo.invalid',expected=403)
+            catalog=request(p,'catalog')
+            check({'health','senses','context','pair','diffusion','benchmark'} <= catalog.keys(),
+                  'core endpoints')
+            print('PASS 1/4  Local startup, host check and corpus inventory',flush=True)
+            args={'target':'bank','text':'Our bank accepts cash deposits and lends money.','pos':'n'}
+            request(p,'context',args,403,foreign=True)
+            request(p,'context',dict(args,pos='x'),400)
+            pred=request(p,'context',args)
+            check(pred['prediction']=='depository_financial_institution.n.01','context prediction')
+            check('money' in pred['results'][0]['overlap'],'word evidence')
+            before=request(p,'benchmark')
+            check((before['total'],before['covered'],before['correct'])==(36,35,34),
+                  'demonstration benchmark')
+            print('PASS 2/4  Origin check, validation, WSD evidence and benchmark',flush=True)
+        with service(tmp,lan=True) as p:
+            request(p,'health',host='demo.invalid')
+            request(p,'context',args,403,foreign=True)
+            check(request(p,'context',args)==pred,'context repeatability')
+            check(request(p,'benchmark')==before,'benchmark repeatability')
+            print('PASS 3/4  LAN startup, origin check and repeatability',flush=True)
+            senses=request(p,'senses',{'word':'森林'})['items']
+            check(any(item['synset']=='forest.n.01' for item in senses),'Chinese lookup')
+            pair=request(p,'pair',{'a':'dog.n.01','b':'cat.n.01'})
+            check(pair['distance']==4 and pair['lcs']=='carnivore.n.01','pair similarity')
+            walk=request(p,'diffusion',{'word':'forest.n.01'})
+            check(walk['results'][0]['synset']=='tree.n.01','diffusion ranking')
     check(not tmp.exists(),'temporary directory cleanup')
-    print('PASS 4/4  Restart persistence, release, export and cleanup',flush=True)
+    print('PASS 4/4  Sense lookup, pair similarity, diffusion and cleanup',flush=True)
 
 
 def main():
@@ -158,7 +137,6 @@ def main():
         print('FAIL  '+str(exc),file=sys.stderr)
         return 1
     except Exception as exc:
-        # In particular, never display URLs, response fragments or key material.
         print('FAIL  HTTP smoke test stopped ('+type(exc).__name__+')',file=sys.stderr)
         return 1
     return 0

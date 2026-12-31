@@ -1,10 +1,8 @@
-# LexiGraph HTTP 接口
+# 用 HTTP 接口复核 LexiGraph 实验
 
-使用随包的 Python 服务即可访问这些接口。在项目根目录运行 `python run.py`，默认地址为 `http://127.0.0.1:8765`。单独打开离线 HTML 不会启动接口。若用 `--port` 更换端口，请同步修改下面的地址。
+在仓库根目录运行 `python run.py`。保持服务窗口打开，另开终端或 Python 解释器调用接口。默认地址为 `http://127.0.0.1:8765`，使用 `--port` 时请同步修改。单独打开离线 HTML 只能使用图谱工具。
 
-## 先检查服务
-
-以下命令适用于 Bash、zsh 等终端，Windows 也可使用下文的 Python 示例。GET 请求不需要请求体。POST 使用 UTF-8 编码的 JSON 对象，Content-Type 必须为 application/json，可以附加字符集。响应同样使用 UTF-8。API 请求体最大 128 KiB，即 131,072 字节。
+## 查版本，确定本次输入
 
 ```bash
 curl -sS http://127.0.0.1:8765/api/v1/health
@@ -12,119 +10,112 @@ curl -sS http://127.0.0.1:8765/api/v1/catalog
 curl -sS http://127.0.0.1:8765/openapi.json
 ```
 
-健康检查返回 status、version、wordnet、senses、words、pointers、pairs、protected 和 source_sha256。随包词库包含 117,659 个词义、147,306 个小写检索词条、377,592 条原始有向指针及 999 条 SimLex 词对。protected 表示创建课堂是否需要密钥。catalog 列出方法、作用和请求样例。OpenAPI 3.1 文件位于根路径。
+`health` 返回 `status`、`version`、`wordnet`、`senses`、`words`、`pointers`、`pairs` 和 `source_sha256`。3.2.0 的内嵌词库含 117,659 个词义、147,306 个小写检索词条、377,592 条原始有向指针和 999 条 SimLex 词对。`source_sha256` 覆盖完整的 `LexiGraph-Research.html`。跨库实验另有语料和算法摘要。
 
-## 查词与分析
+下表的路径均相对于 `/api/v1/`。GET 无需请求体。POST 使用 UTF-8 编码的 JSON 对象，指定 `Content-Type: application/json`，可附加字符集。请求体上限为 128 KiB，跨库报告的响应可以更大。`pos` 可省略，或用 `n`、`v`、`a`、`r` 限定名词、动词、形容词、副词。卫星形容词归入 `a`。
 
-下表中路径均相对于 `/api/v1/`。词性 pos 可省略，或用 n、v、a、r 表示名词、动词、形容词、副词。形容词包含卫星形容词。
-
-| 方法和路径 | 主要输入 | 主要输出 |
+| 方法与路径 | 输入 | 可以核对的结果 |
 | --- | --- | --- |
-| GET health | 无 | 服务与词库版本、计数、创建课堂的保护状态 |
-| GET catalog | 无 | 接口目录与请求示例 |
-| POST senses | word，选填 pos | items 包含词义编号、词性、同义词、释义、例句、中文参考词及原始指针数 |
-| POST pair | a、b，选填 pos、ic、policy | 两个选定词义，五项相似度、层级路径、深度、信息量和 reason |
-| POST diffusion | word，选填 family、depth、restart、limit | 有界子图、种子分数、收敛记录、最多 50 个邻居的得分与路径 |
-| POST context | target、text，选填 pos | prediction、baseline、abstain、候选列表 results 及逐词证据 |
-| GET benchmark | 无 | 36 条自编教学例句的实测计数、覆盖率及逐行判定 |
+| GET health | 无 | 服务版本、词库版本、计数和文件摘要 |
+| GET catalog | 无 | 接口名对应的方法、说明和示例。OpenAPI 3.1 文件位于根路径 `/openapi.json` |
+| GET cross | 无 | 自编样例和四个外部集的六法结果、逐例证据与配对区间 |
+| GET benchmark | 无 | 36 句自编样例中首义与扩展 Lesk 的逐句判定 |
+| POST context | target、text，可选 pos | prediction、baseline、abstain、候选 results 和逐词证据 |
+| POST senses | word，可选 pos | items 中的词义编号、词性、同义词、释义、例句、中文参考词和原始指针数 |
+| POST pair | a、b，可选 pos、ic、policy | 词义对、五项相似度、层级路径、深度、信息量和 reason |
+| POST diffusion | word，可选 family、depth、restart、limit | 局部图统计、起点分数、收敛记录、最多 50 个邻居的得分与路径 |
 
-```bash
-curl -sS -H 'Content-Type: application/json' -d '{"word":"bank","pos":"n"}' http://127.0.0.1:8765/api/v1/senses
-curl -sS -H 'Content-Type: application/json' -d '{"a":"dog.n.01","b":"cat.n.01"}' http://127.0.0.1:8765/api/v1/pair
-curl -sS -H 'Content-Type: application/json' -d '{"target":"bank","text":"Our bank accepts cash deposits.","pos":"n"}' http://127.0.0.1:8765/api/v1/context
-curl -sS -H 'Content-Type: application/json' -d '{"word":"forest.n.01","depth":2,"restart":0.25}' http://127.0.0.1:8765/api/v1/diffusion
-```
+## 用 Python 检验一个跨库假设
 
-- senses 支持英文词、中文参考词或词义编号。未找到时 items 为空。建议将返回的具体编号传给后续接口，避免按首义选错。
-- pair 的 ic 取 intrinsic（默认）或 tagged，policy 取 first（默认）或 max。max 选出 Lin 最高的单一词义组合，全部指标共用这对词义。dog.n.01 和 cat.n.01 的 distance 应为 4，path 为 0.2。跨词性、未收录、无公共上位概念等情况可能返回 HTTP 200 与非空 reason。读取指标前请检查 reason。
-- diffusion 支持 taxonomy、structure、all 三种关系范围。层数为 1 至 4 的整数，重启概率为 0.05 至 0.90，节点上限为 2 至 2500 的整数。默认使用 all、2、0.25、750。详见 [扩散说明](diffusion.md)。
-- context 接口限制目标词不超过 80 字符、语境不超过 1800 字符。没有证据时 prediction 为空，abstain 为真。最高正分并列时仍会选出一个词义，tied 给出并列项。benchmark 用于检查此模块行为，不代表外部测试集表现。详见 [语境消歧](context.md)。
+假设扩展 Lesk 在每个外部集上的总体命中率都高于首义。先按数据集计算 B 比 A 多命中多少个目标实例，再用计数核验报告里的百分点差值。只要某一库差值不为正，这条假设就不成立。
 
-## 课堂接口
+`GET /api/v1/cross` 只读。进程首次请求时计算完整报告，后续请求复用该进程的结果。运行中更换语料或代码后需要重启。接口始终按默认方案评测，网页上的词性与样本筛选在浏览器内完成。首次请求请为计算和下载预留时间。
 
-创建密钥、邀请码、教师凭证和学生凭证作用不同。仅当服务器启用了创建保护时，创建者需要在 JSON 中提交 key。创建成功后，教师保管 teacher_token，只将 code 告诉学生。每人用 code 和自己的昵称换取 student_token。后续按角色把相应凭证放入请求体的 token 字段。不要将密钥或凭证写入 URL、公开日志或截图。
-
-| POST 路径 | 必填与可选输入 | 结果 |
-| --- | --- | --- |
-| class/create | title，按需提供 key，选填 size、seed、pos，或用 pairs 指定题目 | code、teacher_token |
-| class/join | code、alias | student_token |
-| class/student | 学生 token | 自己的 items、done、size 和课堂状态 |
-| class/rate | 学生 token、idx、score | 更新后的个人视图，重复提交同一题会修订原分数 |
-| class/teacher | 教师 token | participants、题目统计、summary、models |
-| class/change | 教师 token、state | 更新后的教师视图 |
-| class/export | 教师 token | 教师视图和逐人逐题的 ratings，返回 JSON |
-
-题目可从内置词对中抽取，size 为 1 至 100 且不超过该词性可用数量，seed 为 0 至 4294967295 的整数。SimLex-999 不含副词。自定义 pairs 包含 1 至 100 行，每行是 **词一、词二、词性、参考分** 四项组成的数组，参考分可为 null。分数取 0 到 10 的有限数值，0 代表有效评分。索引 idx 从 0 起，学生视图的排列顺序因人而异，提交时必须用题目自带的 idx。
-
-open 接受加入和评分。closed 暂停两者，公布前仍可改回 open。released 公布参考分、每题均分和人数，并锁定该轮。教师导出包含昵称和个人评分，请按需要做匿名处理。详情见 [课堂操作](classroom.md)。
-
-### 用 Python 复核一次完整课堂流程
-
-以下脚本会在当前服务中创建一个真实的演示课堂，并以两个示例昵称完成评分和公布。建议先用独立的测试数据库启动服务，例如 `python run.py --db runtime/api-demo.sqlite3`。示例使用本机地址，仅依赖标准库。若健康检查指示需要密钥，脚本会在终端安全提示输入。
+以下代码仅使用标准库。若已有 `cross-report.json`，请先换一个新文件名。
 
 ```python
-import getpass
 import json
-import urllib.request
+from pathlib import Path
+from urllib.request import Request, urlopen
 
 base = "http://127.0.0.1:8765/api/v1/"
 
 def api(route, body=None):
-    binary = None if body is None else json.dumps(body).encode("utf8")
-    req = urllib.request.Request(
-        base + route, data=binary, headers={"Content-Type": "application/json"}
-    )
-    with urllib.request.urlopen(req, timeout=15) as stream:
+    data = None if body is None else json.dumps(body).encode("utf-8")
+    req = Request(base + route, data=data, headers={"Content-Type": "application/json"})
+    with urlopen(req, timeout=180) as stream:
         return json.load(stream)
 
-request = {
-    "title": "两人演示",
-    "pairs": [
-        ["dog", "cat", "n", 7],
-        ["dog", "car", "n", 1],
-        ["car", "automobile", "n", 9.5],
-    ],
-}
-if api("health")["protected"]:
-    request["key"] = getpass.getpass("教师创建密钥 ")
-room = api("class/create", request)
-teacher = {"token": room["teacher_token"]}
-students = []
-for alias, scores in [("甲", [7, 1, 10]), ("乙", [9, 3, 9])]:
-    joined = api("class/join", {"code": room["code"], "alias": alias})
-    auth = {"token": joined["student_token"]}
-    students.append(auth)
-    for item in api("class/student", auth)["items"]:
-        assert "gold" not in item
-        idx = item["idx"]
-        api("class/rate", {**auth, "idx": idx, "score": scores[idx]})
+report = api("cross")
+assert report["format"] == "lexigraph-cross-v1"
+assert report["source_sha256"] == api("health")["source_sha256"]
+for dataset in report["datasets"]:
+    if dataset["id"] == "demo":
+        continue
+    rows = dataset["rows"]
+    delta = sum(row["results"]["extended"]["correct"] -
+                row["results"]["first"]["correct"] for row in rows)
+    contrast = next(c for c in dataset["contrasts"]
+                    if c["a"] == "first" and c["b"] == "extended")
+    assert delta == contrast["gain"] - contrast["loss"]
+    pp = 100 * delta / len(rows)
+    assert abs(pp - contrast["difference_pp"]) < 1e-10
+    print(dataset["name"], len(rows), f"{pp:+.2f} 个百分点", contrast["interval95_pp"])
 
-api("class/change", {**teacher, "state": "closed"})
-report = api("class/teacher", teacher)
-assert report["summary"]["submitted"] == 6
-assert report["summary"]["complete"] == 2
-print(report["summary"], report["models"])
-api("class/change", {**teacher, "state": "released"})
-assert all("gold" in item for item in api("class/student", students[0])["items"])
-export = api("class/export", teacher)
-print("评分记录数", len(export["ratings"]))
+with Path("cross-report.json").open("x", encoding="utf-8") as out:
+    json.dump(report, out, ensure_ascii=False, allow_nan=False)
 ```
 
-示例中的三题均分按 idx 排列为 8、2、9.5。summary.rho 比较学生均分和参考分的秩，两列排序相同，结果为 1。models.rho 分别比较学生均分与五种模型的分数，使用首义和结构信息量。模型与参考分可用样本数由 models.n、summary.rho_n 分别报告。若某题没有参考分，但有学生评分和模型结果，仍可参与模型对照。若任一列恒定或共同有效样本少于两条，相关系数为 null。未提交的个人得分在导出表中为 null。
+在项目根目录运行 `python -B scripts/cross.py --verify cross-report.json`，从原始输入重新计算。网页导出的同格式完整 JSON 另附运行前假设。筛选后的 CSV 适合定位反例，复算请使用完整 JSON。
+
+### 报告中各层数据的含义
+
+| 路径 | 读法 |
+| --- | --- |
+| `protocol`、`methods` | 记录样本范围、词性、抽样单位、种子、轮数、配对和方法名 |
+| `cases_sha256`、`external_sha256`、`engine_sha256` | 分别标识规范化后的整批输入、外部 JSONL 原文件和三个消歧算法文件的组合 |
+| `datasets[].id`、`train` | 当前评测集及跨库词频方法使用的训练集。自编样例单列，训练始终只用其他外部库 |
+| `datasets[].stats` | `total` 计目标实例，`sentences` 计规范化句子，`targets` 计目标词元，`multi_gold` 计多参考实例 |
+| `stats.methods[方法名]` | 命中数 `correct`、已作答数 `covered`、并列数 `tied` 和三项比例。总体命中率与覆盖率以全部实例为分母，已答命中率只计算已作答实例。分母为零时对应值为 null |
+| `datasets[].rows[]` | 实例 `id`、词元 `target`、词性 `pos`、所在句 `text`、参考词义数组 `gold` 和六法 `results`。外部集另保留原词义键 `sense_keys`，`token_index` 从 0 开始，按空格切分定位原词形 `surface` |
+| `rows[].results[方法名]` | `prediction` 命中任一参考义即 `correct=true`。弃答时预测为 null。`score` 的尺度随方法改变，另有 `overlap`、`tied`。跨库词频中的 `support` 为其他外部库同词元同词性的标注实例数 |
+| `datasets[].contrasts[]` | `gain` 仅 B 命中，`loss` 仅 A 命中。`difference_pp` 和 `interval95_pp` 单位均为百分点，方向为 B 减 A。默认固定预测，按目标词做 2,000 轮配对重采样，种子 42 |
+
+六种方法、数据来源、训练隔离和区间限制见[跨数据集验证](cross.md)。报告包含按 [CC BY-NC 4.0](../examples/ALLamended-LICENSE.txt) 授权的语料，非商业分享时保留 `attribution` 和变更说明。
+
+## 从单句证据回到图谱
+
+可接着运行上文的 `api` 函数。先固定词性，再把预测的具体词义编号交给图谱工具。
+
+```python
+result = api("context", {"target": "bank", "text": "Our bank accepts cash deposits.", "pos": "n"})
+print(result["baseline"], result["prediction"], result["tied"])
+if not result["abstain"]:
+    print(result["results"][0]["evidence"])
+    print(api("senses", {"word": result["prediction"]})["items"][0]["gloss"])
+
+pair = api("pair", {"a": "dog.n.01", "b": "cat.n.01"})
+print(pair["distance"], pair["path"])
+walk = api("diffusion", {"word": "forest.n.01", "depth": 2, "restart": 0.25})
+print(walk["nodes"], walk["edges"], walk["capped"])
+```
+
+- `context` 要求目标词不超过 80 个字符，语境不超过 1,800 个字符。正分并列时按词库顺序选义，`tied` 返回并列词义列表。跨库报告已将并列简化成布尔值。详见[语境消歧](context.md)。
+- `senses` 支持英文词、中文参考词或词义编号。未命中时 `items` 为空。
+- `pair` 的 `ic` 取 `intrinsic`（默认）或 `tagged`，`policy` 取 `first`（默认）或 `max`。后者选择 Lin 最高的一对词义，全部指标共用。示例距离为 4，Path 为 0.2。跨词性或没有公共上位概念等情况可返回 HTTP 200 和非空 `reason`，请先检查原因再读取分数。
+- `diffusion` 的 `family` 取 `taxonomy`、`structure` 或 `all`。层数 1 至 4，重启概率 0.05 至 0.90，节点上限 2 至 2,500。默认依次为 `all`、2、0.25、750。示例为 234 个节点和 488 条边，未截断。详见[扩散说明](diffusion.md)。
 
 ## 访问范围与错误处理
 
-本机模式只接受 Host 为 127.0.0.1 或 localhost 的请求。浏览器发送 Origin 时，POST 的协议、主机和端口须与服务来源匹配。反向代理部署可通过环境变量 LEXIGRAPH_PUBLIC_ORIGIN 明确配置对外来源，例如 `https://class.example.edu`，不包含路径。该配置仅在非本机模式生效。命令行客户端通常不发送 Origin，仍须提交受保护操作所需的密钥或凭证。没有 TLS 的本地 HTTP 仅适合受控环境。
+本机模式接受主机名为 `127.0.0.1` 或 `localhost` 的请求。`--lan` 监听全部 IPv4 接口，只适合可信网络或受控网关后的服务。浏览器给 POST 请求附带 Origin 时，协议、主机和端口必须与允许的来源一致。反向代理可在非本机模式下设置 `LEXIGRAPH_PUBLIC_ORIGIN`，如 `https://research.example.org`，省略路径。跨设备提交自己的语境前请确认服务地址和数据使用范围。
 
-| 状态码 | 含义与处理 |
+| 状态码 | 处理 |
 | --- | --- |
-| 400 | 输入类型、范围、编码、课堂状态或角色凭证不正确。检查 error 字段。 |
-| 403 | 主机或请求来源不允许，或创建密钥不正确。 |
-| 404 / 405 | 路径未登记或请求方法不支持。 |
-| 413 / 415 | 请求体为空、过大，或媒体类型不正确。 |
-| 429 | 当前客户端在该接口的请求过于频繁，请稍后再试。 |
-| 500 | 服务内部错误，检查本机日志，不要在公开渠道粘贴敏感数据。 |
+| 400 | 检查 `error`、输入类型、数值范围和 UTF-8 编码 |
+| 403 | 检查 Host 和 Origin |
+| 404 / 405 | 核对路径和请求方法 |
+| 413 / 415 | 确认 JSON 对象非空、字节数未超限且媒体类型正确 |
+| 429 | 当前客户端调用该接口过于频繁，请稍后再试 |
+| 500 | 检查服务日志，分享日志前移除敏感输入 |
 
-## 自动复核
-
-在项目根目录执行 `python -B -m unittest tests.test_api -v`。测试直接调用 WSGI 应用，使用实际的离线词库和临时 SQLite 文件，不监听端口，也不会写入已有课堂。13 项测试覆盖路由、同源策略、媒体类型、请求体大小、数值类型、查询、语境、扩散、角色及班级隔离、两人评分、公布、导出和独立秩相关复核。
+本地接口测试用 `python -B -m unittest tests.test_api -v`，真实 HTTP 测试用 `python -B scripts/smoke.py`。后者依次启动本机与局域网模式，测试请求发往本机回环地址。
