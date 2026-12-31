@@ -18,7 +18,8 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port',type=int,default=8765)
     parser.add_argument('--lan',action='store_true',help='Listen on all IPv4 interfaces. For a trusted LAN or behind a TLS gateway.')
-    parser.add_argument('--open',action='store_true',help='Open the default browser')
+    parser.add_argument('--open',action=argparse.BooleanOptionalAction,default=False,
+                        help='Open the default browser')
     parser.add_argument('--db',type=Path,default=ROOT/'runtime/classroom.sqlite3')
     args=parser.parse_args()
     if not 1<=args.port<=65535:

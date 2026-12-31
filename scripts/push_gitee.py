@@ -55,6 +55,7 @@ scripts/check.py
 scripts/database.py
 scripts/make_challenges.py
 scripts/push_gitee.py
+scripts/python.cmd
 scripts/smoke.py
 server/__init__.py
 server/classroom.py

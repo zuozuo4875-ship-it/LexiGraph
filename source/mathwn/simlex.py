@@ -66,7 +66,7 @@ for group in ('n','v','nv','a','all'):
         stats[m] = dict(n=len(filtered),spearman=rho,pearson=pearson)
     out[group] = dict(total=len(subset),valid=len(supported),excluded=dict(invalid),metrics=stats)
 summary = ref.HERE/'simlex_summary.json'
-summary.write_text(json.dumps(out,indent=2,allow_nan=False)+'\n',encoding='utf8')
+summary.write_text(json.dumps(out,indent=2,allow_nan=False)+'\n',encoding='utf8',newline='\n')
 for group in ('n','v','nv','a','all'):
     item = out[group]
     print(group,item['valid'],'/',item['total'],item['excluded'])

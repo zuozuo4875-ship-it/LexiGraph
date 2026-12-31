@@ -14,13 +14,15 @@
 | 同一可信局域网内组织盲评 | 双击 `启动课堂.cmd` | `python run.py --lan --open` |
 | 只使用原有图谱与相似度实验 | 双击 `LexiGraph-Research.html` | 用新版浏览器打开该文件 |
 
-从 Gitee 仓库页面复制克隆地址。以下尖括号内容换成实际地址，私有仓库需要先给授课教师读权限。
+首次拉取前请确认已获得 [Gitee 私有仓库](https://gitee.com/minizuo/lexigraph) 的读取权限。以下命令会检出当前的 `main`，原始工程版可通过 `v3.0.0` 标签查阅。
 
 ```bash
-git clone -b main <仓库克隆地址> LexiGraph
+git clone -b main https://gitee.com/minizuo/lexigraph.git LexiGraph
 cd LexiGraph
 python run.py --open
 ```
+
+Windows 上如果终端找不到 `python`，可在克隆目录双击 `启动.cmd`。启动器会检查 Python 版本，依次尝试 `py -3`、PATH 和常见安装目录。需要更换端口或关闭自动打开浏览器时，在 PowerShell 中运行 `.\启动.cmd --port 8877 --no-open`。
 
 在 macOS 或 Linux 上，若系统将解释器命名为 `python3`，将上述命令中的 `python` 换成 `python3`。控制台显示就绪后访问 [工作台](http://127.0.0.1:8765/)。退出用 Ctrl+C。端口被占用时可以运行 `python run.py --port 8877 --open`。
 

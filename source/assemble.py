@@ -8,16 +8,23 @@ def extract(path):
  h=path.read_text(encoding='utf-8')
  return base64.b64decode(h.split('id="payload">',1)[1].split('</script>',1)[0].strip(),validate=True)
 cache=p/'research.gz'
-if not cache.exists() and (p.parent/'LexiGraph-Research.html').is_file():
- cache.write_bytes(extract(p.parent/'LexiGraph-Research.html'))
-if not cache.exists() or '--data' in sys.argv:
+release=p.parent/'LexiGraph-Research.html'
+if '--from-html' in sys.argv:
+ # Compare the UI byte-for-byte with the original payload, independent of
+ # the gzip headers left by a previous --data rebuild on another platform.
+ payload=extract(release)
+elif '--data' not in sys.argv and (cache.exists() or release.is_file()):
+ payload=cache.read_bytes() if cache.exists() else extract(release)
+ if not cache.exists():cache.write_bytes(payload)
+else:
  if (p/'upload/LexiGraph.html').is_file():
   d=json.loads(gzip.decompress(extract(p/'upload/LexiGraph.html')))
  else:
   d=json.loads(gzip.decompress((p/'payload.gz').read_bytes()))
  d['extra']=json.loads(read('r2/ext.json'))
  assert len(d['s'])==len(d['extra']['mass'])==117659
- cache.write_bytes(gzip.compress(json.dumps(d,ensure_ascii=False,separators=(',',':')).encode(),6,mtime=0))
+ payload=gzip.compress(json.dumps(d,ensure_ascii=False,separators=(',',':')).encode(),6,mtime=0)
+ cache.write_bytes(payload)
 base='r2/app/';res='r2/suite/'
 t=read(base+'layout.html')
 js=['mathwn/sim.js','orbit/orbit.js']+[base+s+'.js' for s in ['land','base','graph','detail','events']]+[res+s+'.js' for s in ['core','compare','near','batch','paired','network','journal','end']]+[base+'io.js']
@@ -26,5 +33,5 @@ assert '</script' not in script.lower()
 t=t.replace('/*STYLE*/',read(base+'style.css')+'\n'+read(res+'lab.css')+('\n'+read(res+'network.css') if (p/res/'network.css').exists() else '')).replace('/*SCRIPT*/',script)
 t=t.replace('@@CSR@@',read('csr/worker.js'))
 t=t.replace('@@NOTICES@@','\n\n'.join(read(k) for k in ['r2/SOURCES.txt','wn/LICENSE.txt','zh/LICENSE.txt']))
-t=t.replace('@@DATA@@',base64.b64encode(cache.read_bytes()).decode())
+t=t.replace('@@DATA@@',base64.b64encode(payload).decode())
 write('LexiGraph-Research.html',t)

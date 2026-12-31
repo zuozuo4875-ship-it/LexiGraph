@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -37,10 +38,26 @@ class AddressTests(unittest.TestCase):
 
     def test_approved_names(self):
         self.assertTrue(pub.REQUIRED<=pub.FILES)
+        self.assertIn('scripts/python.cmd',pub.FILES)
         self.assertIn('vendor/waitress-3.0.2-py3-none-any.whl',pub.FILES)
         for path in ('.env','.git/config','runtime/classroom.sqlite3','runtime/backups/copy.sqlite3',
                      'web/private.js','source/research.gz','credentials.json','docs/grades.csv'):
             self.assertNotIn(path,pub.FILES)
+
+
+@unittest.skipUnless(os.name=='nt','Windows launchers require cmd.exe')
+class WindowsLaunchTests(unittest.TestCase):
+    def test_launch_from_another_directory_without_starting_a_server(self):
+        # Keep a working interpreter on PATH even when the registered py is stale.
+        env=dict(os.environ,PATH=str(Path(sys.executable).parent)+os.pathsep+os.environ['PATH'])
+        with tempfile.TemporaryDirectory() as workdir:
+            for name in ('启动.cmd','启动课堂.cmd'):
+                with self.subTest(name=name):
+                    result=subprocess.run([env['COMSPEC'],'/d','/c','call',str(pub.ROOT/name),'--no-open','--help'],
+                        cwd=workdir,env=env,stdin=subprocess.DEVNULL,timeout=20,
+                        stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+                    self.assertEqual(result.returncode,0,result.stdout)
+                    self.assertIn(b'--no-open',result.stdout)
 
 
 @unittest.skipUnless(shutil.which("git"),"Git is required for local publication tests")
@@ -52,7 +69,10 @@ class IntegrationTests(unittest.TestCase):
         self.root=self.base/'源码'
         self.bare=self.base/'destination.git'
         self.root.mkdir()
+        # Keep injected Git settings out of temporary repositories. On Windows,
+        # restoring os.environ may also drop empty GIT_CONFIG_VALUE_* entries.
         env=patch.dict(os.environ,{'GIT_ALLOW_PROTOCOL':'file','GIT_CONFIG_NOSYSTEM':'1',
+                'GIT_CONFIG_COUNT':'0',
                 'GIT_CONFIG_GLOBAL':os.devnull,'GIT_TERMINAL_PROMPT':'0','GIT_AUTHOR_NAME':'Local Test',
                 'GIT_AUTHOR_EMAIL':'test@localhost','GIT_COMMITTER_NAME':'Local Test',
                 'GIT_COMMITTER_EMAIL':'test@localhost'})

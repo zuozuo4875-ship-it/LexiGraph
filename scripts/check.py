@@ -37,9 +37,9 @@ if __name__=='__main__':
     py=sys.executable
     run(py,'-B','-m','unittest','discover','-s','tests','-v')
     run(py,'-B','scripts/smoke.py')
-    run(py,'-B','source/assemble.py')
+    run(py,'-B','source/assemble.py','--from-html')
     if (ROOT/'LexiGraph-Research.html').read_bytes()!=(ROOT/'source/LexiGraph-Research.html').read_bytes():
-        sys.exit('Static page differs after rebuild. Check source/research.gz and the committed HTML.')
+        sys.exit('Static page differs after rebuild. Check the UI sources and committed HTML.')
     print('PASS byte-for-byte offline assembly')
     verify_challenges()
     if opt.full:
