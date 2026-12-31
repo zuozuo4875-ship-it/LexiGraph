@@ -1,4 +1,4 @@
-import {api,$,all,esc,icon,title,metrics,table,ref,fmt,dl,toast,sample} from './shared.js'
+import {isPages,api,$,all,esc,icon,title,metrics,table,ref,fmt,dl,toast,sample} from './shared.js'
 import {wsd,diffusion} from './lab.js'
 import {cross} from './cross.js'
 import {study} from './study.js'
@@ -8,7 +8,7 @@ const nav=[['home','工作台'],['cross','跨库验证'],['study','对照实验'
 const workspace=$('#view')
 $('#mainnav').innerHTML=nav.map(([k,t])=>`<a href="#${k}">${t}</a>`).join('')+'<a class="outside" href="/atlas" target="_blank">图谱实验室 '+icon('out')+'</a>'
 const health=api('health')
-health.then(h=>{const el=$('#health');el.innerHTML='<i></i>服务在线';el.title='WordNet '+h.wordnet+' / '+h.version}).catch(()=>$('#health').textContent='请检查服务')
+health.then(h=>{const el=$('#health');el.innerHTML='<i></i>'+(isPages?'浏览器计算':'服务在线');el.title='WordNet '+h.wordnet+' / '+h.version}).catch(()=>$('#health').textContent=isPages?'请刷新重试':'请检查服务')
 function orbits(side){
  const both=[['slope','上位词',103,59],['riverbank','下位词',68,200],['waterside','下位词',147,316],
  ['financial institution','上位词',502,61],['credit union','下位词',553,204],['commercial bank','下位词',491,320]]
@@ -69,7 +69,7 @@ async function home(root){
 }
 async function apiTest(root){
  const catalog=await api('catalog')
- root.innerHTML=title('API 调试台','在本机复核请求参数，查看或下载原始结果。','<a class="btn" target="_blank" href="/openapi.json">OpenAPI 3.1 '+icon('out')+'</a>')+
+ root.innerHTML=title('API 调试台',isPages?'本页在浏览器中试算，固定语料使用发布时的结果。调用 HTTP 接口需启动本地 Python 或 Docker 服务。':'在本机复核请求参数，查看或下载原始结果。','<a class="btn" target="_blank" href="/openapi.json">OpenAPI 3.1 '+icon('out')+'</a>')+
  `<div class="grid2"><div class="panel block"><label>接口<select id="op">${Object.entries(catalog).map(([k,[m]])=>`<option value="${k}">${m} /api/v1/${k}</option>`).join('')}</select></label><p class="muted" id="ophelp"></p><textarea id="json" class="mono" rows="10" spellcheck="false"></textarea><div class="line spaced"><button class="btn primary" id="send">发送请求 ${icon('arrow')}</button><button class="btn" id="reset">重置样例</button></div></div>
  <div class="panel block"><div class="line spread"><h2>响应内容</h2><button class="btn" id="copyRes" disabled>下载 JSON</button></div><pre class="response" id="response">选择接口后点击发送请求。</pre></div></div>`
  const op=$('#op',root),json=$('#json',root),res=$('#response',root)
@@ -90,7 +90,7 @@ function about(root){
  <h2>追查具体词义</h2><p>从工作台的 bank 切换两条语境，查看模型的得分依据。从词义编号进入图谱，检查证据来自释义、例句还是一跳邻居。用<a href="#study/custom">自有样本</a>做最小改写，保留每次输入和结果。</p>
  <h2>数据与适用范围</h2><p>Princeton WordNet 3.0，Chinese Open WordNet（OMW 1.4）及少量补充中文标签。中文标签仅辅助查阅。相似度采用 <a href="https://doi.org/10.1162/COLI_a_00237" target="_blank" rel="noopener">SimLex-999 ↗</a>。36 句自编样例据词典释义设计，仅用于核对算法行为。</p>
  <p>外部标注据 <a href="https://github.com/SapienzaNLP/wsd-hard-benchmark" target="_blank" rel="noopener">Maru 等（ACL 2022）的 ALLamended ↗</a> 转换，合并句内词形并映射词义键，保留原 ID 和多参考义。按 <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0 ↗</a> 限非商业用途，导出时请保留署名。</p>
- <h2>复核与数据保留</h2><p>在项目根目录运行 <code>python -B scripts/cross.py --verify cross-report.json</code> 复核跨库报告。双方法对照记录请在对应页面导入，图谱记录另用图谱实验室导入。网页在浏览器保留指引、寻路进度和图谱记录。自有语境由当前服务即时处理，下载的 JSON 和 CSV 可能包含原句，请自行保管。</p></article>`
+ <h2>复核与数据保留</h2><p>在项目根目录运行 <code>python -B scripts/cross.py --verify cross-report.json</code> 复核跨库报告。双方法对照记录请在对应页面导入，图谱记录另用图谱实验室导入。网页在浏览器保留指引、寻路进度和图谱记录。${isPages?'本页在浏览器中处理自有语境。跨库报告在发布时由 Python 生成。<a href="./licenses/ALLamended.txt">语料许可</a> · <a href="./licenses/WordNet.txt">WordNet 许可</a> · <a href="./licenses/OMW.txt">中文词库许可</a>。':'自有语境由当前服务即时处理。'}下载的 JSON 和 CSV 可能包含原句，请自行保管。</p></article>`
 }
 let cleanup
 async function route(){

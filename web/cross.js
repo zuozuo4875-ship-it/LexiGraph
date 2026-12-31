@@ -1,4 +1,4 @@
-import {api,$,all,esc,icon,title,table,ref,fmt,pct,dl,csv,pos} from './shared.js'
+import {isPages,api,$,all,esc,icon,title,table,ref,fmt,pct,dl,csv,pos} from './shared.js'
 
 const methods={
  first:['首义基线','取指定词性下的第一个 WordNet 词义，忽略语境。'],
@@ -139,7 +139,7 @@ export async function cross(root,key=''){
    <label>研究假设<textarea id="crossHypothesis" maxlength="600" rows="3">在四个外部数据集上，扩展 Lesk 的总体命中率都高于首义基线。</textarea></label>
    <div class="line spaced"><button id="crossRun" class="btn primary">运行跨数据集验证 ${icon('arrow')}</button>
     <span id="crossStatus" role="status"></span></div>
-   <small>首次计算需要一些时间。假设只在当前页面和下载的完整 JSON 中保留。</small>
+   <small>${isPages?'本页读取发布时由 Python 生成的六组预测。可在浏览器中筛选、对照和导出，下载后可用命令行复算。':'首次计算需要一些时间。'}假设只在当前页面和下载的完整 JSON 中保留。</small>
    <details><summary>准备评测自己的算法？先导出无答案输入</summary>
     <p>在查看结果前固定算法和参数。在项目根目录执行下列命令，导出四库全部外部实例。</p>
     <code class="mono">python -B scripts/cross.py --blind inputs.jsonl</code>
@@ -291,7 +291,7 @@ export async function cross(root,key=''){
  }
  run.onclick=async()=>{
   run.disabled=question.disabled=true
-  status.textContent='正在计算六组预测，请稍候…'
+  status.textContent=isPages?'正在加载六组预测…':'正在计算六组预测，请稍候…'
   try{
    const data=await api('cross')
    if(!root.isConnected)return
@@ -308,7 +308,7 @@ export async function cross(root,key=''){
    design.hidden=true
    results.hidden=false
    root.scrollIntoView({block:'start'})
-  }catch(e){status.textContent='未能完成验证。'+e.message+' 请检查服务后重试。'}
+  }catch(e){status.textContent='未能完成验证。'+e.message+' 请刷新页面后重试。'}
   finally{run.disabled=question.disabled=false}
  }
 }

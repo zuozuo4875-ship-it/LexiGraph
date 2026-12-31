@@ -1,4 +1,4 @@
-import {api,$,all,esc,icon,title,table,ref,fmt,pct,dl,csv,pos} from './shared.js'
+import {isPages,api,$,all,esc,icon,title,table,ref,fmt,pct,dl,csv,pos} from './shared.js'
 
 const format='lexigraph-wsd-v1'
 const parameters={
@@ -114,7 +114,7 @@ export async function study(root,key=''){
   <details><summary>怎样设计一组自己的样本？</summary>
    <p>为同一个目标词写两种含义的句子。先独立读释义，标好答案，再尝试删除一条线索，用两个版本观察预测是否改变。若语义改变，也要重新标注。</p>
    <p>也可以下载模板并填写 target（目标词）、pos（n、v、a、r）、text（语境）、gold（WordNet 编号）。仅接受 UTF-8 JSON，最多 100 句、2 MiB。</p>
-   <p>查询词义和运行实验会把输入提交给当前服务器。请删去私人信息。离开本页前下载记录，浏览器不会自动保存。</p>
+   <p>${isPages?'本页在当前浏览器内处理样本，不上传原句。':'查询词义和运行实验会把输入提交给当前服务器。请删去私人信息。'}离开本页前下载记录，浏览器不会自动保存。</p>
   </details>
  </section>
  <section class="panel block studyOverview" id="studyOverview">${protocol}</section>
@@ -129,7 +129,7 @@ export async function study(root,key=''){
   <div class="studyConclusion">
    <div><h3>记录结论与局限</h3><p id="studyCaution"></p>
     <button class="btn primary" id="studyJSON">${icon('down')} 导出完整实验 JSON</button>
-    <small>含样本、版本、参数、逐句结果和笔记。重新导入后可用当前服务复算。</small>
+    <small>含样本、版本、参数、逐句结果和笔记。重新导入后可在当前页面复算。</small>
    </div>
    <label>研究笔记<textarea id="studyNotes" maxlength="4000" rows="6" placeholder="结果支持假设吗？用一个仅 Lesk 命中的例子和一个反例解释原因。样本来自哪里？下一轮准备怎样验证？"></textarea></label>
   </div>

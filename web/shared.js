@@ -24,7 +24,9 @@ export function csv(name,rows){
  const safe=x=>{let v=String(x??'');if(typeof x==='string'&&/^\s*[=+\-@]/.test(v))v="'"+v;return '"'+v.replaceAll('"','""')+'"'}
  dl(name,'\uFEFF'+rows.map(r=>r.map(safe).join(',')).join('\r\n'))
 }
+export const isPages=document.documentElement.hasAttribute('data-pages')
 export async function api(path,body){
+ if(isPages)return (await import('./client.js')).api(path,body)
  const res=await fetch('/api/v1/'+path,{...(body!==undefined?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{}),cache:'no-store'})
  const value=await res.json().catch(()=>({error:'服务响应异常 '+res.status}))
  if(!res.ok||value.error)throw Error(value.error||'请求失败')

@@ -16,6 +16,8 @@ FILES = frozenset("""\
 .dockerignore
 .gitattributes
 .github/workflows/ci.yml
+.github/workflows/docker.yml
+.github/workflows/pages.yml
 .gitignore
 Dockerfile
 LexiGraph-Research.html
@@ -33,6 +35,8 @@ docs/demo.md
 docs/diffusion.md
 docs/diffusion.png
 docs/gitee.md
+docs/docker.md
+docs/pages.md
 docs/home.png
 docs/quest.png
 docs/quickstart.pdf
@@ -53,7 +57,15 @@ examples/词对导入模板.csv
 examples/验收记录.txt
 requirements.txt
 run.py
+pages/client.js
+pages/engine.js
+pages/packed.js
+pages/worker.js
 scripts/build_cross.py
+scripts/build_pages.py
+scripts/verify_docker.py
+tests/pages_browser.py
+tests/pages_engine.mjs
 scripts/check.py
 scripts/cross.py
 scripts/example_predictor.py

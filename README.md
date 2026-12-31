@@ -2,11 +2,15 @@
 
 用 WordNet 研究词义消歧、语义相似度和图结构。可以从一个词义出发追踪推断证据，也可以在四个外部标注集上做消融对照、留一库验证，再用自己的语料或算法复核结论。计算在本地完成，常规运行无需联网或云端密钥。
 
+**[直接打开 LexiGraph](https://zuozuo4875-ship-it.github.io/LexiGraph/)** · [跨库验证](https://zuozuo4875-ship-it.github.io/LexiGraph/#cross) · [自有语料](https://zuozuo4875-ship-it.github.io/LexiGraph/#study/custom) · [图谱实验室](https://zuozuo4875-ship-it.github.io/LexiGraph/atlas.html?sense=bank.n.01)
+
+网页版无需登录。查词、语境消歧、相似度和扩散在浏览器内计算。固定语料的跨库报告由 Python 在发布时生成，可筛选、下载和复算。详见[网页版说明](docs/pages.md)。需要 HTTP 接口时可运行本机服务或 [Docker](docs/docker.md)，容器验收命令为 `python -B scripts/verify_docker.py`。
+
 [自主研究手册](docs/research.md) · [跨库评测与算法接入](docs/cross.md) · [启动说明](docs/demo.md) · [研究手册 PDF](docs/LexiGraph-科研版使用说明.pdf)
 
 ![跨数据集验证](docs/cross.png)
 
-## 第一次运行
+## 在本机运行
 
 安装 Python 3.10 或更高版本。下载仓库 ZIP 并完整解压，Windows 双击 `启动.cmd`。也可以从终端运行以下命令。
 
