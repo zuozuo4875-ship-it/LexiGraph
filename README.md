@@ -1,4 +1,4 @@
-# LexiGraph 3.3 · 词义与语义网络研究工作台
+# LexiGraph 3.4 · 词义与语义网络研究工作台
 
 用 WordNet 研究词义消歧、语义相似度和图结构。可以从一个词义出发追踪推断证据，也可以在四个外部标注集上做消融对照、留一库验证，再用自己的语料或算法复核结论。计算在本地完成，常规运行无需联网或云端密钥。
 
@@ -7,6 +7,16 @@
 网页版无需登录。查词、语境消歧、相似度和扩散在浏览器内计算。固定语料的跨库报告由 Python 在发布时生成，可筛选、下载和复算。详见[网页版说明](docs/pages.md)。需要 HTTP 接口时可运行本机服务或 [Docker](docs/docker.md)，容器验收命令为 `python -B scripts/verify_docker.py`。
 
 [Transformer 对照实验](docs/transformer.md) · [配对检验与多重校正](docs/inference.md) · [个人实验记录](docs/notebook.md) · [SVG、PDF 和 LaTeX 导出](docs/figures.md) · [词库缓存](docs/cache.md)
+
+![工作台与词义图谱入口](docs/home.png)
+
+## 探索词义网络
+
+在首页切换“河岸”和“银行”，点亮对应语境。按 `/` 可查找其他词。也可以从[森林图谱](https://zuozuo4875-ship-it.github.io/LexiGraph/atlas.html?sense=forest.n.01)开始，选择“扩展邻域”与“交叉边”，点击节点计数逐条核验 WordNet 原始指针。支持 2D、3D 和五种格式导出。详见[图谱操作与证据说明](docs/atlas.md)。
+
+3.4 版沿用同一份词库、标注和算法。实验记录包含完整单文件的校验值，界面更新也会改变该值。复核 3.3.0 的旧报告时请使用 [v3.3.0](https://github.com/zuozuo4875-ship-it/LexiGraph/tree/v3.3.0) 的代码和单文件。
+
+## 跨数据集对照
 
 **本次结果**　4,917 个外部标注位置上，冻结的 MiniLM 释义检索命中 2,282 个（46.41%），首义命中 2,995 个（60.91%）。下面的矩阵把各库和自编样例分开。可以进入[公开实验指引](https://zuozuo4875-ship-it.github.io/LexiGraph/#guide/transformer)，复核 24 项对照、分组敏感性和反例。网页及容器使用已核验的候选得分。重新执行模型和加入自有语料的方式见[模型复现](docs/transformer.md)。
 
@@ -47,8 +57,6 @@ macOS 或 Linux 可将 `python` 换成 `python3`。服务就绪后打开 [本机
 | 相似度评测 | 图谱实验室 → 同样本对照 | SimLex-999 共同样本、四种配置、秩相关与差值区间 |
 | 语义扩散 | 语义扩散 → 更换关系和深度 | 个性化 PageRank、路径、截断、概率质量和收敛轨迹 |
 | 图结构 | 图谱实验室 → 全网概览 | 同一批 117,659 个词义在两种无向投影下的连通性与三角形数 |
-
-![工作台与词义图谱入口](docs/home.png)
 
 ### 命令行快速复现
 

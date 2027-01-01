@@ -2,7 +2,7 @@
 const Orbit=(()=>{
  'use strict';
  const TAU=Math.PI*2,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t;
- let current=null, paused=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ let current=null,paused=true;
  const mul=(a,b)=>[
     a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],
     a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],
@@ -16,7 +16,7 @@ const Orbit=(()=>{
  const sans='Arial,"Microsoft YaHei",sans-serif'
  function setup(host,nodes,S,Z,onSelect,onFocus,opts,old){
   const doc=host.ownerDocument, cv=doc.createElement('canvas'),ctx=cv.getContext('2d',{alpha:false})
-  const bg=doc.createElement('canvas'),control=doc.createElement('button'),tip=doc.createElement('div');
+  const control=doc.createElement('button'),tip=doc.createElement('div');
   Object.assign(cv.style,{display:'block',width:'100%',height:'100%',cursor:'grab',touchAction:'none',outlineOffset:'-3px'});
   cv.tabIndex=0;cv.setAttribute('aria-label','三维图谱。方向键旋转，Tab 键离开，方括号切换节点，回车选择。');
   Object.assign(tip.style,{background:'rgba(11,22,46,.96)',border:'1px solid #a7ceff44',boxShadow:'0 10px 30px #0004',borderRadius:'12px',color:'#e4ebfa',fontSize:'13px',lineHeight:'1.55',padding:'12px 15px',position:'absolute',pointerEvents:'none',maxWidth:'min(300px,84%)',overflowWrap:'anywhere',display:'none',zIndex:'3'});
@@ -27,63 +27,27 @@ const Orbit=(()=>{
   let points=[],drawn=[],boxes=[],sel=opts.selected??root.uid,W=0,H=0,dpr=1,compact=false,
       hover=null,tipTimer,clickTimer,frame=0,tPrev=0,dirty=true,drag=false,gesture=false,prevDown=null,
       lastTap=null,zoomGap=0,velocity=null,open=true,cx=0,cy=0,worldRadius=1,screenScale=1;
-  const byUid=new Map(),pointers=new Map(),sprites=new Map();
+  const byUid=new Map(),pointers=new Map();
   // Distinct, reproducible xyz positions. Inherit the broad direction of the parent;
   // spread siblings in depth so the scene opens up as the camera orbits.
   for (const n of nodes){
-    const parent=byUid.get(n.par),clr=opts.palette?.[n.k]?.[1]||'#626fed',angle=Math.atan2(n.y-root.y,n.x-root.x);
+    const parent=byUid.get(n.par),clr=opts.palette?.[n.k]?.[1]||'#6584ff',angle=Math.atan2(n.y-root.y,n.x-root.x);
     const z=parent?(parent.xyz[2]*.78+Math.sin(angle*2.6+n.uid*2.4+1.5)*115+Math.cos(n.id*.075)*54):0;
     const xyz=[n.x-root.x,n.y-root.y,z];worldRadius=Math.max(worldRadius,Math.hypot(...xyz));
     const p={n,parent,xyz,rgb:clr.slice(1).match(/../g).map(x=>parseInt(x,16)),word:n.w,zh:opts.bilingual?Z[n.id]?.[0]||'':''};
     points.push(p);byUid.set(n.uid,p)
   }
-  function stars(){
-    bg.width=cv.width;bg.height=cv.height;
-    const b=bg.getContext('2d',{alpha:false});b.scale(dpr,dpr);
-    const m=Math.max(W,H);b.fillStyle='#070f21';b.fillRect(0,0,W,H)
-    let seed=1471;const rnd=()=>((seed=seed*16807%2147483647)/2147483647);
-    for(const [x,y,r,t] of [[.49,.5,.61,'#19365f'],[.28,.3,.4,'#1c2857'],[.9,.75,.38,'#0f3649']]){
-      const grad=b.createRadialGradient(W*x,H*y,0,W*x,H*y,m*r)
-      grad.addColorStop(0,t+'8c');grad.addColorStop(1,t+'00');b.fillStyle=grad;b.fillRect(0,0,W,H);
-    }
-    for(let i=0;i<W*H/1400;i++){
-      b.fillStyle=i%4?'#b6d3ff':'#fff';b.globalAlpha=.12+rnd()*.47
-      const x=rnd()*W,y=rnd()*H,r=.33+rnd()**3*.84;
-      b.beginPath();b.arc(x,y,r,0,TAU);b.fill();
-      if(r>1.09){b.globalAlpha=.09;b.fillRect(x-3.4,y-.4,6.8,.8);b.fillRect(x-.4,y-3.4,.8,6.8)}
-    }
-    b.globalAlpha=1
-  }
-  function ballSprite(p){
-    const k=p.n.k||'root';if(sprites.has(k))return sprites.get(k)
-    const size=p.parent?228:624,r=size/6,im=doc.createElement('canvas');
-    im.height=im.width=size;const b=im.getContext('2d');b.translate(size/2,size/2);b.scale(r,r);
-    function disc(R,g){b.beginPath();b.arc(0,0,R,0,TAU);b.fillStyle=g;b.fill()}
-    function radial(x,y,r,X,Y,R,stops){
-      let g=b.createRadialGradient(x,y,r,X,Y,R);stops.forEach(([i,s])=>g.addColorStop(i,color(p.rgb,s)));return g
-    }
-    const halo=b.createRadialGradient(0,0,.93,0,0,3)
-    halo.addColorStop(0,color(p.rgb,.2));halo.addColorStop(.23,color(p.rgb,0));halo.addColorStop(1,'rgba(0,0,0,0)')
-    b.globalAlpha=.38;disc(3,halo);b.globalAlpha=1
-    disc(1,radial(-.36,-.48,.04,-.18,-.2,1.24,[[0,p.parent?.88:.55],[.2,.32],[.48,0],[.8,-.52],[1,-.3]]))
-    b.globalCompositeOperation='screen';
-    const rim=b.createRadialGradient(0,0,.73,0,0,1)
-    rim.addColorStop(0,'rgba(0,0,0,0)');rim.addColorStop(.73,color(p.rgb,-.45));rim.addColorStop(1,color(p.rgb,.61));disc(1,rim)
-    b.globalAlpha=p.parent?.54:.21;b.beginPath();b.ellipse(-.33,-.58,.28,.096,-.44,0,TAU);b.fillStyle='#e3fbff';b.fill()
-    b.globalAlpha=.84;b.beginPath();b.arc(0,0,.991,0,TAU);b.lineWidth=.02;b.strokeStyle=color(p.rgb,.65);b.stroke()
-    sprites.set(k,im);return im
-  }
   function resize(){
     if(!open)return
     W=host.clientWidth;H=host.clientHeight;if(!W||!H)return
     compact=W<540||H<490;dpr=Math.min(2,window.devicePixelRatio||1)
-    cv.width=Math.ceil(W*dpr);cv.height=Math.ceil(H*dpr);stars()
+    cv.width=Math.ceil(W*dpr);cv.height=Math.ceil(H*dpr)
     control.style.bottom=compact?'42px':'57px';
     dirty=true;tickNow()
   }
   function project(){
     let q=mul(spin([0,1,0],.32*Math.sin(state.phase*.23)),mul(spin([1,0,0],.14*Math.sin(state.phase*.32)),state.q))
-    const pW=compact?35:75,pH=compact?91:128;
+    const pW=compact?35:75,pH=W<=490?112:compact?91:128;
     const proj=points.map(p=>{
       const [x,y,z]=turn(q,p.xyz),lens=1/(1-.28*z/worldRadius)
       return [x*lens,y*lens,z,lens]
@@ -96,24 +60,6 @@ const Orbit=(()=>{
       p.r=(p.parent?(p.n.d===1?15:p.n.d===2?10:7.5):42)*clamp(Math.sqrt(screenScale),.75,1.5)*lens
     })
     drawn=points.slice().sort((a,b)=>a.z-b.z)
-  }
-  function graticule(){
-    const r=Math.min(W*.52,H*.56)
-    ctx.save();ctx.translate(W/2,H*.5);ctx.rotate(-.39+Math.sin(state.phase*.08)*.05)
-    ctx.lineWidth=.75
-    for (let i=0;i<4;i++){
-      const x=r*(.88+i*.08),y=x*(.32+i*.072)
-      ctx.strokeStyle=i%2?'#5f92cd21':'#78aff126';ctx.setLineDash(i%2?[2,6]:[])
-      ctx.beginPath();ctx.ellipse(0,0,x,y,0,0,TAU);ctx.stroke()
-      if(i===2){
-        ctx.fillStyle='#98bcdf55'
-        for(let n=0;n<28;n++){
-          const a=TAU*n/28+state.phase*.013
-          ctx.beginPath();ctx.arc(x*Math.cos(a),y*Math.sin(a),n%7===0?2.2:.85,0,TAU);ctx.fill()
-        }
-      }
-    }
-    ctx.restore()
   }
   function pathLit(p){
     let target=hover||byUid.get(sel)
@@ -129,18 +75,30 @@ const Orbit=(()=>{
     const x1=a.r+1,x2=L-p.r-2,u=dx/L,v=dy/L
     ctx.save();ctx.transform(u,v,-v,u,a.x,a.y)
     const c=color(p.rgb,.33);ctx.globalAlpha=(lit?.93:.26)*clamp(p.lens,.74,1)
-    const g=ctx.createLinearGradient(x1,0,x2,0)
-    g.addColorStop(0,color(p.rgb,-.27));g.addColorStop(.56,color(p.rgb,.08));g.addColorStop(1,c)
     ctx.beginPath();ctx.moveTo(x1,0);ctx.lineTo(x2,0)
-    ctx.strokeStyle=g;ctx.lineWidth=p.n.d>1?1.1:1.55
+    ctx.strokeStyle=color(p.rgb,-.12);ctx.lineWidth=p.n.d>1?1.1:1.55
     if(p.n.k==='syn')ctx.setLineDash([3.5,4.5])
     ctx.stroke();ctx.fillStyle=c;
     if(p.n.k!=='syn'&&x2-x1>14){
       ctx.beginPath();ctx.moveTo(x2,0);ctx.lineTo(x2-7,3.3);ctx.lineTo(x2-5,0);ctx.lineTo(x2-7,-3.3);ctx.fill()
-      if(lit&&x2-x1>49){
-        let f=(state.phase*.22+p.n.uid*.61)%1
-        ctx.globalAlpha=.8*Math.sin(f*Math.PI);ctx.fillStyle=color(p.rgb,.85)
-        ctx.beginPath();ctx.arc(mix(x1,x2,f),0,1.8,0,TAU);ctx.fill()
+    }
+    ctx.restore()
+  }
+  function crossLine({a,b,edges}){
+    const u=byUid.get(a.uid),v=byUid.get(b.uid)
+    const dx=v.x-u.x,dy=v.y-u.y,L=Math.hypot(dx,dy)
+    if(L<=u.r+v.r+6)return
+    const target=hover||byUid.get(sel)
+    ctx.save();ctx.transform(dx/L,dy/L,-dy/L,dx/L,u.x,u.y)
+    const x=u.r+3,y=L-v.r-3
+    ctx.globalAlpha=target===u||target===v?1:target?.parent ? .28 : .72
+    ctx.strokeStyle=ctx.fillStyle='#53eed3';ctx.lineWidth=1.65
+    ctx.setLineDash([9,4,2,4])
+    ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(y,0);ctx.stroke()
+    if(y-x>17){
+      ctx.beginPath();ctx.moveTo(y,0);ctx.lineTo(y-6,-3);ctx.lineTo(y-6,3);ctx.fill()
+      if(edges.some(e=>e.source===b.uid)){
+        ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+6,-3);ctx.lineTo(x+6,3);ctx.fill()
       }
     }
     ctx.restore()
@@ -149,13 +107,16 @@ const Orbit=(()=>{
     const {x,y,r}=p
     if(x<-r||x>W+r||y<-r||y>H+r)return
     ctx.save();ctx.globalAlpha=clamp(.92+p.z/worldRadius*.25,.6,1)*(pathLit(p)?1:.65)
-    ctx.drawImage(ballSprite(p),x-r*3,y-r*3,r*6,r*6)
-    if(!p.parent||p.n.uid===sel||p===hover){
-      ctx.beginPath();ctx.arc(x,y,r+4,0,TAU);ctx.strokeStyle=color(p.rgb,.65);ctx.lineWidth=1.25;ctx.stroke()
-      if(!p.parent){
-        ctx.setLineDash([2,5]);ctx.lineDashOffset=-state.phase*5
-        ctx.beginPath();ctx.arc(x,y,r+10,0,TAU);ctx.strokeStyle='#9bb7ffba';ctx.lineWidth=1;ctx.stroke()
-      }
+    ctx.beginPath();ctx.arc(x,y,r,0,TAU)
+    if(p.n.uid===sel){
+      ctx.shadowColor=p.parent?color(p.rgb,0):'#51d9ff'
+      ctx.shadowBlur=13*dpr
+    }
+    ctx.fillStyle=p.parent?color(p.rgb,-.43):'#20588f';ctx.fill()
+    ctx.shadowBlur=0
+    ctx.lineWidth=1.35;ctx.strokeStyle=p.parent?color(p.rgb,.1):'#73e3ff';ctx.stroke()
+    if(p.n.uid===sel||p===hover){
+      ctx.beginPath();ctx.arc(x,y,r+4,0,TAU);ctx.strokeStyle=color(p.rgb,.46);ctx.lineWidth=1.25;ctx.stroke()
     }
     ctx.restore()
   }
@@ -176,7 +137,7 @@ const Orbit=(()=>{
         const [a,b]=poss[i],px=p.x+a*(p.r+w/2+5),py=p.y+b*(p.r+h/2+4)
         let cost=i*1.5
         if(px-w/2<5||px+w/2>W-5||py-h/2<4||py+h/2>H-4)cost+=500
-        if(py-h/2<(compact?51:68)&& (px-w/2<(compact?240:416)||px+w/2>W-190))cost+=190
+        if(py-h/2<(W<=490?94:compact?51:68))cost+=220
         if(py+h/2>H-(compact?145:195)&&px+w/2>W-(compact?48:75))cost+=190
         if(py+h/2>H-(compact?82:96)&&Math.abs(px-W/2)<57+w/2)cost+=165
         if(py+h/2>H-(compact?55:165)&&px-w/2<(compact?340:140))cost+=115
@@ -214,9 +175,10 @@ const Orbit=(()=>{
   }
   function render(){
     if(!W||!H)return
-    ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(bg,0,0)
-    ctx.setTransform(dpr,0,0,dpr,0,0);project();graticule();
-    drawn.forEach(line);drawn.forEach(orb)
+    ctx.setTransform(dpr,0,0,dpr,0,0)
+    ctx.fillStyle='#060b15';ctx.fillRect(0,0,W,H)
+    project()
+    opts.crossPairs?.forEach(crossLine);drawn.forEach(line);drawn.forEach(orb)
     boxes=[];const priority=p=>!p.parent?1000:p===hover?800:p.n.uid===sel?500:80-20*p.n.d+p.lens
     points.slice().sort((a,b)=>priority(b)-priority(a)).forEach(label)
     dirty=false

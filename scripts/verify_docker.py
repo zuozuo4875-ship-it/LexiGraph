@@ -78,6 +78,10 @@ def check_service(port):
            health['pairs']) == ('ok', VERSION, '3.0', 117659, 999), 'service version or corpus')
     check(health['source_sha256'] == hashlib.sha256(HTML.read_bytes()).hexdigest(), 'WordNet HTML')
     for route, path in [('/', ROOT/'web/index.html'), ('/assets/cross.js', ROOT/'web/cross.js'),
+                        ('/assets/home.js', ROOT/'web/home.js'),
+                        ('/assets/sense-map.js', ROOT/'web/sense-map.js'),
+                        ('/assets/shell.css', ROOT/'web/shell.css'),
+                        ('/assets/research.css', ROOT/'web/research.css'),
                         ('/atlas', HTML)]:
         conn = HTTPConnection(HOST, port, timeout=30)
         try:

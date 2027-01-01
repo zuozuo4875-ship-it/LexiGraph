@@ -36,6 +36,8 @@ jobs:
           export BROWSER="$(command -v google-chrome)"
           test -x "$BROWSER"
           python -B tests/pages_browser.py artifacts/site
+          python -B tests/explore_browser.py artifacts/site
+          python -B tests/atlas_expansion.py
           python -B tests/figures_browser.py artifacts/site
           python -B tests/notebook_browser.py artifacts/site
           python -B tests/cache_browser.py artifacts/site

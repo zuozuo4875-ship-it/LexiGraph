@@ -1,19 +1,28 @@
 <!doctype html><html lang="zh-CN">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f5f7fa"><title>LexiGraph · 词义与语义网络研究工作台</title>
+<meta name="theme-color" content="#060b15"><title>LexiGraph · 词义与语义网络研究工作台</title>
 <link rel="icon" href="/assets/mark.svg"><link rel="stylesheet" href="/assets/app.css">
 <link rel="stylesheet" href="/assets/challenge.css">
 <link rel="stylesheet" href="/assets/study.css">
 <link rel="stylesheet" href="/assets/cross.css">
 <link rel="stylesheet" href="/assets/notebook.css">
 <link rel="stylesheet" href="/assets/figures.css">
-<link rel="stylesheet" href="/assets/guide.css"></head>
+<link rel="stylesheet" href="/assets/guide.css">
+<link rel="stylesheet" href="/assets/shell.css">
+<link rel="stylesheet" href="/assets/research.css"></head>
 <body><header class="topbar"><div class="wrap topinner">
 <a class="brand" href="#home"><img alt="" src="/assets/mark.svg">LexiGraph</a>
-<nav id="mainnav"></nav>
-<div class="rightnav"><a href="#api" title="API 调试台" class="apiBtn">API</a><span id="health">连接中</span></div>
+<nav id="mainnav" aria-label="工作区"></nav>
+<div class="rightnav">
+<button id="openLookup" type="button" aria-label="搜索词义" aria-keyshortcuts="/" aria-haspopup="dialog">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>搜索词义</span><kbd>/</kbd></button>
+<a href="#api" title="API 调试台" class="apiBtn">API</a><span id="health">连接中</span></div>
 </div></header>
 <main class="wrap" id="view"><div class="wait">正在连接词库…</div></main>
-<footer class="wrap foot"><span>LexiGraph　/　WordNet 研究工作台 3.3</span><a href="#guide">实验指引</a><a href="#about">数据来源与使用说明 ↗</a></footer>
+<footer class="wrap foot"><span>LexiGraph　/　WordNet 研究工作台 3.4</span><a href="#guide">实验指引</a><a href="#about">数据来源与使用说明 ↗</a></footer>
+<dialog id="lookup" aria-label="检索 WordNet">
+<form><input type="search" id="queryLex" placeholder="英文单词、中文或词义编号" aria-label="检索词" required maxlength="120" autocomplete="off" autofocus>
+<button type="submit">搜索</button><button type="button" class="dismiss" aria-label="关闭搜索">×</button></form>
+<div id="matches" aria-live="polite"></div></dialog>
 <div class="notice" role="status" hidden></div>
 <script type="module" src="/assets/app.js"></script></body></html>

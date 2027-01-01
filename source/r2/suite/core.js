@@ -66,7 +66,7 @@ function syncMap(){
  }
  cancelAnimationFrame(anim)
  $('#hint').textContent='拖动旋转　·　Shift 拖动平移　·　双击聚焦'
- Orbit.open($('#orbit'),nodes,S,Z,u=>{const n=byID(u);if(n)select(n)},u=>{const n=byID(u);if(n)focusNode(n)},{palette,bilingual,selected:chosen().uid,onZoom:k=>{orbitZoom=k;$('#pct').textContent=Math.round(k*100)+'%'}})
+ Orbit.open($('#orbit'),nodes,S,Z,u=>{const n=byID(u);if(n)select(n)},u=>{const n=byID(u);if(n)focusNode(n)},{palette,bilingual,crossPairs:visibleCrossPairs(),selected:chosen().uid,onZoom:k=>{orbitZoom=k;$('#pct').textContent=Math.round(k*100)+'%'}})
 }
 function actionsFor(n){
  const extraBtns=document.createElement('div')

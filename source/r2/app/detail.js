@@ -1,6 +1,6 @@
-function snapshot(){return {nodes:nodes.map(n=>({...n})),sel,flags:[...flags],depth,pan:{...pan},R,autoFit}}
+function snapshot(){return {nodes:nodes.map(n=>({...n})),sel,flags:[...flags],depth,pan:{...pan},R,autoFit,showCross}}
 function restore(x){
- ({nodes,sel,flags,depth,pan,R,autoFit}=x)
+ ({nodes,sel,flags,depth,pan,R,autoFit,showCross}=x)
  cancelAnimationFrame(anim);closeMenus();paint(true);sidebar(true)
  if(autoFit)fitView(false);else transform()
 }
@@ -15,7 +15,7 @@ function navigate(id,w,reset=false,noHistory=false){
  if(loaded&&nodes.length&&!noHistory){
    if(root().id!==id||root().w!==w){back.push(snapshot());if(back.length>40)back.shift();ahead=[]}
  }
- if(reset){flags=defaultFlags();depth=2}
+ if(reset){flags=defaultFlags();depth=2;showCross=false}
  const available=adjacent(id,w)
  if(available.length&&!available.some(e=>flags.includes(e.k))){
     flags=[...new Set([...defaultFlags(),...available.map(e=>e.k)])]
@@ -36,6 +36,27 @@ function visitEdge(e){
  if(chosen().k==='syn')navigate(e.id,e.w)
  else expandNode(chosen(),e)
  if(mobile())info.classList.remove('open')
+}
+function showAtlasEvidence(){
+ closeMenus()
+ const visible=visibleCrossPairs(),count=visible.reduce((s,p)=>s+p.edges.length,0)
+ const jump=n=>'<button data-atlas-point="'+n.uid+'">'+esc(n.w)+'</button>'
+ $('#inner').innerHTML='<h2>交叉边依据<button class="square" id="dismiss" aria-label="关闭">'+icon('close')+'</button></h2>'+
+   '<p>'+nodes.length+' 个节点 · '+(nodes.length-1)+' 条树边 · 最深 '+Math.max(...nodes.map(n=>n.d))+' 层</p>'+
+   '<p>已显示 '+visible.length+' / '+crossPairs.length+' 对交叉边，共 '+count+' 条可见的 WordNet 指针。仅补充非父子词义之间的直接关系，同一对的多条指针共用一条弧线。最多绘制 32 对。</p>'+
+   (crossPairs.length?'':'<p>这些词义在当前筛选下没有交叉关系。可以扩展邻域，或切换到有直接交叉关系的词义。</p><div class="tags"><button id="crossExample">探索 cat.n.01 的交叉边</button></div>')+
+   (crossPairs.length&&!showCross?'<div class="tags"><button id="revealCross">开启交叉边</button></div>':'')+
+   crossPairs.map(({a,b,edges},i)=>'<div class="section"><h4>第 '+(i+1)+' 对 · '+(i<visible.length?'已显示':'未绘制')+'</h4><div class="tags">'+jump(a)+jump(b)+'</div><pre>'+esc(edges.map(crossText).join('\n'))+'</pre></div>').join('')
+ $('#dismiss').onclick=()=>modal.close()
+ if($('#crossExample'))$('#crossExample').onclick=()=>{
+   modal.close();shortcut('cat.n.01');showCross=true;paint()
+ }
+ if($('#revealCross'))$('#revealCross').onclick=()=>{modal.close();$('#crossAtlas').click()}
+ bindAll(modal,'[data-atlas-point]',b=>{
+   modal.close()
+   const n=byID(+b.dataset.atlasPoint);select(n);flyTo(n)
+ })
+ modal.showModal();modal.scrollTop=0
 }
 function sidebar(reset=false){
  if(!nodes.length)return

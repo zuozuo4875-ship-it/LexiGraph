@@ -3,7 +3,7 @@ function outputSVG(){
  const g=world.cloneNode(true);g.removeAttribute('transform')
  g.querySelectorAll('.aura').forEach(e=>e.remove())
  g.querySelectorAll('[tabindex]').forEach(e=>e.removeAttribute('tabindex'))
- return {w,h,content:'<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><title>LexiGraph · '+esc(S[root().id][0])+'</title><metadata>'+esc($('#notices').textContent)+'</metadata>'+$('#defs').outerHTML+'<rect width="100%" height="100%" fill="#f8fafc"/><g transform="translate('+(60-b.l)+' '+(88-b.t)+')">'+g.outerHTML+'</g><g fill="#303c5e" font-family="Arial,Microsoft YaHei,sans-serif"><text x="28" y="37" font-weight="bold" font-size="20">LexiGraph</text><text x="'+(w-30)+'" y="36" text-anchor="end" font-size="13">'+esc(S[root().id][0])+'</text><text x="28" y="'+(h-27)+'" font-size="12">Princeton WordNet 3.0 · Chinese Open WordNet</text></g></svg>'}
+ return {w,h,content:'<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><title>LexiGraph · '+esc(S[root().id][0])+'</title><metadata>'+esc($('#notices').textContent)+'</metadata>'+$('#defs').outerHTML+'<rect width="100%" height="100%" fill="#060b15"/><g transform="translate('+(60-b.l)+' '+(88-b.t)+')">'+g.outerHTML+'</g><g fill="#c7e3ff" font-family="Arial,Microsoft YaHei,sans-serif"><text x="28" y="37" font-weight="bold" font-size="20">LexiGraph</text><text x="'+(w-30)+'" y="36" text-anchor="end" font-size="13">'+esc(S[root().id][0])+'</text><text x="28" y="'+(h-27)+'" font-size="12">Princeton WordNet 3.0 · Chinese Open WordNet</text></g></svg>'}
 }
 function download(data,ext){
  const a=document.createElement('a');a.href=URL.createObjectURL(data)
@@ -28,15 +28,27 @@ async function exportAs(ext){
  }
  const v=nodes.map(n=>({uid:n.uid,synset:S[n.id][0],word:n.w,chinese:zh(n.id),definition:S[n.id][3],x:n.x,y:n.y}))
  const links=nodes.slice(1).map(n=>({source:n.par,target:n.uid,relation:n.relation,symbol:n.p,sourceLemma:n.a,targetLemma:n.b}))
+ const extra=visibleCrossPairs().flatMap(p=>p.edges)
+ if(extra.length){
+   for(const link of links)link.role='tree'
+   for(const e of extra)links.push({...e,role:'cross'})
+ }
  if(ext==='graphml'){
    // Keep map occurrences separate, including different lemmas of the same synset.
    const attrs=(a)=>Object.entries(a).map(([k,x])=>'<data key="'+k+'">'+esc(x)+'</data>').join('')
    const keys=(target,ids)=>ids.map(k=>'<key for="'+target+'" id="'+k+'" attr.name="'+k+'" attr.type="string"/>').join('')
-   const body='<?xml version="1.0" encoding="UTF-8"?><graphml xmlns="http://graphml.graphdrawing.org/xmlns">'+keys('node',['label','synset','gloss','zh'])+keys('edge',['relation','symbol','sourceLemma','targetLemma'])+'<graph id="WordNet" edgedefault="directed">'+v.map(n=>'<node id="n'+n.uid+'">'+attrs({label:n.word,synset:n.synset,gloss:n.definition,zh:n.chinese.join(' / ')})+'</node>').join('')+links.map(({source,target,...rest},i)=>'<edge id="e'+i+'" source="n'+source+'" target="n'+target+'">'+attrs(rest)+'</edge>').join('')+'</graph></graphml>'
+   const body='<?xml version="1.0" encoding="UTF-8"?><graphml xmlns="http://graphml.graphdrawing.org/xmlns">'+keys('node',['label','synset','gloss','zh'])+keys('edge',['relation','symbol','sourceLemma','targetLemma','role'])+'<graph id="WordNet" edgedefault="directed">'+v.map(n=>'<node id="n'+n.uid+'">'+attrs({label:n.word,synset:n.synset,gloss:n.definition,zh:n.chinese.join(' / ')})+'</node>').join('')+links.map(({source,target,...rest},i)=>'<edge id="e'+i+'" source="n'+source+'" target="n'+target+'">'+attrs(rest)+'</edge>').join('')+'</graph></graphml>'
    download(new Blob([body],{type:'application/xml'}),ext)
  }else if(ext==='json')download(new Blob([JSON.stringify({root:S[root().id][0],nodes:v,edges:links,notice:$('#notices').textContent},null,2)],{type:'application/json'}),ext)
  else{
-   const data=[['source_synset','source_word','symbol','relation','target_synset','target_word','source_lemma','target_lemma'],...nodes.slice(1).map(n=>{const p=byID(n.par);return [S[p.id][0],p.w,n.p,n.relation,S[n.id][0],n.w,n.a,n.b]})]
+   const header=['source_synset','source_word','symbol','relation','target_synset','target_word','source_lemma','target_lemma']
+   if(extra.length)header.push('role')
+   const data=[header,...links.map(e=>{
+     const p=byID(e.source),n=byID(e.target)
+     const row=[S[p.id][0],p.w,e.symbol,e.relation,S[n.id][0],n.w,e.sourceLemma,e.targetLemma]
+     if(extra.length)row.push(e.role)
+     return row
+   })]
    const quote=x=>'"'+String(x??'').replace(/"/g,'""')+'"'
    download(new Blob(['\uFEFF'+data.map(r=>r.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),ext)
  }

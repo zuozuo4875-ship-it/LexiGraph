@@ -13,7 +13,7 @@ from server.http import dumps, openapi
 from server.service import API, HTML, Service
 
 WEB = ('app.css app.js challenge.css challenge.js challenges.json cross.css cross.js '
-       'figures.js figures.css notebook.js notebook.css '
+       'figures.js figures.css notebook.js notebook.css home.js sense-map.js shell.css research.css '
        'guide.css guide.js lab.js mark.svg shared.js study.css study.js').split()
 BROWSER = ('client.js', 'worker.js', 'packed.js', 'engine.js')
 LICENSES = {'ALLamended': 'examples/ALLamended-LICENSE.txt',

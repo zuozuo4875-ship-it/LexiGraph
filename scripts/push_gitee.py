@@ -42,6 +42,15 @@ tests/cache_browser.py
 tests/figures_browser.py
 tests/test_inference.py
 tests/test_transformer.py
+web/home.js
+web/sense-map.js
+web/shell.css
+web/research.css
+tests/explore_browser.py
+tests/atlas_expansion.py
+docs/atlas.md
+docs/atlas.png
+docs/selection.png
 web/figures.css
 web/figures.js
 web/notebook.js
@@ -194,7 +203,8 @@ REQUIRED = frozenset({
     "run.py", ".gitignore", "LexiGraph-Research.html", "server/service.py", "server/cross.py", "server/methods.py",
     "server/transformer.py", "server/inference.py", "examples/minilm.json", "web/notebook.js", "web/figures.js",
     "examples/ALLamended.jsonl", "examples/ALLamended-LICENSE.txt", "web/cross.js",
-    "web/index.html", "web/app.js", "source/wn/LICENSE.txt", "source/zh/LICENSE.txt",
+    "web/index.html", "web/app.js", "web/home.js", "web/sense-map.js", "web/shell.css", "web/research.css",
+    "source/wn/LICENSE.txt", "source/zh/LICENSE.txt",
     "vendor/waitress-3.0.2-py3-none-any.whl", "vendor/WAITRESS-LICENSE.txt",
 })
 _URL = re.compile(

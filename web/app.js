@@ -1,4 +1,5 @@
-import {isPages,api,$,all,esc,icon,title,metrics,table,ref,fmt,dl,toast,sample} from './shared.js'
+import {isPages,api,$,all,esc,icon,title,dl,toast} from './shared.js'
+import {home,setupSearch} from './home.js'
 import {wsd,diffusion} from './lab.js'
 import {cross} from './cross.js'
 import {study} from './study.js'
@@ -7,67 +8,10 @@ import {notebook} from './notebook.js'
 
 const nav=[['home','工作台'],['cross','跨库验证'],['study','对照实验'],['wsd','语境消歧'],['diffuse','语义扩散'],['notebook','实验记录'],['guide','实验指引']]
 const workspace=$('#view')
-$('#mainnav').innerHTML=nav.map(([k,t])=>`<a href="#${k}">${t}</a>`).join('')+'<a class="outside" href="/atlas" target="_blank">图谱实验室 '+icon('out')+'</a>'
+$('#mainnav').innerHTML=nav.map(([k,t])=>`<a href="#${k}">${t}</a>`).join('')+'<a class="outside" href="/atlas" target="_blank" rel="noopener">图谱实验室 '+icon('out')+'</a>'
 const health=api('health')
 health.then(h=>{const el=$('#health');el.innerHTML='<i></i>'+(isPages?'浏览器计算':'服务在线');el.title='WordNet '+h.wordnet+' / '+h.version}).catch(()=>$('#health').textContent=isPages?'请刷新重试':'请检查服务')
-function orbits(side){
- const both=[['slope','上位词',103,59],['riverbank','下位词',68,200],['waterside','下位词',147,316],
- ['financial institution','上位词',502,61],['credit union','下位词',553,204],['commercial bank','下位词',491,320]]
- const active=side===0?'#7af3d1':'#c1b6ff'
- let seed=71
- const rand=()=>((seed=seed*16807%2147483647)/2147483647)
- const stars=Array.from({length:155},(_,i)=>`<circle cx="${rand()*646}" cy="${rand()*395}" r="${rand()*1.5}" opacity="${rand()*.45+.1}" fill="#c5d9ff"/>`).join('')
- const nodes=[[210,163],[422,208]]
- const edges=both.map(([t,d,x,y],i)=>{
-   let j=i<3?0:1,[a,b]=nodes[j],c=j?'#b7a6ff':'#68dfcb'
-   return `<g opacity="${j===side?1:.55}"><path d="M${a} ${b} Q${a*.28+x*.72} ${b*.73+y*.27} ${x} ${y}" stroke="${c}" stroke-width="1.3" fill="none" opacity=".55" stroke-dasharray="4 4"/>
-   <circle cx="${x}" cy="${y}" r="11" fill="${c}" opacity=".16"/><circle cx="${x}" cy="${y}" r="5" fill="${c}"/>
-   <text x="${x}" y="${y+26}" fill="#eff7ff" font-size="15">${t}</text><text x="${x}" y="${y+44}" fill="#a5b8de" font-size="12">${d}</text></g>`
- }).join('')
- return `<svg class="sky" viewBox="0 0 646 398" text-anchor="middle" role="group" aria-label="bank 的两条词义分支"><defs><radialGradient id="orb"><stop stop-color="#d8e7ff"/><stop offset="1" stop-color="#99b1ff"/></radialGradient></defs>${stars}
- <g fill="none" stroke="#b3c4ff" opacity=".135" stroke-width=".9" transform="rotate(-23 320 184)"><ellipse cx="320" cy="184" rx="277" ry="132"/><ellipse cx="320" cy="184" rx="319" ry="180"/><ellipse cx="320" cy="184" rx="199" ry="95"/></g>
- ${edges}
- ${nodes.map(([x,y],j)=>{let c=j?'#b2a4ff':'#6fe1c6';return `<g class="orbnode" data-case="${j}" role="button" tabindex="0" aria-label="${j?'银行':'河岸'}" opacity="${side===j?1:.68}"><path d="M${x} ${y}L315 183" stroke="${c}" stroke-width="${j===side?2:1}"/><g transform="translate(${x} ${y})"><circle r="48" fill="${c}" fill-opacity=".1" stroke="${c}" stroke-opacity=".22"/>${side===j?' <circle class="pulse" r="40" fill="none" stroke="'+active+'"/>':''}<circle r="36" fill="${c}"/><text y="6" fill="#131d39" font-size="17" font-weight="bold">${j?'银行':'河岸'}</text></g></g>`}).join('')}
- <circle cx="315" cy="183" r="57" fill="#94abff" opacity=".12"/><circle cx="315" cy="183" r="46" fill="url(#orb)"/>
- <text x="315" y="190" font-size="24" font-weight="bold" fill="#141e40">bank</text></svg>`
-}
-async function home(root){
- const h=await health
- const tools=[
- ['wsd','book','语境消歧','找出影响单词含义的线索，复核每一项得分。','#eaeaff','#5357c5'],
- ['diffuse','net','语义扩散','从一个词义出发，观察概率怎样沿语义关系传播。','#e0f4f0','#0f857c'],
- ['study/custom','code','自有语料','导入独立标注，比较最小语境改写前后的预测。','#fff0df','#b45921'],
- ['quest','flag','寻路挑战','在限定步数内找到目标词义，解锁 24 个关卡。','#f3eafe','#8643be']]
- root.innerHTML=`<section class="researchStart panel">
-  <div><small>跨数据集验证　/　ALLamended</small><h2>Transformer 在哪些语境中能选对词义？</h2>
-  <p>在四个独立标注集的 4,917 个实例上，对比 MiniLM 与六个基线，检验差异并追踪反例。</p></div>
-  <div class="line"><a class="btn" href="#guide/transformer">研究方案</a><a class="btn primary" href="#cross">跨库验证 ${icon('arrow')}</a></div>
- </section>
- <div class="hero">
-  <div class="intro"><div class="eyebrow"><span></span> WORDNET　/　词义与语义网络研究</div>
-  <h1>bank <span>是</span><b id="which"></b><span>？</span></h1>
-  <div class="cases"><button data-case="0">语境一</button><button data-case="1">语境二</button></div>
-  <p class="sentence" lang="en"></p>
-  <div class="line"><button class="btn luminous" id="analyze">查看消歧依据 ${icon('arrow')}</button><a id="atlasGo" class="subtle" href="/atlas" target="_blank">打开词义图谱 ${icon('out')}</a></div>
-  </div><div id="cosmos"></div>
- </div>
- <div class="sectionTitle"><h2>自主探索</h2><a href="/atlas?page=paired" target="_blank" rel="noopener">同样本相似度对照 ${icon('out')}</a></div>
- <div class="toolsGrid">${tools.map(([k,ic,t,d,bg,c])=>`<a class="tool panel" style="--tone:${c};--tint:${bg}" href="#${k}"><div class="line spread"><span class="tileIcon">${icon(ic)}</span>${icon('arrow')}</div><h3>${t}</h3><p>${d}</p></a>`).join('')}</div>
- <div class="footdata"><b>Princeton WordNet 3.0</b><span>${h.senses.toLocaleString('en-US')} 个词义</span><span>${h.pointers.toLocaleString('en-US')} 条有向指针</span><a href="/atlas?page=batch" target="_blank">SimLex-999 评测 ${icon('out')}</a></div>`
- let side=0
- function update(i){
-  side=i;$('#cosmos',root).innerHTML=orbits(i)
-  $('#which',root).textContent=i?'银行':'河岸';$('#which',root).style.color=i?'#c0b5ff':'#71e3c6'
-  $('.sentence',root).innerHTML=sample[i].text.replace('bank','<mark>bank</mark>')
-  $('#atlasGo',root).href='/atlas?sense='+(i?'depository_financial_institution.n.01':'bank.n.01')
-  all('[data-case]',root).forEach(el=>{
-    el.setAttribute('aria-pressed',String(+el.dataset.case===i))
-    el.onclick=()=>update(+el.dataset.case)
-    if(el.tagName==='g')el.onkeydown=e=>{if(e.key==='Enter')el.onclick()}
-  })
- }
- update(0);$('#analyze',root).onclick=()=>{location.hash='wsd/'+side}
-}
+setupSearch()
 async function apiTest(root){
  const catalog=await api('catalog')
  root.innerHTML=title('API 调试台',isPages?'本页在浏览器中试算，固定语料使用发布时的结果。调用 HTTP 接口需启动本地 Python 或 Docker 服务。':'在本机复核请求参数，查看或下载原始结果。','<a class="btn" target="_blank" href="/openapi.json">OpenAPI 3.1 '+icon('out')+'</a>')+
@@ -113,7 +57,10 @@ async function route(){
   else if(k==='diffuse')await diffusion(root,key)
   else if(k==='api')await apiTest(root)
   else if(k==='about')about(root)
-  else await home(root)
+  else {
+   const data=await health
+   if(root.isConnected)cleanup=home(root,data)
+  }
  }catch(e){
   root.innerHTML='<section class="panel block"><h2>暂时无法打开</h2><p>'+esc(e.message)+'</p><a class="btn" href="#home">回到工作台</a></section>'
  }

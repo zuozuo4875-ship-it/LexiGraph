@@ -2,6 +2,7 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
 const paths={
+ atlasCross:'<path d="M5 5h2c5 0 5 14 10 14h2m-4-4 4 4-4 4M5 19h2c5 0 5-14 10-14h2m-4-4 4 4-4 4"/>',
  search:'<circle cx="10.5" cy="10.5" r="7.4"/><path d="m16 16 5 5"/>',star:'<path d="m12 2.7 3.03 6.14 6.78.99-4.9 4.78 1.16 6.75-6.07-3.19-6.07 3.19 1.16-6.75-4.9-4.78 6.78-.99Z"/>',
  download:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>', full:'<path d="M3 9V4h5M16 4h5v5M3 15v5h5m8 0h5v-5"/>',
  help:'<circle cx="12" cy="12" r="9.5"/><path d="M9.2 9a2.9 2.9 0 0 1 5.7.3c0 2.1-2.9 2-2.9 4M12 17h.02"/>',
@@ -23,12 +24,12 @@ $$('i[data-i]').forEach(e=>e.innerHTML=svgIcon(e.dataset.i))
 for(let el of $$('button[title]'))el.setAttribute('aria-label',el.title)
 const posName={n:'名词',v:'动词',a:'形容词',s:'形容词',r:'副词'}
 const palette={
- syn:['同义词','#5282e1','#e2efff','#214e99'], up:['上位词','#df9539','#fff0d7','#91550b'],
- down:['下位词','#26aa8b','#dcf6ed','#106856'],part:['组成部分','#9b73de','#efe7ff','#6740a2'],
- whole:['所属整体','#df729f','#fce4ef','#9d315e'],ant:['反义词','#e45e5d','#ffe4de','#a82f2d'],
- entail:['蕴含','#069fb7','#d7f5fa','#196374'],related:['相关词','#77849e','#edf0f6','#40526b'],
- similar:['相近义','#48a2cf','#e1f2fb','#1e6684'],derive:['派生词','#ce7882','#fde8ea','#9a4854'],
- domain:['领域','#a18e39','#f8f2d4','#76651a'],cause:['使役','#c6774e','#ffeadf','#893a13']
+ syn:['同义词','#51d9ff','#164866','#d7f7ff'], up:['上位词','#ffc478','#604024','#ffedcf'],
+ down:['下位词','#53eed3','#0d514c','#ccfff4'],part:['组成部分','#ab9aff','#3d3673','#ede9ff'],
+ whole:['所属整体','#ff91c9','#653150','#ffe5f3'],ant:['反义词','#ff7c89','#622c3b','#ffe0e6'],
+ entail:['蕴含','#91e1ff','#16465f','#cef3ff'],related:['相关词','#aabddd','#364767','#deeaff'],
+ similar:['相近义','#84aeff','#23427b','#d9e8ff'],derive:['派生词','#fda395','#613746','#ffe5df'],
+ domain:['领域','#dde881','#4a502c','#f2fbc6'],cause:['使役','#ffad6c','#58331e','#ffe2cf']
 }
 const relmap={'=':['related','属性'],'!':['ant','反义词'],'@':['up','上位词'],'@i':['up','实例所属类'],'~':['down','下位词'],'~i':['down','具体实例'],'%m':['part','包含成员'],'%s':['part','构成物质'],'%p':['part','组成部分'],'#m':['whole','所属集合'],'#s':['whole','构成的整体'],'#p':['whole','所属整体'],'+':['derive','派生词'],'*':['entail','蕴含'],'>':['cause','使役'],'&':['similar','相近义'],'<':['derive','分词来源'],'^':['related','另见'],'$':['related','动词组'],'\\':['related','相关词'],';c':['domain','所属主题'],';u':['domain','用法类别'],';r':['domain','所属地域'],'-c':['domain','主题词'],'-u':['domain','用法词'],'-r':['domain','地域词']}
 const defaultFlags=()=>Object.keys(palette).filter(k=>!['domain','derive','related'].includes(k))

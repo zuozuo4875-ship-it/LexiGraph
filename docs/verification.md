@@ -1,4 +1,4 @@
-# LexiGraph 3.3.0 验收与复核
+# LexiGraph 3.4.0 验收与复核
 
 本页记录随版本发布的实验约束、复核入口和已实测范围。历史版本可通过 Git 标签查看。请在本机工程根目录运行以下命令。
 
@@ -8,9 +8,10 @@
 python -B scripts/check.py --full
 python -B tests/browser.py
 python -B source/research_check.py
+python -B tests/atlas_expansion.py
 ```
 
-首条命令需要 Git 与 Node.js 18+，省略 `--full` 可跳过独立数值复核。后两条需要 Python Playwright 和 Chromium，可指定环境变量 `BROWSER` 指向浏览器可执行文件。只有显式使用 `tests/browser.py --screens` 才会更新文档截图。
+首条命令需要 Git 与 Node.js 18+，省略 `--full` 可跳过独立数值复核。其余命令需要 Python Playwright 和 Chromium，可指定环境变量 `BROWSER` 指向浏览器可执行文件。只有显式使用 `tests/browser.py --screens` 才会更新文档截图。
 
 | 检查 | Windows 本机实测 |
 |---|---|
@@ -21,6 +22,8 @@ python -B source/research_check.py
 | 图谱与数值 | 从内嵌词库离线组装 HTML，与发行文件逐字节相同。24 条路径约束、95,882 个分类层级节点、1,629 个词义对、999 条基准与两种全图投影均完成核验 |
 | 浏览器 | Chrome 下验证 8 个实验入口、记录模板、最小改写样本、矩阵、分页、双方法复算、跨库完整 JSON 和按条件筛选的 CSV。另查 390、1024、1920 像素布局 |
 | 断网图谱 | 断网运行 3D、两种投影、120 个同样本相关系数、区间、导入导出、记录恢复和深链接。未向外部请求资源 |
+
+[图谱回归](../tests/atlas_expansion.py)在断网状态下扩展森林示例到 96 和 60 个节点，核验词元端点、原始方向、计数、历史与五种导出。另按[静态站验收](pages.md)核对工作台中两种 `bank` 词义的全部 20 条出边、搜索结果、键盘操作、静态选中光圈和七档屏宽。
 
 ## 数字怎样核对
 

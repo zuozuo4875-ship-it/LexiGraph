@@ -2,6 +2,33 @@
 // leaf nodes for its synonyms. The sidebar retains all links, including parallel ones.
 let nodes=[],sel=0,flags=defaultFlags(),depth=2,back=[],ahead=[],pan={x:0,y:0,k:1},anim=0,tipTimer,clickTimer,held,changed=false,autoFit=true,firstPaint=true
 let R=0
+// Keep the spanning tree for navigation. Only supplement it with pointers
+// whose *two* endpoints are already visible, never with inferred relations.
+let showCross=false,crossPairs=[]
+const atlasCap=()=>mobile()?60:96
+function findCrossPairs(){
+ const concepts=new Map(nodes.filter(n=>n.k!=='syn').map(n=>[n.id,n]))
+ const pairs=new Map()
+ for(const a of concepts.values())for(const e of adjacent(a.id,a.w)){
+   if(e.k==='syn'||!flags.includes(e.k))continue
+   const b=concepts.get(e.id)
+   if(!b||b===a||a.par===b.uid||b.par===a.uid)continue
+   // A WordNet lexical pointer applies only to the stated lemmas. adjacent
+   // has checked its source. A different target alias is not interchangeable.
+   if(e.b&&norm(e.b)!==norm(b.w))continue
+   const key=a.uid<b.uid?a.uid+':'+b.uid:b.uid+':'+a.uid
+   if(!pairs.has(key))pairs.set(key,{a,b,edges:[]})
+   pairs.get(key).edges.push({source:a.uid,target:b.uid,relation:e.r,symbol:e.p,sourceLemma:e.a,targetLemma:e.b})
+ }
+ return [...pairs.values()]
+}
+// A single arc may carry reciprocal or parallel pointers. Keep all evidence,
+// but bound the number of visible arcs, in stable discovery order.
+function visibleCrossPairs(){return showCross?crossPairs.slice(0,32):[]}
+function crossText(e){
+ const label=(uid,lemma)=>S[byID(uid).id][0]+(lemma?' ['+lemma+']':'')
+ return label(e.source,e.sourceLemma)+' → '+label(e.target,e.targetLemma)+' · '+e.relation+' ('+e.symbol+')'
+}
 const root=()=>nodes[0],chosen=()=>nodes[sel],distance=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y)
 function nodeData(e,parent,x=0,y=0){
  const d=parent?parent.d+1:0
@@ -110,17 +137,41 @@ function expandNode(n,specific){
  if(specific&&used.has(edgeKey(specific))){
    const m=nodes.find(v=>edgeKey(v)===edgeKey(specific));if(m.w!==specific.w)navigate(specific.id,specific.w);else{select(m);flyTo(m)}return
  }
- if(nodes.length>=60){notice('已显示 60 个节点，双击任意节点可从此处重新探索');return}
+ if(nodes.length>=atlasCap()){notice('已达节点上限，收起分支或双击节点重新探索');return}
  const ls=specific?[specific]:ranked(n.id,n.w)
  const was=nodes.length
  for(let e of ls){
    const k=edgeKey(e);if(used.has(k))continue
    used.add(k);let a=nodeData(e,n);place(n,a);nodes.push(a)
-   if(nodes.length-was>=(mobile()?3:5)||nodes.length>=60)break
+   if(nodes.length-was>=(mobile()?3:5)||nodes.length>=atlasCap())break
  }
  n.opened=true
  if(was===nodes.length){notice('当前筛选下已无更多分支');return}
  paint(false,was);fitView(true);sidebar()
+}
+function growAtlas(){
+ const was=nodes.length,limit=Math.min(atlasCap(),was+(mobile()?9:18))
+ if(was>=limit){notice('当前上限为 '+atlasCap()+' 个节点，可先收起分支或切换中心');return}
+ // Freeze this round's parents. Newly discovered nodes only expand on the
+ // next request. Round-robin prevents one hub from taking the whole budget.
+ const used=new Set(nodes.map(edgeKey))
+ const frontier=nodes.filter(n=>n.k!=='syn').sort((a,b)=>b.d-a.d)
+ const queues=frontier.map(p=>({p,list:ranked(p.id,p.w),pos:0}))
+ let added
+ do{
+   added=false
+   for(const q of queues){
+     if(nodes.length>=limit)break
+     while(q.pos<q.list.length&&used.has(edgeKey(q.list[q.pos])))q.pos++
+     if(q.pos===q.list.length)continue
+     const e=q.list[q.pos++],a=nodeData(e,q.p)
+     place(q.p,a);nodes.push(a);used.add(edgeKey(e))
+     q.p.opened=true;added=true
+   }
+ }while(added&&nodes.length<limit)
+ if(nodes.length===was){notice('当前关系筛选下没有可加入的邻居');return}
+ paint(false,was);fitView(true);sidebar()
+ notice('新增 '+(nodes.length-was)+' 个节点 · 最深 '+Math.max(...nodes.map(n=>n.d))+' 层 · 共 '+nodes.length+' 个节点')
 }
 function collapse(n){
  const gone=new Set([n.uid])
@@ -159,11 +210,11 @@ function fitView(smooth=true){
  if(!nodes.length)return
  autoFit=true
  const B=box(),w=map.clientWidth,h=map.clientHeight
- let top=mobile()?52:76,bot=mobile()?52:58,pad=mobile()?15:42
+ let top=w<=490?94:mobile()?52:76,bot=mobile()?52:58,pad=mobile()?15:42
  let k=Math.max(.025,Math.min((w-2*pad)/B.w,(h-top-bot)/B.h,mobile()?1:1.65))
  let x=w/2-B.cx*k,y=(h+top-bot)/2-B.cy*k
  // Keep circles clear of the fixed legend and zoom buttons.
- const rect=map.getBoundingClientRect(),blocks=[$('#zoom'),$('#legend')].map(el=>el.getBoundingClientRect())
+ const rect=map.getBoundingClientRect(),blocks=[$('#zoom'),$('#legend'),$('#atlasExplore'),$('#views'),$('.tools')].map(el=>el.getBoundingClientRect())
  for(let j=0;j<24;j++){
     let blocked=nodes.some(n=>blocks.some(b=>{
       let xx=n.x*k+x+rect.left,yy=n.y*k+y+rect.top
@@ -198,14 +249,13 @@ function lines(w,z,r){
  return [[a+'…'],z]
 }
 function nodeContent(n){
- const r=n.r,d=n.d,k=n.k,zhStr=gloss(n.id),[name,color,bg,ink]=d?palette[k]:['','#5159dc','#4d57db','white']
+ const r=n.r,d=n.d,k=n.k,zhStr=gloss(n.id),[,color,,ink]=d?palette[k]:['','#73e3ff','','white']
  let [ls,z]=lines(n.w,d===0?25:d===1?16:13.7,r)
  let cn=zhStr,cs=d===0?15:d===1?12.6:11.8
  if(cn.length*cs>1.7*r)cn=cn.slice(0,Math.floor(r*1.7/cs)-1)+'…'
  const step=z+1,dy=-(ls.length-1)*step/2-(cn?(cs+4)/2:0)
  let a='<circle class="aura" r="'+(r+5)+'" fill="none" stroke="'+color+'" stroke-width="1.5" stroke-opacity=".58"/>'
- if(!d)a+='<circle r="'+(r+11)+'" fill="#5659d8" fill-opacity=".075"/><circle r="'+(r+10)+'" stroke="#8d98ed" stroke-opacity=".4" stroke-width=".8" fill="none"/>'
- a+='<circle class="face" r="'+r+'" fill="'+(d?bg:'url(#center)')+'" stroke="'+color+'" stroke-width="'+(d>1?1.2:1.6)+'"/>'
+ a+='<circle class="face" r="'+r+'" fill="'+(d?palette[k][2]:'url(#center)')+'" stroke="'+color+'" stroke-width="'+(d>1?1.1:1.45)+'"/>'
  a+='<g text-anchor="middle" font-family="Arial,Microsoft YaHei,sans-serif" fill="'+ink+'">'
  a+=ls.map((s,i)=>'<text x="0" y="'+(dy+z*.335+i*step)+'" font-size="'+z+'" font-weight="600" letter-spacing="-.18">'+esc(s)+'</text>').join('')
  if(cn)a+='<text x="0" y="'+(dy+z*.335+(ls.length-1)*step+cs+5)+'" font-size="'+cs+'" fill-opacity=".9">'+esc(cn)+'</text>'
@@ -223,7 +273,31 @@ function curve(n){
  const show=(n.d===1&&L>p.r+n.r+n.rtxt+15&&nodes.length<28)
  return {d:'M'+p.x+','+p.y+' Q'+cx+','+cy+' '+tx+','+ty,x,y,show}
 }
+function crossPath({a,b}){
+ const dx=b.x-a.x,dy=b.y-a.y,L=distance(a,b)
+ if(L<a.r+b.r+5)return ''
+ const bend=Math.min(88,L*.27),mx=(a.x+b.x)/2,my=(a.y+b.y)/2
+ // Prefer the side with fewer nodes occluding the middle of the arc.
+ const score=t=>nodes.reduce((s,n)=>s+(n!==a&&n!==b&&Math.hypot(n.x-mx+t*dy/L,n.y-my-t*dx/L)<n.r+12?1:0),0)
+ const h=score(bend/2)>score(-bend/2)?-bend:bend
+ const x=mx-h*dy/L,y=my+h*dx/L
+ const tip=n=>{const f=(n.r+5)/Math.hypot(x-n.x,y-n.y);return (n.x+(x-n.x)*f)+','+(n.y+(y-n.y)*f)}
+ return 'M'+tip(a)+' Q'+x+','+y+' '+tip(b)
+}
+function drawCrossPairs(){
+ crossPairs=findCrossPairs()
+ const visible=visibleCrossPairs()
+ if(!$('#crossEdges'))$('#edges').insertAdjacentHTML('beforebegin','<g id="crossEdges"></g>')
+ $('#crossEdges').innerHTML=visible.map(({a,b,edges},i)=>
+   '<path id="cross'+i+'" class="atlas-cross" stroke="#53eed3" stroke-width="2.2" stroke-opacity=".85" stroke-dasharray="10 4 2 4" fill="none" marker-end="url(#arrowCross)" '+(edges.some(e=>e.source===b.uid)?'marker-start="url(#arrowCross)"':'')+'><title>'+esc(edges.map(crossText).join('\n'))+'</title></path>').join('')
+ const btn=$('#crossAtlas')
+ btn.setAttribute('aria-pressed',showCross)
+ $('#atlasCounts').textContent=nodes.length+' 节点 · '+crossPairs.length+' 交叉'
+ $('#atlasCounts').title='查看关系依据 · 显示 '+visible.length+' / '+crossPairs.length+' 对交叉边'
+ $('#atlasCounts').setAttribute('aria-label',$('#atlasCounts').textContent+'，查看关系依据')
+}
 function redrawLinks(){
+ visibleCrossPairs().forEach((pair,i)=>$('#cross'+i).setAttribute('d',crossPath(pair)))
  for(const n of nodes.slice(1)){
    const g=$('#e'+n.uid),c=curve(n)
    g.firstElementChild.setAttribute('d',c.d)
@@ -236,23 +310,23 @@ function highlight(){
 }
 function paint(initial=false,from=Infinity){
  hideTip()
- const def='<radialGradient id="center" cx=".32" cy=".2" r=".84"><stop stop-color="#6c75ed"/><stop offset="1" stop-color="#444ccc"/></radialGradient>'
- $('#defs').innerHTML=def+Object.entries(palette).map(([k,v])=>'<marker id="arrow'+k+'" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="5.7" markerHeight="5.7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9L3 5Z" fill="'+v[1]+'"/></marker>').join('')
+ const def='<linearGradient id="center" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#23679b"/><stop offset="1" stop-color="#234884"/></linearGradient>'
+ $('#defs').innerHTML=def+Object.entries({...palette,Cross:['','#53eed3']}).map(([k,v])=>'<marker id="arrow'+k+'" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="5.7" markerHeight="5.7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9L3 5Z" fill="'+v[1]+'"/></marker>').join('')
  $('#edges').innerHTML=nodes.slice(1).map(n=>{
     let k=n.k,c=palette[k][1]
     n.rtxt=n.relation.length*12+11
-    return '<g id="e'+n.uid+'"><path fill="none" stroke="'+c+'" stroke-opacity="'+(n.d===1?.8:.65)+'" stroke-width="'+(n.d===1?1.75:1.55)+'" '+(k==='syn'?'stroke-dasharray="4 4"':'marker-end="url(#arrow'+k+')"')+'/>'+(n.d===1?'<g><rect rx="6" x="-'+(n.rtxt/2)+'" y="-10" width="'+n.rtxt+'" height="20" fill="#f8fafc"/><text y="4.2" text-anchor="middle" fill="'+palette[k][3]+'" font-size="12" font-family="Microsoft YaHei,sans-serif">'+esc(n.relation)+'</text></g>':'')+'</g>'
+    return '<g id="e'+n.uid+'"><path fill="none" stroke="'+c+'" stroke-opacity="'+(n.d===1?.8:.65)+'" stroke-width="'+(n.d===1?1.75:1.55)+'" '+(k==='syn'?'stroke-dasharray="4 4"':'marker-end="url(#arrow'+k+')"')+'/>'+(n.d===1?'<g><rect rx="6" x="-'+(n.rtxt/2)+'" y="-10" width="'+n.rtxt+'" height="20" fill="#0a182b" stroke="'+c+'" stroke-opacity=".38"/><text y="4.2" text-anchor="middle" fill="'+palette[k][3]+'" font-size="12" font-family="Microsoft YaHei,sans-serif">'+esc(n.relation)+'</text></g>':'')+'</g>'
  }).join('')
+ drawCrossPairs()
  redrawLinks()
  $('#nodes').innerHTML=nodes.map(n=>'<g id="n'+n.uid+'" data-uid="'+n.uid+'" class="node" tabindex="0" role="button" aria-label="'+esc(n.w+' '+(n.relation||'中心词'))+'" transform="translate('+n.x+','+n.y+')"><g>'+nodeContent(n)+'</g></g>').join('')
  highlight()
  nodes.forEach((n,i)=>{
    const g=$('#n'+n.uid)
-   if((initial||i>=from)&&!reduce){
-     const p=n.par===-1?n:byID(n.par)
-     const opts={duration:initial?430:340,delay:initial?n.d*65+i*9:(i-from)*35,easing:'cubic-bezier(.18,.78,.25,1.1)',fill:'backwards'}
-     g.firstElementChild.animate([{opacity:0,transform:'translate('+(p.x-n.x)*.52+'px,'+(p.y-n.y)*.52+'px) scale(.45)'},{opacity:1,transform:'translate(0,0) scale(1)'}],opts)
-     if(i)$('#e'+n.uid).animate([{opacity:0},{opacity:1}],opts)
+   if(!initial&&i>=from&&!reduce){
+     const opts={duration:200,easing:'ease-out'}
+     g.firstElementChild.animate([{opacity:.3},{opacity:1}],opts)
+     $('#e'+n.uid).animate([{opacity:.3},{opacity:1}],opts)
    }
    g.onpointerenter=ev=>{if(ev.pointerType!=='touch'&&!held)hoverNode(n,ev)}
    g.onpointerleave=hideTip
