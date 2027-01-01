@@ -249,7 +249,7 @@ function lines(w,z,r){
  return [[a+'…'],z]
 }
 function nodeContent(n){
- const r=n.r,d=n.d,k=n.k,zhStr=gloss(n.id),[,color,,ink]=d?palette[k]:['','#73e3ff','','white']
+ const r=n.r,d=n.d,k=n.k,zhStr=gloss(n.id),[,color,,ink]=d?palette[k]:['','#4556cc','','white']
  let [ls,z]=lines(n.w,d===0?25:d===1?16:13.7,r)
  let cn=zhStr,cs=d===0?15:d===1?12.6:11.8
  if(cn.length*cs>1.7*r)cn=cn.slice(0,Math.floor(r*1.7/cs)-1)+'…'
@@ -289,7 +289,7 @@ function drawCrossPairs(){
  const visible=visibleCrossPairs()
  if(!$('#crossEdges'))$('#edges').insertAdjacentHTML('beforebegin','<g id="crossEdges"></g>')
  $('#crossEdges').innerHTML=visible.map(({a,b,edges},i)=>
-   '<path id="cross'+i+'" class="atlas-cross" stroke="#53eed3" stroke-width="2.2" stroke-opacity=".85" stroke-dasharray="10 4 2 4" fill="none" marker-end="url(#arrowCross)" '+(edges.some(e=>e.source===b.uid)?'marker-start="url(#arrowCross)"':'')+'><title>'+esc(edges.map(crossText).join('\n'))+'</title></path>').join('')
+   '<path id="cross'+i+'" class="atlas-cross" stroke="#078373" stroke-width="2.2" stroke-opacity=".85" stroke-dasharray="10 4 2 4" fill="none" marker-end="url(#arrowCross)" '+(edges.some(e=>e.source===b.uid)?'marker-start="url(#arrowCross)"':'')+'><title>'+esc(edges.map(crossText).join('\n'))+'</title></path>').join('')
  const btn=$('#crossAtlas')
  btn.setAttribute('aria-pressed',showCross)
  $('#atlasCounts').textContent=nodes.length+' 节点 · '+crossPairs.length+' 交叉'
@@ -310,12 +310,12 @@ function highlight(){
 }
 function paint(initial=false,from=Infinity){
  hideTip()
- const def='<linearGradient id="center" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#23679b"/><stop offset="1" stop-color="#234884"/></linearGradient>'
- $('#defs').innerHTML=def+Object.entries({...palette,Cross:['','#53eed3']}).map(([k,v])=>'<marker id="arrow'+k+'" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="5.7" markerHeight="5.7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9L3 5Z" fill="'+v[1]+'"/></marker>').join('')
+ const def='<linearGradient id="center" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#5969dc"/><stop offset="1" stop-color="#4050c3"/></linearGradient>'
+ $('#defs').innerHTML=def+Object.entries({...palette,Cross:['','#078373']}).map(([k,v])=>'<marker id="arrow'+k+'" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="5.7" markerHeight="5.7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9L3 5Z" fill="'+v[1]+'"/></marker>').join('')
  $('#edges').innerHTML=nodes.slice(1).map(n=>{
     let k=n.k,c=palette[k][1]
     n.rtxt=n.relation.length*12+11
-    return '<g id="e'+n.uid+'"><path fill="none" stroke="'+c+'" stroke-opacity="'+(n.d===1?.8:.65)+'" stroke-width="'+(n.d===1?1.75:1.55)+'" '+(k==='syn'?'stroke-dasharray="4 4"':'marker-end="url(#arrow'+k+')"')+'/>'+(n.d===1?'<g><rect rx="6" x="-'+(n.rtxt/2)+'" y="-10" width="'+n.rtxt+'" height="20" fill="#0a182b" stroke="'+c+'" stroke-opacity=".38"/><text y="4.2" text-anchor="middle" fill="'+palette[k][3]+'" font-size="12" font-family="Microsoft YaHei,sans-serif">'+esc(n.relation)+'</text></g>':'')+'</g>'
+    return '<g id="e'+n.uid+'"><path fill="none" stroke="'+c+'" stroke-opacity="'+(n.d===1?.8:.65)+'" stroke-width="'+(n.d===1?1.75:1.55)+'" '+(k==='syn'?'stroke-dasharray="4 4"':'marker-end="url(#arrow'+k+')"')+'/>'+(n.d===1?'<g><rect rx="6" x="-'+(n.rtxt/2)+'" y="-10" width="'+n.rtxt+'" height="20" fill="#ffffff" stroke="'+c+'" stroke-opacity=".26"/><text y="4.2" text-anchor="middle" fill="'+palette[k][3]+'" font-size="12" font-family="Microsoft YaHei,sans-serif">'+esc(n.relation)+'</text></g>':'')+'</g>'
  }).join('')
  drawCrossPairs()
  redrawLinks()

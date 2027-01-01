@@ -33,8 +33,8 @@ const box=(w,h,r)=>`<rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx=
 const at=([x,y])=>`translate(${x} ${y})`
 
 function diagram(small){
- const center=small?[180,28]:[378,200]
- const hubs=small?[[91,99],[269,99]]:[[226,156],[526,244]]
+ const center=small?[180,28]:[378,198]
+ const hubs=small?[[91,99],[269,99]]:[[229,153],[523,243]]
  const w=small?360:800,h=small?276:410
  const curve=([x,y],[a,b])=>small
   ?`M${x} ${y} V60 Q${x} 66 ${x+(a-x)*.2} 66 H${a+(x-a)*.15} Q${a} 66 ${a} 79 V${b}`
@@ -43,22 +43,22 @@ function diagram(small){
   let lines=`<path class="stem" d="${curve(center,[x,y])}"/>`,leaves=''
   const shown=branches.filter(([source,type])=>source===i&&(type==='@'||type==='~')).slice(0,3)
   shown.forEach(([,rel,id],j)=>{
-   const end=small?[i?259:101,153+47*j]:[i?702:73,y+(j-1)*96]
-   const width=small?136:[[93,120,122],[180,140,173]][i][j]
+   const end=small?[i?259:101,153+47*j]:[i?698:78,y+(j-1)*100]
+   const width=small?136:[[108,129,132],[188,153,185]][i][j]
    const trunk=i?345:15
    const d=small?`M${x} ${y} H${trunk} V${end[1]-9} Q${trunk} ${end[1]} ${trunk+(i?-9:9)} ${end[1]} H${end[0]}`:curve([x,y],end)
    lines+=`<path d="${d}"/>`
    const hint=`${labels[i]} · ${types[rel]} → ${id}`
    leaves+=`<a class="neighbor" href="${url(id)}" target="_blank" rel="noopener" data-hint="${hint}" aria-label="${hint}">
-    <g transform="${at(end)}">${box(width,small?36:43,small?9:12)}<text y="${small?4.5:6}">${title(id)}</text></g></a>`
+    <g transform="${at(end)}">${box(width,small?36:64,small?9:15)}<text y="${small?4.5:-3}">${title(id)}</text>${small?'':`<text y="19" class="kind">${types[rel]}</text>`}</g></a>`
   })
   return `<g class="branch side${i}"><g class="connectors">${lines}</g>
    <g transform="${at([x,y])}" data-case="${i}" tabindex="0" role="button" aria-label="切换到${labels[i]}语境">
-    ${small?box(86,38,18):'<circle r="40"/>'}<text y="${small?5:7}">${labels[i]}</text></g>${leaves}</g>`
+    ${small?box(86,38,18):'<circle r="44"/>'}<text y="${small?5:7}">${labels[i]}</text></g>${leaves}</g>`
  }).join('')
  return `<svg viewBox="0 0 ${w} ${h}" class="senseDiagram${small?' compact':''}" text-anchor="middle" role="group" aria-label="bank 的两个词义及六个邻居">
   ${groups}<a class="nucleus" target="_blank" rel="noopener"><g transform="${at(center)}">
-   ${small?box(100,43,21):'<circle r="53"/>'}<text y="${small?6:9}">bank</text></g></a></svg>`
+   ${small?box(100,43,21):'<circle r="55"/>'}<text y="${small?6:9}">bank</text></g></a></svg>`
 }
 
 function relations(){

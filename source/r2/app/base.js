@@ -24,12 +24,12 @@ $$('i[data-i]').forEach(e=>e.innerHTML=svgIcon(e.dataset.i))
 for(let el of $$('button[title]'))el.setAttribute('aria-label',el.title)
 const posName={n:'名词',v:'动词',a:'形容词',s:'形容词',r:'副词'}
 const palette={
- syn:['同义词','#51d9ff','#164866','#d7f7ff'], up:['上位词','#ffc478','#604024','#ffedcf'],
- down:['下位词','#53eed3','#0d514c','#ccfff4'],part:['组成部分','#ab9aff','#3d3673','#ede9ff'],
- whole:['所属整体','#ff91c9','#653150','#ffe5f3'],ant:['反义词','#ff7c89','#622c3b','#ffe0e6'],
- entail:['蕴含','#91e1ff','#16465f','#cef3ff'],related:['相关词','#aabddd','#364767','#deeaff'],
- similar:['相近义','#84aeff','#23427b','#d9e8ff'],derive:['派生词','#fda395','#613746','#ffe5df'],
- domain:['领域','#dde881','#4a502c','#f2fbc6'],cause:['使役','#ffad6c','#58331e','#ffe2cf']
+ syn:['同义词','#507cd6','#e2efff','#214e99'], up:['上位词','#ca8225','#fff0d7','#91550b'],
+ down:['下位词','#159b82','#dcf6ed','#106856'],part:['组成部分','#8964d1','#efe7ff','#6740a2'],
+ whole:['所属整体','#df729f','#fce4ef','#9d315e'],ant:['反义词','#e45e5d','#ffe4de','#a82f2d'],
+ entail:['蕴含','#069fb7','#d7f5fa','#196374'],related:['相关词','#77849e','#edf0f6','#40526b'],
+ similar:['相近义','#48a2cf','#e1f2fb','#1e6684'],derive:['派生词','#ce7882','#fde8ea','#9a4854'],
+ domain:['领域','#a18e39','#f8f2d4','#76651a'],cause:['使役','#c6774e','#ffeadf','#893a13']
 }
 const relmap={'=':['related','属性'],'!':['ant','反义词'],'@':['up','上位词'],'@i':['up','实例所属类'],'~':['down','下位词'],'~i':['down','具体实例'],'%m':['part','包含成员'],'%s':['part','构成物质'],'%p':['part','组成部分'],'#m':['whole','所属集合'],'#s':['whole','构成的整体'],'#p':['whole','所属整体'],'+':['derive','派生词'],'*':['entail','蕴含'],'>':['cause','使役'],'&':['similar','相近义'],'<':['derive','分词来源'],'^':['related','另见'],'$':['related','动词组'],'\\':['related','相关词'],';c':['domain','所属主题'],';u':['domain','用法类别'],';r':['domain','所属地域'],'-c':['domain','主题词'],'-u':['domain','用法词'],'-r':['domain','地域词']}
 const defaultFlags=()=>Object.keys(palette).filter(k=>!['domain','derive','related'].includes(k))

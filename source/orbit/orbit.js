@@ -19,8 +19,8 @@ const Orbit=(()=>{
   const control=doc.createElement('button'),tip=doc.createElement('div');
   Object.assign(cv.style,{display:'block',width:'100%',height:'100%',cursor:'grab',touchAction:'none',outlineOffset:'-3px'});
   cv.tabIndex=0;cv.setAttribute('aria-label','三维图谱。方向键旋转，Tab 键离开，方括号切换节点，回车选择。');
-  Object.assign(tip.style,{background:'rgba(11,22,46,.96)',border:'1px solid #a7ceff44',boxShadow:'0 10px 30px #0004',borderRadius:'12px',color:'#e4ebfa',fontSize:'13px',lineHeight:'1.55',padding:'12px 15px',position:'absolute',pointerEvents:'none',maxWidth:'min(300px,84%)',overflowWrap:'anywhere',display:'none',zIndex:'3'});
-  Object.assign(control.style,{position:'absolute',bottom:'52px',left:'50%',transform:'translateX(-50%)',background:'#122543cc',border:'1px solid #869cc354',borderRadius:'18px',padding:'6px 12px',fontSize:'12px',color:'#e4efff',display:'flex',alignItems:'center',gap:'6px',lineHeight:1.35,whiteSpace:'nowrap'});
+  Object.assign(tip.style,{background:'#ffffff',border:'1px solid #d5deeb',boxShadow:'0 8px 26px #2435581c',borderRadius:'12px',color:'#233451',fontSize:'13px',lineHeight:'1.55',padding:'12px 15px',position:'absolute',pointerEvents:'none',maxWidth:'min(300px,84%)',overflowWrap:'anywhere',display:'none',zIndex:'3'});
+  Object.assign(control.style,{position:'absolute',bottom:'52px',left:'50%',transform:'translateX(-50%)',background:'#ffffff',border:'1px solid #d4ddec',borderRadius:'18px',padding:'6px 12px',fontSize:'12px',color:'#4556cc',display:'flex',alignItems:'center',gap:'6px',lineHeight:1.35,whiteSpace:'nowrap'});
   control.type='button';host.replaceChildren(cv,tip,control);
   const root=nodes[0],same=old?.key===root.id+'|'+root.w;
   const state={key:root.id+'|'+root.w,q:same?old.q:[1,0,0,0],phase:same?old.phase:0,dx:same?old.dx:0,dy:same?old.dy:0,scale:same?old.scale:1};
@@ -31,7 +31,7 @@ const Orbit=(()=>{
   // Distinct, reproducible xyz positions. Inherit the broad direction of the parent;
   // spread siblings in depth so the scene opens up as the camera orbits.
   for (const n of nodes){
-    const parent=byUid.get(n.par),clr=opts.palette?.[n.k]?.[1]||'#6584ff',angle=Math.atan2(n.y-root.y,n.x-root.x);
+    const parent=byUid.get(n.par),clr=opts.palette?.[n.k]?.[1]||'#4556cc',angle=Math.atan2(n.y-root.y,n.x-root.x);
     const z=parent?(parent.xyz[2]*.78+Math.sin(angle*2.6+n.uid*2.4+1.5)*115+Math.cos(n.id*.075)*54):0;
     const xyz=[n.x-root.x,n.y-root.y,z];worldRadius=Math.max(worldRadius,Math.hypot(...xyz));
     const p={n,parent,xyz,rgb:clr.slice(1).match(/../g).map(x=>parseInt(x,16)),word:n.w,zh:opts.bilingual?Z[n.id]?.[0]||'':''};
@@ -74,9 +74,9 @@ const Orbit=(()=>{
     if(L<=a.r+p.r+4)return
     const x1=a.r+1,x2=L-p.r-2,u=dx/L,v=dy/L
     ctx.save();ctx.transform(u,v,-v,u,a.x,a.y)
-    const c=color(p.rgb,.33);ctx.globalAlpha=(lit?.93:.26)*clamp(p.lens,.74,1)
+    const c=color(p.rgb,-.12);ctx.globalAlpha=(lit?.93:.26)*clamp(p.lens,.74,1)
     ctx.beginPath();ctx.moveTo(x1,0);ctx.lineTo(x2,0)
-    ctx.strokeStyle=color(p.rgb,-.12);ctx.lineWidth=p.n.d>1?1.1:1.55
+    ctx.strokeStyle=c;ctx.lineWidth=p.n.d>1?1.1:1.55
     if(p.n.k==='syn')ctx.setLineDash([3.5,4.5])
     ctx.stroke();ctx.fillStyle=c;
     if(p.n.k!=='syn'&&x2-x1>14){
@@ -92,7 +92,7 @@ const Orbit=(()=>{
     ctx.save();ctx.transform(dx/L,dy/L,-dy/L,dx/L,u.x,u.y)
     const x=u.r+3,y=L-v.r-3
     ctx.globalAlpha=target===u||target===v?1:target?.parent ? .28 : .72
-    ctx.strokeStyle=ctx.fillStyle='#53eed3';ctx.lineWidth=1.65
+    ctx.strokeStyle=ctx.fillStyle='#078373';ctx.lineWidth=1.65
     ctx.setLineDash([9,4,2,4])
     ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(y,0);ctx.stroke()
     if(y-x>17){
@@ -106,17 +106,17 @@ const Orbit=(()=>{
   function orb(p){
     const {x,y,r}=p
     if(x<-r||x>W+r||y<-r||y>H+r)return
-    ctx.save();ctx.globalAlpha=clamp(.92+p.z/worldRadius*.25,.6,1)*(pathLit(p)?1:.65)
+    ctx.save();ctx.globalAlpha=p.parent?clamp(.95+p.z/worldRadius*.18,.75,1)*(pathLit(p)?1:.65):1
     ctx.beginPath();ctx.arc(x,y,r,0,TAU)
     if(p.n.uid===sel){
-      ctx.shadowColor=p.parent?color(p.rgb,0):'#51d9ff'
+      ctx.shadowColor='rgba(69,86,204,.5)'
       ctx.shadowBlur=13*dpr
     }
-    ctx.fillStyle=p.parent?color(p.rgb,-.43):'#20588f';ctx.fill()
+    ctx.fillStyle=p.parent?color(p.rgb,.69):'#4556cc';ctx.fill()
     ctx.shadowBlur=0
-    ctx.lineWidth=1.35;ctx.strokeStyle=p.parent?color(p.rgb,.1):'#73e3ff';ctx.stroke()
+    ctx.lineWidth=1.45;ctx.strokeStyle=p.parent?color(p.rgb,-.08):'#4050c3';ctx.stroke()
     if(p.n.uid===sel||p===hover){
-      ctx.beginPath();ctx.arc(x,y,r+4,0,TAU);ctx.strokeStyle=color(p.rgb,.46);ctx.lineWidth=1.25;ctx.stroke()
+      ctx.beginPath();ctx.arc(x,y,r+4,0,TAU);ctx.strokeStyle=p.n.uid===sel?'#8292e8':color(p.rgb,.45);ctx.lineWidth=1.25;ctx.stroke()
     }
     ctx.restore()
   }
@@ -155,10 +155,11 @@ const Orbit=(()=>{
     }
     boxes.push({x,y,w,h,p})
     ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round'
-    ctx.globalAlpha=pathLit(p)?1:.54;
+    ctx.globalAlpha=pathLit(p)?1:.7
+    const inside=isRoot&&x===p.x&&y===p.y
     const text=(s,sizeY,col)=>{
       if(x!==p.x||y!==p.y){
-        ctx.strokeStyle='#0a162cde';ctx.lineWidth=4;ctx.strokeText(s,x,sizeY,w-4)
+        ctx.strokeStyle='#f6f8fcf0';ctx.lineWidth=4;ctx.strokeText(s,x,sizeY,w-4)
       }
       ctx.fillStyle=col;ctx.fillText(s,x,sizeY,w-4)
     }
@@ -166,17 +167,17 @@ const Orbit=(()=>{
     if(ctx.measureText(word).width>1.18*(w-4)){
       while(word.length>2&&ctx.measureText(word).width>w-4)word=word.slice(0,-2)+'…'
     }
-    text(word,y-(zh?zhFont*.6:0),isRoot||isActive?'#ffffff':color(p.rgb,.77))
+    text(word,y-(zh?zhFont*.6:0),inside?'#fff':isActive?'#263997':opts.palette?.[p.n.k]?.[3]||'#243451')
     if(zh){
       ctx.font=zhFont+'px '+sans
-      text(zh.length>9?zh.slice(0,8)+'…':zh,y+size*.65,isRoot?'#edf1ff':'#a6bcd4')
+      text(zh.length>9?zh.slice(0,8)+'…':zh,y+size*.65,inside?'#eef2ff':'#465874')
     }
     ctx.restore()
   }
   function render(){
     if(!W||!H)return
     ctx.setTransform(dpr,0,0,dpr,0,0)
-    ctx.fillStyle='#060b15';ctx.fillRect(0,0,W,H)
+    ctx.fillStyle='#f6f8fc';ctx.fillRect(0,0,W,H)
     project()
     opts.crossPairs?.forEach(crossLine);drawn.forEach(line);drawn.forEach(orb)
     boxes=[];const priority=p=>!p.parent?1000:p===hover?800:p.n.uid===sel?500:80-20*p.n.d+p.lens
@@ -216,7 +217,7 @@ const Orbit=(()=>{
     tipTimer=setTimeout(()=>{
       const h=doc.createElement('strong'),small=doc.createElement('div'),f=doc.createElement('div')
       h.style.fontSize='16px';h.textContent=p.word+' '+p.zh;
-      small.style.cssText='color:#adbef2;margin:3px 0'
+      small.style.cssText='color:#525f95;margin:3px 0'
       small.textContent=[p.n.relation||'中心词',S[p.n.id][0]].join(' · ')
       f.textContent=S[p.n.id][3].slice(0,240)
       tip.replaceChildren(h,small,f);tip.style.display='block'

@@ -35,9 +35,15 @@ def check(browser, url):
     page.goto(url, timeout=120_000)
     page.wait_for_selector('#analyze')
     verify_edges(page)
+    assert page.evaluate("getComputedStyle(document.documentElement).colorScheme==='light'")
+    expect(page.locator('.researchStart a[href="#cross"]')).to_be_visible()
+    expect(page.locator('.shortcuts a')).to_have_count(4)
     for width in (320, 390, 768, 1024, 1280, 1440, 1920):
         page.set_viewport_size({'width': width, 'height': 900})
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), width
+        if width <= 700:
+            assert page.locator("#mainnav").evaluate("nav=>nav.scrollWidth<=nav.clientWidth"), width
+    expect(page.locator('.neighbor .kind')).to_have_count(6)
     assert page.locator('.senseDiagram .neighbor').count() == 6
     assert page.locator('#senseMap canvas').count() == 0
     assert page.evaluate("!document.querySelector('#senseMap').getAnimations({subtree:true}).some(a=>a.effect.getTiming().iterations===Infinity)")
@@ -49,6 +55,7 @@ def check(browser, url):
     page.locator('dialog[open] g[data-case="1"]').press('Enter')
     page.keyboard.press('Escape')
     expect(page.locator('.wideMap')).not_to_be_visible()
+    expect(page.locator('#which')).to_have_text('银行')
     expect(page.locator('.sentence')).to_contain_text('cash deposits')
     assert page.locator('.nucleus').get_attribute('href').endswith('depository_financial_institution.n.01')
     page.locator('g[data-case="0"]').click()

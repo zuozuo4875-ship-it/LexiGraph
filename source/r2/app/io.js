@@ -1,9 +1,12 @@
 function outputSVG(){
  const b=box(),w=Math.ceil(b.w+120),h=Math.ceil(b.h+180)
  const g=world.cloneNode(true);g.removeAttribute('transform')
- g.querySelectorAll('.aura').forEach(e=>e.remove())
+ g.querySelectorAll('.node:not(.selected) .aura').forEach(e=>e.remove())
+ g.querySelector('.selected .face')?.setAttribute('filter','url(#selectionGlow)')
+ const defs=$('#defs').cloneNode(true)
+ defs.insertAdjacentHTML('beforeend','<filter id="selectionGlow" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="0" stdDeviation="5" flood-color="#4556cc" flood-opacity=".28"/></filter>')
  g.querySelectorAll('[tabindex]').forEach(e=>e.removeAttribute('tabindex'))
- return {w,h,content:'<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><title>LexiGraph · '+esc(S[root().id][0])+'</title><metadata>'+esc($('#notices').textContent)+'</metadata>'+$('#defs').outerHTML+'<rect width="100%" height="100%" fill="#060b15"/><g transform="translate('+(60-b.l)+' '+(88-b.t)+')">'+g.outerHTML+'</g><g fill="#c7e3ff" font-family="Arial,Microsoft YaHei,sans-serif"><text x="28" y="37" font-weight="bold" font-size="20">LexiGraph</text><text x="'+(w-30)+'" y="36" text-anchor="end" font-size="13">'+esc(S[root().id][0])+'</text><text x="28" y="'+(h-27)+'" font-size="12">Princeton WordNet 3.0 · Chinese Open WordNet</text></g></svg>'}
+ return {w,h,content:'<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><title>LexiGraph · '+esc(S[root().id][0])+'</title><metadata>'+esc($('#notices').textContent)+'</metadata>'+defs.outerHTML+'<rect width="100%" height="100%" fill="#f6f8fc"/><g transform="translate('+(60-b.l)+' '+(88-b.t)+')">'+g.outerHTML+'</g><g fill="#303c5e" font-family="Arial,Microsoft YaHei,sans-serif"><text x="28" y="37" font-weight="bold" font-size="20">LexiGraph</text><text x="'+(w-30)+'" y="36" text-anchor="end" font-size="13">'+esc(S[root().id][0])+'</text><text x="28" y="'+(h-27)+'" font-size="12">Princeton WordNet 3.0 · Chinese Open WordNet</text></g></svg>'}
 }
 function download(data,ext){
  const a=document.createElement('a');a.href=URL.createObjectURL(data)

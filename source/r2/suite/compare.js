@@ -80,17 +80,17 @@ function pathDrawing(){
  const n=route.length,span=Math.max(910,n*154),stepX=(span-176)/Math.max(1,n-1)
  const at=j=>[n===1?span/2:88+j*stepX,134-(n===1?15:Math.sin(j*Math.PI/(n-1))*67)]
  let svg=`<svg xmlns="http://www.w3.org/2000/svg" id="routeVector" viewBox="0 0 ${span} 240" width="${span}" height="240" style="min-width:${Math.max(480,n*136)}px" font-family="Arial,Microsoft YaHei,sans-serif">
- <defs><pattern id="tiny" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.9" fill="#8b9bd2" opacity=".2"/></pattern><linearGradient id="sky"><stop stop-color="#18244d"/><stop offset="1" stop-color="#162c48"/></linearGradient><marker id="tip2" orient="auto" markerWidth="8" markerHeight="8" refX="6" refY="4"><path d="M0 0L7 4L0 8 2 4Z" fill="#9fcfff"/></marker></defs>
- <rect width="100%" height="100%" rx="14" fill="url(#sky)"/><rect width="100%" height="100%" fill="url(#tiny)"/>`
+ <defs><marker id="tip2" orient="auto" markerWidth="8" markerHeight="8" refX="6" refY="4"><path d="M0 0L7 4L0 8 2 4Z" fill="#788bb7"/></marker></defs>
+ <rect width="100%" height="100%" rx="14" fill="#f8fafd"/>`
  for(let i=1;i<n;i++){
   const [x,y]=at(i-1),[a,b]=at(i),m=step(route[i-1],route[i])
-  svg+=`<path d="M${x+23} ${y} C${x+stepX*.48} ${y},${a-stepX*.48} ${b},${a-25} ${b}" stroke="#94c6ef" stroke-width="1.7" fill="none" marker-end="url(#tip2)"/><text x="${(x+a)/2}" y="${(y+b)/2-12}" text-anchor="middle" fill="#b7cdef" font-size="13">${esc(m.r)}</text>`
+  svg+=`<path d="M${x+23} ${y} C${x+stepX*.48} ${y},${a-stepX*.48} ${b},${a-25} ${b}" stroke="#788bb7" stroke-width="1.7" fill="none" marker-end="url(#tip2)"/><text x="${(x+a)/2}" y="${(y+b)/2-12}" text-anchor="middle" fill="#53657e" font-size="13">${esc(m.r)}</text>`
  }
  route.forEach((id,i)=>{
    let [x,y]=at(i),c=i===0?'#9ca8ff':i===n-1?'#56deca':routeMode==='tax'&&id===pairResult.via?'#ffc679':'#c4e2fe'
    const w=n===1&&pairA.w!==pairB.w?pairA.w+' / '+pairB.w:i===0?pairA.w:i===n-1?pairB.w:word(id)
    svg+=`<g data-at="${i}" tabindex="0" role="button" style="cursor:pointer"><title>${esc(sid(id)+' · '+S[id][3])}</title><rect x="${x-66}" y="${y-25}" width="132" height="99" fill="transparent"/><circle cx="${x}" cy="${y}" r="22" fill="${c}" fill-opacity=".15" stroke="${c}" stroke-opacity=".6"/><circle cx="${x}" cy="${y}" r="15" fill="${c}"/><g text-anchor="middle"><text x="${x}" y="${y+5}" fill="#162747" font-size="14" font-weight="bold">${n===1?'=':i===0?'A':i===n-1?'B':i}</text>
-   <text x="${x}" y="${y+46}" fill="#fff" font-size="${w.length>12?14:17}" font-weight="bold">${esc(cap(w,17))}</text><text x="${x}" y="${y+66}" fill="#c1cee7" font-size="13">${esc(cap(zh(id)[0]||posName[pos(id)],10))}</text></g></g>`
+   <text x="${x}" y="${y+46}" fill="#192339" font-size="${w.length>12?14:17}" font-weight="bold">${esc(cap(w,17))}</text><text x="${x}" y="${y+66}" fill="#53657e" font-size="13">${esc(cap(zh(id)[0]||posName[pos(id)],10))}</text></g></g>`
  })
  return `<div class="rpath">${svg}</svg></div><div class="pathDetail" id="stepInfo"></div>`
 }

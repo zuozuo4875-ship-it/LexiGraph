@@ -9,7 +9,7 @@
 .nwBucket b,.nwBucket span{position:absolute;display:block;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px}
 .nwBucket b{font-weight:600;bottom:calc(100% + 6px);color:var(--text)}
 .nwBucket span{top:calc(100% + 7px)}
-.nwBucket:hover>div{filter:brightness(1.55)}
+.nwBucket:hover>div{filter:brightness(.9)}
 @keyframes nwGrow{from{transform:scaleY(.03)}to{transform:scaleY(1)}}
 .nwCluster{display:flex;align-items:center;gap:clamp(20px,2.6vw,45px);padding:8px 0 12px;min-height:204px}
 .nwRing{display:grid;place-items:center;flex:none;width:clamp(125px,12vw,170px);aspect-ratio:1;border-radius:100%;background:conic-gradient(var(--alt) 0 var(--pct),var(--raised) var(--pct) 100%)}

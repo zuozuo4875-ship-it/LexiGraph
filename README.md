@@ -1,4 +1,4 @@
-# LexiGraph 3.4 · 词义与语义网络研究工作台
+# LexiGraph 3.4.1 · 词义与语义网络研究工作台
 
 用 WordNet 研究词义消歧、语义相似度和图结构。可以从一个词义出发追踪推断证据，也可以在四个外部标注集上做消融对照、留一库验证，再用自己的语料或算法复核结论。计算在本地完成，常规运行无需联网或云端密钥。
 
@@ -14,7 +14,7 @@
 
 在首页切换“河岸”和“银行”，点亮对应语境。按 `/` 可查找其他词。也可以从[森林图谱](https://zuozuo4875-ship-it.github.io/LexiGraph/atlas.html?sense=forest.n.01)开始，选择“扩展邻域”与“交叉边”，点击节点计数逐条核验 WordNet 原始指针。支持 2D、3D 和五种格式导出。详见[图谱操作与证据说明](docs/atlas.md)。
 
-3.4 版沿用同一份词库、标注和算法。实验记录包含完整单文件的校验值，界面更新也会改变该值。复核 3.3.0 的旧报告时请使用 [v3.3.0](https://github.com/zuozuo4875-ship-it/LexiGraph/tree/v3.3.0) 的代码和单文件。
+3.4.1 恢复白色工作台，沿用 3.4 的图谱扩展、词库、标注和算法。单文件的校验值包含界面代码，复核旧报告时请使用与报告匹配的 [v3.4.0](https://github.com/zuozuo4875-ship-it/LexiGraph/tree/v3.4.0) 或 [v3.3.0](https://github.com/zuozuo4875-ship-it/LexiGraph/tree/v3.3.0)。
 
 ## 跨数据集对照
 

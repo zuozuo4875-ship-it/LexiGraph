@@ -1,285 +1,118 @@
-/* Keep paper figures and printed reports independent of the screen palette. */
+/* White workspaces build on the original layout and component styles. */
+#view .surface:not(.home) {
+  color-scheme: light;
+  color: var(--ink);
+  --main: #4556cc;
+  --mint: #078373;
+  --muted: #566981;
+  --border: #dce3ef;
+  --soft: #f6f8fc;
+  --selected: #eef2ff;
+  font-variant-numeric: tabular-nums;
+
+  /* Use the same selection colors for the path finder and rankings. */
+  & .quest { background: transparent; overflow: visible; --qsoft: var(--muted) }
+  & .quest-inner { max-width: none; padding: 0 }
+  & .quest-stage {
+    background: white;
+    border: 1px solid var(--border);
+    color: var(--ink);
+    box-shadow: none;
+  }
+  & .quest-sky, & .quest-pulse, & .quest-hub::before { display: none; animation: none }
+  & .quest-links path { stroke: #7686c7 }
+  & .quest-links [stroke="#65f2c5"] { stroke: var(--mint); opacity: 1; stroke-width: 2.5 }
+  & .quest-bar, & .quest-final h3 { color: var(--navy) }
+  & :is(.quest-bottom, .quest-final p, .quest-copy span, .quest-step, .quest-awards span, .quest-badge small, .quest-levels span) {
+    color: var(--muted);
+  }
+  & .quest-option, & .quest-hub, & .quest-emblem, & .quest-index {
+    color: var(--ink);
+    background: white;
+    border-color: #c4cde8;
+    box-shadow: 0 4px 12px #2539640a;
+  }
+  & .quest-hub, & .quest-option:is(.quest-lit, :hover, :focus-visible), & .quest-emblem {
+    background: #e7f8f4;
+    border-color: var(--mint);
+    color: #075c52;
+  }
+  & .quest-hub :is(span, small), & .quest-bar strong { color: #076e60 }
+  & .quest-index, & .quest-pill { background: var(--selected); color: var(--main); box-shadow: none }
+  & .quest-option > svg, & .quest-copy small { color: var(--main) }
+  & .quest-lit .quest-index { background: #076e60; border-color: transparent; color: white }
+  & .quest-earned svg { color: #bc7000; fill: currentColor }
+  & .quest-modalbody .quest-controls { flex-wrap: wrap }
+  & .hop, & .response { border: 1px solid var(--border); background: var(--soft); color: var(--ink) }
+  & .hop .ref { padding: 4px 10px; border-radius: 7px; color: #07675c; background: #def5ee }
+  & .hop small { color: var(--muted) }
+}
+
 @media screen {
   #view .surface:not(.home) {
-    --navy: #e9f1ff;
-    --ink: #cbd8eb;
-    --muted: #9eafc7;
-    --main: #51d9ff;
-    --mint: #53eed3;
-    --violet: #b2afff;
-    --amber: #ffc485;
-    --border: #243650;
-    --panel: #0d1727;
-    --well: #081321;
-    --raised: #132238;
-    --active: #103249;
-    --positive: #0d3238;
-    --accent: var(--main);
-    color-scheme: dark;
-    color: var(--ink);
-    font-variant-numeric: tabular-nums;
-    scrollbar-color: #425f7b var(--well);
-
-    &.study, &:has(.guideGrid, #graphParams) { --accent: var(--mint) }
-    &.notebook, &:has(#wsdForm, #testTable, .quest) { --accent: var(--violet) }
-
-    & :is(h1, h2, h3, label, .guideBody b) { color: var(--navy) }
-    & :is(.hd, .quest-top) h1 {
-      display: flex;
-      align-items: center;
-      gap: .47em;
-      letter-spacing: .01em;
-    }
-    /* Three bars form a small signal mark beside each workspace title. */
-    & :is(.hd, .quest-top) h1::before {
-      content: "";
-      width: .72em;
-      height: .84em;
-      flex: none;
-      background: linear-gradient(var(--accent) 0 0) 0 60% / 19% 46%,
-                  linear-gradient(var(--accent), var(--main)) 50% 50% / 19% 100%,
-                  linear-gradient(var(--main) 0 0) 100% 42% / 19% 67%;
-      background-repeat: no-repeat;
-      filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 38%, transparent));
-      transform: skew(-9deg);
-    }
-    & .hd p, & .quest-top p { color: #aebfd6 }
-    & :is(.panel, .quest-log, .quest-awards) {
-      background: linear-gradient(125deg, #15284167, transparent 48%) var(--panel);
+    & :is(.panel, .quest-log, .quest-stage, .quest-awards) {
       border-color: var(--border);
-      box-shadow: inset 0 1px #acdcff08, 0 12px 30px #02071224;
+      border-radius: 15px;
+      box-shadow: 0 2px 4px #152e5203, 0 7px 22px #152e5206;
     }
-    & :is(.ref, .prose a, summary) { color: var(--main); text-underline-offset: .22em }
-    & :is(.ref, .prose a, summary):hover { color: #a6eeff; text-decoration: underline }
-    & :is(.guideBody p, .prose p, .guideSteps span, details, .cxInterval) { color: #b2c3da }
-    & :is(.studyOverview li, .prose p) { line-height: 1.85 }
+    & :is(.hd, .quest-top) h1 { letter-spacing: .01em }
+    & :is(.hd, .quest-top) p { margin-top: 5px; line-height: 1.75 }
+    & .prose p, & .studyOverview li { line-height: 1.85; color: #445570 }
     &:has(.prose) { max-width: 1050px; margin-inline: auto }
     & .prose h2:not(:first-child) { padding-top: 22px; border-top: 1px solid var(--border) }
-    & code { color: var(--mint); overflow-wrap: anywhere }
-    & .response, & .nbSnapshot pre {
-      background: var(--well);
-      border: 1px solid var(--border);
-      color: #97f7df;
+    & .guideNav a:not([aria-current]) b, & .toggle a:not(.selected) { color: var(--muted) }
+    & details { color: var(--muted); line-height: 1.75 }
+    & code { overflow-wrap: anywhere }
+    & :is(.prose a, .ref, summary):hover { text-decoration: underline; text-underline-offset: .22em }
+    & .tip { background: #f1f5ff; color: #405477; border-inline-start: 3px solid #96a4ed; border-radius: 4px 9px 9px 4px }
+    & .btn { border-radius: 9px; border-color: #d0d9e9 }
+    & :is(.btn.primary, .quest-accent, .quest-darkbtn) {
+      background: var(--main);
+      border-color: transparent;
+      color: white;
     }
-    & .tip {
-      background: #112842;
-      color: #c4dcfa;
-      border-inline-start: 3px solid var(--accent);
-      border-radius: 4px 9px 9px 4px;
-    }
-    & :is(.tag, .chip) { background: #242949; color: #c5c4ff }
-    & :is(.tag.mint, .answered) { background: var(--positive); color: var(--mint) }
-    & .tag.warm { background: #38272a; color: var(--amber) }
-    & .chip {
-      background: #152d44;
-      color: #aadeff;
-      box-shadow: inset 0 0 0 1px #23435d;
-    }
-    & .chip:is(:hover, .here) { color: var(--main); box-shadow: inset 0 0 0 1px var(--main) }
-    & :is(#crossCases, .studyExample) mark {
-      background: #145156;
-      color: #a3ffec;
-      border-radius: 4px;
-    }
-
-    /* Inputs, navigation and keyboard focus. */
-    & :is(input:not([type=checkbox], [type=range]), select, textarea) {
-      color: var(--navy);
-      background-color: var(--well);
-      border-color: #36506c;
-      transition: border-color .16s, box-shadow .16s;
-    }
-    & :is(input, textarea)::placeholder { color: #869bb6; opacity: 1 }
-    & :is(input:not([type=checkbox], [type=range]), select, textarea):enabled:hover {
-      border-color: #587b99;
-    }
-    & :is(input:not([type=checkbox], [type=range]), select, textarea):enabled:focus {
-      border-color: var(--main);
-      box-shadow: 0 0 0 3px #51d9ff24;
-      outline: 2px solid transparent;
-      outline-offset: 2px;
-    }
-    & :is(input[type=range], input[type=checkbox]) {
-      background: transparent;
-      cursor: pointer;
-      box-shadow: none;
-      accent-color: var(--mint);
-    }
+    & :is(.btn.primary, .quest-accent, .quest-darkbtn):not(:disabled):hover { background: #3446b9; color: white }
+    & :is(input, select, textarea) { border-color: #c4d0e2 }
+    & :is(input, textarea)::placeholder { color: #66778e; opacity: 1 }
+    & :is(input, select, textarea):disabled { color: var(--muted); background: var(--soft) }
+    & :is(input, select, textarea):focus { border-color: var(--main); box-shadow: none }
     & :focus-visible { outline: 2px solid var(--main); outline-offset: 3px }
     & :is(.rank, [data-edit], [data-entry]):focus-visible { outline-offset: -2px }
-    & :is(input, textarea, select):disabled { color: var(--muted); opacity: .8 }
-    & :is(.btn, .quest-btn, .cxPairs button, .studyPairs button) {
-      background: var(--raised);
-      border: 1px solid #334968;
-      box-shadow: inset 0 1px #b9e5ff08;
-      color: #d5e5fb;
-    }
-    & :is(.btn, .quest-btn, .cxPairs button, .studyPairs button):not(:disabled):hover {
-      background: #17364d;
-      border-color: #4fa7ce;
-      box-shadow: 0 3px 16px #0abfff15;
-      color: #b4efff;
-    }
-    & :is(.btn.primary, .quest-btn.quest-accent, .quest-btn.quest-darkbtn) {
-      background: linear-gradient(106deg, #65e5ff, #52e9d2);
-      border-color: transparent;
-      color: #041c2b;
-      font-weight: 680;
-      box-shadow: 0 4px 18px #25dcff17;
-    }
-    & :is(.btn.primary, .quest-btn.quest-accent, .quest-btn.quest-darkbtn):not(:disabled):hover {
-      color: #031322;
-      background: linear-gradient(106deg, #9cefff, #75f8e2);
-      box-shadow: 0 4px 21px #3adaff38;
-    }
-    & .toggle { background: var(--well) }
-    & .toggle a { color: var(--muted) }
-    & .toggle a:hover { color: var(--navy) }
-    & .toggle .selected { color: var(--main); background: var(--active); box-shadow: inset 0 0 0 1px #28536b }
 
-    /* Data tables share row, column and selection cues. */
+    /* Keep tabular data aligned and the chosen row distinct from hover. */
     & :is(.scroller, .lxFigureFrame, #crossMatrix, .spRanks, .scores) { overscroll-behavior-inline: contain }
-    & :is(.tabular, #crossMatrix) :is(td, th) { border-color: var(--border) }
-    & :is(.tabular, #crossMatrix) thead th { color: #b7c9df; background: #152740 }
-    & .tabular tbody tr:hover { background: #13253b }
-    & :is(.metrics > div, .guideSteps, .guideSteps label, .nbLinks, .cxDesign dl > div) { border-color: var(--border) }
-    & .metrics strong { color: var(--navy); letter-spacing: -.015em }
-    & .metrics > div:first-child strong { color: var(--accent) }
-    & .metrics small:first-child { color: #c4d1e4 }
-    & .meter { background: #26384f }
-    & .meter i { background: linear-gradient(90deg, #818eff, #61d6ff) }
-
-    /* Cross-corpus setup, matrix, and paired comparisons. */
-    & .cxDesign > div:last-child {
-      background: radial-gradient(ellipse at 100% 0, #18405277, transparent 62%), var(--well);
-      border: 1px solid var(--border);
+    & :is(.tabular, #crossMatrix) :is(td, th) { border-color: #e1e7f0; line-height: 1.65 }
+    & :is(.tabular, #crossMatrix) thead th { background: #f0f4fa; color: #455875 }
+    & .tabular tbody tr:is(:hover, :focus-within) { background: var(--soft) }
+    & .rank span, & .rank b:first-child { color: var(--muted) }
+    & .rank b:last-child, & #guideProgress, & #prob { color: #076e61 }
+    & .rank.current, & .guideNav a[aria-current], & #nbHistory button[aria-pressed=true] {
+      background: var(--selected);
+      color: #3346b1;
+      box-shadow: inset 3px 0 var(--main);
     }
-    & .cxDesign dt { color: #95dfff }
-    & .cxDesign dl > div:last-child dt { color: var(--mint) }
-    & .cxDesign dl > div:nth-last-child(2) dt { color: var(--violet) }
+    & .rank.current .meter i, & #crossMatrix td:last-child i { background: var(--mint) }
+    & .trace { background: var(--soft); border: 1px solid var(--border) }
+    & .trace polyline { stroke: var(--main); stroke-linejoin: round }
+    & .cxDesign > div:last-child { background: var(--soft); border: 1px solid var(--border) }
+    & .cxDesign dl > div:last-child dt { color: #076e61 }
     & #crossMatrix {
       & small { white-space: nowrap }
-      & th:first-child { background: var(--panel) }
-      & thead th:first-child { background: #152740 }
-      & thead th:last-child { color: var(--mint) }
-      & td:last-child { background: #0d292f }
-      & td:last-child strong { color: var(--mint) }
-      & .cxDemo > * { border-color: #405470 }
-      & .cxDemo i { background: #8299b5 }
-      & tr:not(.cxDemo) td:last-child i { background: #47d9ba }
-      & tr.cxActive > * { background: #132f49 }
-      & tr.cxActive th:first-child {
-        background: #132f49;
-        box-shadow: inset 3px 0 var(--main);
-      }
-      & tr.cxActive button { color: #90eaff }
-      & tr.cxActive i { background: var(--main) }
-      & tr.cxActive td:last-child { background: #103c42 }
-      & tbody tr:hover td { box-shadow: inset 0 -2px #81daff59 }
+      & thead th:last-child { color: #00695f }
+      & .cxDemo > * { border-color: #afc0de }
+      & .cxActive th:first-child { box-shadow: inset 3px 0 var(--mint) }
+      & .cxActive button { color: #076e61 }
+      & .cxActive td:last-child { background: #d7f2ec }
+      & tbody tr:hover td { box-shadow: inset 0 -2px #a9b6ed }
     }
-    & :is(.cxAnswers, .cxScores, #studyEditor, .guideAnswer, .nbScores > div) {
-      background: var(--well);
-      border: 1px solid var(--border);
-    }
-    & .cxScores > div:nth-child(2) strong, & .cxTest strong, & #crossTests b { color: var(--mint) }
-    & .cxTest { background: var(--positive); border: 1px solid #1b4a50 }
-    & .lxFigureFrame { background: white; color-scheme: light }
-
-    /* Paired study. Bar segments and swatches use the same three colors. */
-    & #studyStatus.studyError, & #nbDelete { color: #ffa698 }
-    & .studyExample {
-      background: linear-gradient(100deg, #133041, #112537);
-      border-inline-start: 3px solid var(--mint);
-      color: var(--navy);
-    }
-    & .studyDelta strong { color: var(--mint) }
-    & .studyBar > div, & .studyLegend span::before { background: #516681 }
-    & .studyBar i:first-child, & .studyLegend span:first-child::before { background: var(--mint) }
-    & .studyBar i:last-child, & .studyLegend span:last-child::before { background: var(--amber) }
-    & .studyPairs button[data-outcome=gain] strong { color: var(--mint) }
-    & .studyPairs button[data-outcome=loss] strong { color: var(--amber) }
-    & #studyTable summary:not(:hover) { color: var(--ink) }
+    & .studyOverview .studyExample { background: #edf8f6; color: var(--navy) }
+    & .studyPairs button[data-outcome=gain] strong { color: #076e61 }
+    & .studyPairs button[data-outcome=loss] strong { color: #a84a24 }
     & #studyTable summary::marker { color: var(--main) }
 
-    /* Evidence, probability ranking, and convergence. */
-    & .rank { border-color: var(--border); border-radius: 7px }
-    & .rank span { color: var(--muted) }
-    & .rank b:first-child { color: var(--muted); font-weight: 500 }
-    & .rank b:last-child { color: var(--main) }
-    & .rank:hover, & .guideNav a:hover, & #nbHistory button:hover { background: #162941; color: var(--navy) }
-    & .rank.current, & .guideNav a[aria-current], & #nbHistory button[aria-pressed=true] {
-      background: linear-gradient(100deg, var(--active), #12263c);
-      box-shadow: inset 3px 0 var(--main);
-      color: #b3f3ff;
-    }
-    & .rank.current .meter i { background: var(--mint) }
-    & #prob, & #verdict > .line:first-child strong { color: var(--mint) }
-    & .hop, & .trace {
-      background: radial-gradient(#24445d 1px, transparent 1px) 0 0 / 16px 16px, var(--well);
-      border: 1px solid var(--border);
-    }
-    & .hop .ref {
-      background: #10313a;
-      border: 1px solid #23505c;
-      border-radius: 7px;
-      color: #9cfae9;
-      padding: 5px 10px;
-    }
-    & .trace path { stroke: #39546f }
-    & .trace polyline {
-      stroke: var(--mint);
-      stroke-linejoin: round;
-      filter: drop-shadow(0 0 4px #51d9ff55);
-    }
-
-    /* Notebook and guide. */
-    & .nbScores > div:nth-child(2) { color: var(--main); background: #112d43 }
-    & .nbScores > div:last-child { color: var(--mint); background: var(--positive) }
-    & .guideNav b { color: var(--muted) }
-    & .guideNav a[aria-current] b { color: var(--main) }
-    & .guideSteps input:checked + span b, & #guideProgress { color: var(--mint) }
-    & .guideSteps label:hover b { color: #8ce7ff }
-
-    /* Quest controls and dialogs surround a graph with its own coordinate space. */
-    & .quest {
-      --qline: var(--border);
-      --qnavy: var(--navy);
-      --qsoft: var(--muted);
-      --qgreen: var(--mint);
-      --qviolet: var(--violet);
-      background: transparent;
-      color: var(--ink);
-      overflow: visible;
-    }
-    & .quest-inner { padding: 0; max-width: none }
-    & .quest-stage { border: 1px solid #2a4562 }
-    & .quest-goal { background: linear-gradient(116deg, #24284e, #182441); border-color: #333d67 }
-    & .quest-goal button, & .quest-awards > div strong { color: var(--navy) }
-    & .quest-goal button svg { color: var(--violet) }
-    & :is(.quest-goal p, .quest-modalbody p, .quest-en, .quest-key) { color: #becce0 }
-    & .quest-key:hover, & .quest-latest .quest-key { color: var(--mint) }
-    & .quest-track i { background: #304561 }
-    & .quest-track .quest-litbar { background: var(--mint) }
-    & .quest-mark::before { background: #678098; box-shadow: 0 0 0 3px var(--panel) }
-    & .quest-mark:not(:first-child)::after { background: #425976 }
-    & .quest-latest::before { background: var(--mint); box-shadow: 0 0 0 4px #53eed320 }
-    & :is(.quest-step, .quest-awards > div span, .quest-badge small, .quest-levels span) { color: var(--muted) }
-    & .quest-stat { color: #ffdc95; background: #392d20 }
-    & .quest-badge i { color: #99aec9; background: var(--raised); border-color: #334866 }
-    & .quest-got i, & .quest-levels button:is(:hover, .quest-this) {
-      color: var(--mint);
-      background: var(--positive);
-      border-color: #44afaa;
-    }
-    & .quest-dialog { color: var(--navy); background: var(--panel); border: 1px solid #355174 }
-    & .quest-dialog::backdrop { background: #020813af; backdrop-filter: blur(6px) }
-    & .quest-modalhead { background: var(--raised) }
-    & .quest-levels small { color: #ffdc95 }
-    & .quest-modalbody .quest-controls { flex-wrap: wrap }
-
     @media (max-width: 970px) {
-      & #crossMatrix th:first-child { box-shadow: 3px 0 8px #02091560 }
-      & #crossMatrix .cxActive th:first-child { box-shadow: inset 3px 0 var(--main), 3px 0 8px #02091560 }
+      & #crossMatrix th:first-child { box-shadow: 3px 0 8px #26416614 }
+      & #crossMatrix .cxActive th:first-child { box-shadow: inset 3px 0 var(--mint), 3px 0 8px #26416614 }
       & #crossMatrix :is(td, th) { padding-inline: 9px }
     }
     @media (max-width: 620px) {
@@ -313,7 +146,6 @@
       & #verdict :is(td, th) { padding-inline: 7px }
     }
     @media (prefers-reduced-motion: no-preference) {
-      & :is(.hd, .quest-top) h1::before { animation: research-signal .65s ease-out }
       & :is(.trace polyline, .studyBar > div) { animation: research-reveal .62s ease-out }
       & :is(.studyDelta, .cxScores, .cxTest, .metrics, .hop, .nbSnapshot, .quest-dialog[open]) {
         animation: entry .28s ease-out;
@@ -321,7 +153,6 @@
       & .btn .ic, & .ref .ic { transition: transform .2s }
       & .btn.primary:not(:disabled):hover .ic, & .ref:hover .ic { transform: translateX(3px) }
       & :is(.btn, .chip, .cxPairs button, .studyPairs button):not(:disabled):active { transform: scale(.975) }
-      & :is(#crossRun, #submitWsd, #calc):disabled { animation: research-busy 1.3s ease-in-out infinite alternate }
     }
     @media (forced-colors: active) {
       & :is(.rank.current, .guideNav a[aria-current], .toggle .selected, button[aria-pressed=true]) {
@@ -341,18 +172,10 @@
   }
 }
 
-@keyframes research-signal {
-  from { transform: skew(-9deg) scaleY(.25) }
-  45% { transform: skew(-9deg) scaleY(1.16) }
-}
 @keyframes research-reveal {
   from { clip-path: inset(0 100% 0 0) }
   to { clip-path: inset(0) }
 }
-@keyframes research-busy {
-  to { opacity: .8 }
-}
-
 @media print {
   #view .surface:not(.home) {
     color-scheme: light;
@@ -378,6 +201,5 @@
     & :is(tr, .rank, .lxFigureFrame, .cxScores, .metrics) { break-inside: avoid }
     & :is(.meter, .studyBar, .studyLegend, .quest-stage) { print-color-adjust: exact }
     & .response { color: #18283e; background: white }
-    & .hop :is(a, small) { color: #192c53 }
   }
 }

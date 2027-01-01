@@ -34,6 +34,7 @@ def check(browser, url, mobile):
     assert js("!showCross && !crossPairs.length && !document.querySelector('.atlas-cross')")
     if not mobile:
         assert js("nodes.length===17")
+    assert js("getComputedStyle(document.documentElement).colorScheme==='light'")
     # Only the selected node gets a steady halo, with no ambient animation.
     assert js("""[...document.querySelectorAll('.node')].every(n=>{
         const glow=getComputedStyle(n.querySelector('.face')).filter!=='none'
@@ -81,6 +82,8 @@ def check(browser, url, mobile):
         assert len(graph.findall(".//{*}edge")) == len(rows)
         svg = ET.fromstring(export("svg"))
         assert len(svg.findall(".//{*}path[@class='atlas-cross']")) == arcs
+        assert len(svg.findall(".//{*}circle[@class='aura']")) == 1
+        assert len(svg.findall(".//{*}circle[@filter='url(#selectionGlow)']")) == 1
         assert export("png").startswith(b"\x89PNG")
     click("#spaceBtn")
     page.wait_for_selector("#orbit canvas")
