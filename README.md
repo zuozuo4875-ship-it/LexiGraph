@@ -1,6 +1,6 @@
-# LexiGraph 3.5.0 · 词义与语义网络研究工作台
+# LexiGraph 3.6.0 · 词义与语义网络研究工作台
 
-[English](README_EN.md) · [GitHub](https://github.com/zuozuo4875-ship-it/LexiGraph) · [Gitee](https://gitee.com/minizuo/lexigraph) · [发行包](https://github.com/zuozuo4875-ship-it/LexiGraph/releases/tag/v3.5.0) · [科研手册 PDF](docs/guide-3.5.pdf) · [版本记录](CHANGELOG.md)
+[English](README_EN.md) · [GitHub](https://github.com/zuozuo4875-ship-it/LexiGraph) · [Gitee](https://gitee.com/minizuo/lexigraph) · [当前源码 ZIP](https://github.com/zuozuo4875-ship-it/LexiGraph/archive/refs/heads/main.zip) · [历史发行包](https://github.com/zuozuo4875-ship-it/LexiGraph/releases) · [科研手册 PDF](docs/guide-3.5.pdf) · [版本记录](CHANGELOG.md)
 
 **原创代码采用 [MIT](LICENSE)**。词库、数据与依赖各自保留[原有许可](THIRD_PARTY_NOTICES.md)。含 ALLamended 原文的研究材料仅限非商业使用。
 
@@ -24,7 +24,11 @@
 
 ## 探索词义网络
 
-在首页切换“河岸”和“银行”，点亮对应语境。按 `/` 可查找其他词。也可以从[森林图谱](https://zuozuo4875-ship-it.github.io/LexiGraph/atlas.html?sense=forest.n.01)开始，选择“扩展邻域”与“交叉边”，点击节点计数逐条核验 WordNet 原始指针。支持 2D、3D 和五种格式导出。详见[图谱操作与证据说明](docs/atlas.md)。
+在首页切换“河岸”和“银行”，观察语境如何影响词义。打开 [bank 的词条](https://zuozuo4875-ship-it.github.io/LexiGraph/atlas.html?sense=bank.n.01)，按词性筛选 18 个义项。按 `/` 输入“银行”可以反查英文。117,659 个 WordNet 义项均配有中文短译和释义，原有的 48,247 条例句也可中英对照。多数释义由机器翻译，引用前请核对英文和词义编号。[词典用法与数据来源](docs/dictionary.md)
+
+从[森林图谱](https://zuozuo4875-ship-it.github.io/LexiGraph/atlas.html?sense=forest.n.01)单击 tree，沿“包含成员”再找 oak。用“分层词表”定位节点，选择“扩展邻域”与“交叉边”核对 WordNet 原始指针。支持 2D、3D 和五种格式导出。[图谱操作与证据说明](docs/atlas.md)
+
+![森林、树木与橡树的关系及树木的双语词条](docs/selection.png)
 
 版本与词库指纹已分开。严格复核使用 `python -B scripts/cross.py --verify cross-report.json`，跨版本排查可改用 `--compare`。[从导出到复核](docs/experiments.md)
 

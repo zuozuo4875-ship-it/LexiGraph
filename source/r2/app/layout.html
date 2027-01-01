@@ -21,7 +21,7 @@
     <g fill="#4d4cbf"><circle cx="40" cy="34" r="4.6"/><circle cx="24" cy="43" r="4.1"/></g>
   </svg><strong>LexiGraph</strong>
 </button><span id="brand2">研究版</span>
-<div id="find"><form id="searchbox" autocomplete="off"><i data-i="search"></i><input id="query" placeholder="搜索英文单词或中文词条" maxlength="120" aria-label="搜索英文单词或中文词条" spellcheck="false" enterkeyhint="search"><kbd>/</kbd><button id="clear" type="button" title="清空" hidden><i data-i="close"></i></button></form>
+<div id="find"><form id="searchbox" role="search" autocomplete="off"><i data-i="search"></i><input id="query" placeholder="中英查词" maxlength="120" aria-label="搜索英文单词或中文词条" role="combobox" aria-controls="results" aria-expanded="false" aria-autocomplete="list" spellcheck="false" enterkeyhint="search"><kbd>/</kbd><button id="clear" type="button" title="清空" hidden><i data-i="close"></i></button></form>
 <div id="results" class="panel" hidden></div></div>
 <nav><button id="book" title="我的收藏"><i data-i="star"></i><span>收藏</span></button><button id="export" title="导出图谱"><i data-i="download"></i><span>导出</span></button><div class="sep"></div><button id="screen" title="全屏"><i data-i="full"></i></button><button id="help" title="使用帮助"><i data-i="help"></i></button></nav>
 </header>
@@ -35,7 +35,7 @@
 <div class="bar depth" role="group" aria-label="展开深度"><button data-d="1" aria-label="展开 1 层">1 层</button><button data-d="2" aria-label="展开 2 层">2 层</button><button data-d="3" aria-label="展开 3 层">3 层</button></div>
 <button id="filter" class="bar" title="筛选关系"><i data-i="sliders"></i><span>关系筛选</span><i data-i="down"></i></button>
 </div>
-<div id="views" class="bar"><button id="spaceBtn" title="切换到三维视图">3D</button><div class="sep"></div><button id="language" title="切换中文注释">中 / EN</button><div class="sep"></div><button id="redo" title="重新布局"><i data-i="reset"></i></button></div>
+<div id="views" class="bar"><button id="spaceBtn" title="切换到三维视图">3D</button><div class="sep"></div><button id="language" title="显示中英双语释义">中 / EN</button><div class="sep"></div><button id="redo" title="重新布局"><i data-i="reset"></i></button></div>
 <div id="legend"></div>
 <div id="zoom" class="bar"><button id="plus" title="放大"><i data-i="plus"></i></button><button id="pct" title="实际大小"></button><button id="minus" title="缩小"><i data-i="minus"></i></button><div></div><button id="fit" title="适应画布"><i data-i="fit"></i></button></div>
 <div id="hint"><i data-i="pointer"></i>单击展开　·　双击聚焦　·　拖动调整位置</div>

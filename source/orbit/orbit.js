@@ -24,7 +24,7 @@ const Orbit=(()=>{
   control.type='button';host.replaceChildren(cv,tip,control);
   const root=nodes[0],same=old?.key===root.id+'|'+root.w;
   const state={key:root.id+'|'+root.w,q:same?old.q:[1,0,0,0],phase:same?old.phase:0,dx:same?old.dx:0,dy:same?old.dy:0,scale:same?old.scale:1};
-  let points=[],drawn=[],boxes=[],sel=opts.selected??root.uid,W=0,H=0,dpr=1,compact=false,
+  let points=[],drawn=[],boxes=[],controls=[],sel=opts.selected??root.uid,W=0,H=0,dpr=1,compact=false,
       hover=null,tipTimer,clickTimer,frame=0,tPrev=0,dirty=true,drag=false,gesture=false,prevDown=null,
       lastTap=null,zoomGap=0,velocity=null,open=true,cx=0,cy=0,worldRadius=1,screenScale=1;
   const byUid=new Map(),pointers=new Map();
@@ -34,7 +34,7 @@ const Orbit=(()=>{
     const parent=byUid.get(n.par),clr=opts.palette?.[n.k]?.[1]||'#4556cc',angle=Math.atan2(n.y-root.y,n.x-root.x);
     const z=parent?(parent.xyz[2]*.78+Math.sin(angle*2.6+n.uid*2.4+1.5)*115+Math.cos(n.id*.075)*54):0;
     const xyz=[n.x-root.x,n.y-root.y,z];worldRadius=Math.max(worldRadius,Math.hypot(...xyz));
-    const p={n,parent,xyz,rgb:clr.slice(1).match(/../g).map(x=>parseInt(x,16)),word:n.w,zh:opts.bilingual?Z[n.id]?.[0]||'':''};
+    const p={n,parent,xyz,rgb:clr.slice(1).match(/../g).map(x=>parseInt(x,16)),word:n.w,zh:opts.bilingual?gloss(n.id):''};
     points.push(p);byUid.set(n.uid,p)
   }
   function resize(){
@@ -43,18 +43,28 @@ const Orbit=(()=>{
     compact=W<540||H<490;dpr=Math.min(2,window.devicePixelRatio||1)
     cv.width=Math.ceil(W*dpr);cv.height=Math.ceil(H*dpr)
     control.style.bottom=compact?'42px':'57px';
+    const origin=host.getBoundingClientRect()
+    controls=[...host.parentElement.querySelectorAll('.tools,#atlasExplore,#legend,#views,#zoom,#hint'),control]
+      .map(el=>el.getBoundingClientRect()).filter(b=>b.width&&b.height)
+      .map(b=>({left:b.left-origin.left,top:b.top-origin.top,right:b.right-origin.left,bottom:b.bottom-origin.top}))
     dirty=true;tickNow()
   }
   function project(){
     let q=mul(spin([0,1,0],.32*Math.sin(state.phase*.23)),mul(spin([1,0,0],.14*Math.sin(state.phase*.32)),state.q))
-    const pW=compact?35:75,pH=W<=490?112:compact?91:128;
+    const pW=compact?32:75,pH=W<=490?110:compact?85:108
     const proj=points.map(p=>{
       const [x,y,z]=turn(q,p.xyz),lens=1/(1-.28*z/worldRadius)
       return [x*lens,y*lens,z,lens]
     })
-    const farX=Math.max(110,...proj.map(v=>Math.abs(v[0]))),farY=Math.max(105,...proj.map(v=>Math.abs(v[1])))
-    const fit=Math.max(.05,Math.min((W/2-pW)/farX,(H/2-pH)/farY,1.53))
-    screenScale=fit*state.scale;cx=W/2+state.dx;cy=H/2+state.dy-(compact?12:10)
+    // Fit the full projected neighbourhood. Symmetric limits around the
+    // root waste half the canvas when one branch grows much further.
+    const xs=proj.map(v=>v[0]),ys=proj.map(v=>v[1])
+    const left=Math.min(-110,...xs),right=Math.max(110,...xs)
+    const top=Math.min(-105,...ys),bottom=Math.max(105,...ys)
+    const fit=Math.max(.05,Math.min((W-2*pW)/(right-left),(H-2*pH)/(bottom-top),1.53))
+    screenScale=fit*state.scale
+    cx=W/2+state.dx-(left+right)*screenScale/2
+    cy=H/2+state.dy-(top+bottom)*screenScale/2-(compact?0:10)
     points.forEach((p,i)=>{
       const [x,y,z,lens]=proj[i];p.x=cx+x*screenScale;p.y=cy+y*screenScale;p.z=z;p.lens=lens;
       p.r=(p.parent?(p.n.d===1?15:p.n.d===2?10:7.5):42)*clamp(Math.sqrt(screenScale),.75,1.5)*lens
@@ -120,57 +130,72 @@ const Orbit=(()=>{
     }
     ctx.restore()
   }
-  function label(p){
+  function label(p,tight=false){
     const isRoot=!p.parent,isActive=p===hover||p.n.uid===sel
-    const zh=p.zh,zhFont=compact?11:12;
+    const zh=p.zh,zhFont=isRoot?(compact?12:14):compact?11:tight?12:13
     let size=isRoot?(compact?17:21):clamp(Math.round((p.n.d===1?16:14)*(compact?.86:1)*p.lens),compact?11:12,18)
-    const font=(isRoot||isActive?'700 ':'600 ')+size+'px '+sans
-    ctx.font=font
-    const w=Math.min(compact?117:196,Math.max(zh?Math.min(zh.length,9)*zhFont:0,ctx.measureText(p.word).width)+10)
-    const h=size+(zh?zhFont+6:1)+4
+    if(tight)size=compact?11:12
+    const weight=isRoot||isActive?'700 ':'600 '
+    ctx.font=zhFont+'px '+sans
+    const zhWidth=zh?ctx.measureText(zh).width:0
+    ctx.font=weight+size+'px '+sans
+    // Keep short centre labels in the centre rather than leaving a blank orb.
+    if(isRoot){
+      const fit=Math.floor(size*p.r*1.65/Math.max(1,ctx.measureText(p.word).width))
+      size=clamp(fit,compact?14:16,size)
+      ctx.font=weight+size+'px '+sans
+    }
+    const width=Math.max(zhWidth,ctx.measureText(p.word).width)
+    const w=Math.min(tight?(compact?63:82):compact?130:192,width+8)
+    const h=size+(zh?zhFont+5:1)+3
     let x=p.x,y=p.y
-    if(!isRoot||w>p.r*2-4){
+    if(!isRoot||width>p.r*1.72){
       const s=p.x<cx?-1:1,side=p.y<cy?-1:1
-      const poss=[[0,1],[s,0],[0,-1],[-s,0],[s,side],[-s,-side],[s,-side],[-s,side]]
+      const poss=[[0,1],[s,0],[0,-1],[-s,0],[s,side],[-s,-side],[s,-side],[-s,side],[s,.5],[s,-.5],[-s,.5],[-s,-.5],
+                  [.5,1],[-.5,1],[.5,-1],[-.5,-1]]
       let best=Infinity
       for(let i=0;i<poss.length;i++){
         const [a,b]=poss[i],px=p.x+a*(p.r+w/2+5),py=p.y+b*(p.r+h/2+4)
         let cost=i*1.5
         if(px-w/2<5||px+w/2>W-5||py-h/2<4||py+h/2>H-4)cost+=500
-        if(py-h/2<(W<=490?94:compact?51:68))cost+=220
-        if(py+h/2>H-(compact?145:195)&&px+w/2>W-(compact?48:75))cost+=190
-        if(py+h/2>H-(compact?82:96)&&Math.abs(px-W/2)<57+w/2)cost+=165
-        if(py+h/2>H-(compact?55:165)&&px-w/2<(compact?340:140))cost+=115
+        if(cost>=best)continue
+        if(controls.some(b=>px+w/2>b.left&&px-w/2<b.right&&py+h/2>b.top&&py-h/2<b.bottom))cost+=240
         const vx=p.parent?.x-p.x,vy=p.parent?.y-p.y
         if(a*vx+b*vy>.78*Math.hypot(vx,vy))cost+=3.5
         for(const q of points)if(q!==p){
+          if(cost>=best)break
           const dx=Math.max(Math.abs(px-q.x)-w/2,0),dy=Math.max(Math.abs(py-q.y)-h/2,0)
           if(dx*dx+dy*dy<(q.r+4)**2)cost+=200
+          else if(q.parent){
+            const vx=q.parent.x-q.x,vy=q.parent.y-q.y
+            const dot=clamp(((px-q.x)*vx+(py-q.y)*vy)/(vx*vx+vy*vy||1),0,1)
+            if(Math.abs(px-q.x-vx*dot)<w/2&&Math.abs(py-q.y-vy*dot)<h/2)cost+=12
+          }
         }
         for(const b of boxes)if(Math.abs(px-b.x)<(w+b.w)/2+4&&Math.abs(py-b.y)<(h+b.h)/2+3)cost+=200
         if(cost<best){best=cost;x=px;y=py}
         if(best===0)break
       }
-      if(best>=200&&!isRoot&&!isActive)return
+      if(best>=200&&!isRoot&&!isActive){
+        if(!tight&&(size>12||w>63))label(p,true)
+        return
+      }
     }
     boxes.push({x,y,w,h,p})
     ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round'
     ctx.globalAlpha=pathLit(p)?1:.7
     const inside=isRoot&&x===p.x&&y===p.y
-    const text=(s,sizeY,col)=>{
+    const text=(label,sizeY,col,cn=false)=>{
+      const s=fitLabel(label,w-4,t=>ctx.measureText(t).width,cn)
       if(x!==p.x||y!==p.y){
         ctx.strokeStyle='#f6f8fcf0';ctx.lineWidth=4;ctx.strokeText(s,x,sizeY,w-4)
       }
       ctx.fillStyle=col;ctx.fillText(s,x,sizeY,w-4)
     }
-    let word=p.word
-    if(ctx.measureText(word).width>1.18*(w-4)){
-      while(word.length>2&&ctx.measureText(word).width>w-4)word=word.slice(0,-2)+'…'
-    }
-    text(word,y-(zh?zhFont*.6:0),inside?'#fff':isActive?'#263997':opts.palette?.[p.n.k]?.[3]||'#243451')
+    text(p.word,y-(zh?zhFont*.6:0),inside?'#fff':isActive?'#263997':opts.palette?.[p.n.k]?.[3]||'#243451')
     if(zh){
       ctx.font=zhFont+'px '+sans
-      text(zh.length>9?zh.slice(0,8)+'…':zh,y+size*.65,inside?'#eef2ff':'#465874')
+      text(zh,y+size*.65,inside?'#eef2ff':'#394b67',true)
     }
     ctx.restore()
   }
@@ -181,7 +206,7 @@ const Orbit=(()=>{
     project()
     opts.crossPairs?.forEach(crossLine);drawn.forEach(line);drawn.forEach(orb)
     boxes=[];const priority=p=>!p.parent?1000:p===hover?800:p.n.uid===sel?500:80-20*p.n.d+p.lens
-    points.slice().sort((a,b)=>priority(b)-priority(a)).forEach(label)
+    points.slice().sort((a,b)=>priority(b)-priority(a)).forEach(p=>label(p))
     dirty=false
   }
   function tickNow(){
@@ -218,9 +243,15 @@ const Orbit=(()=>{
       const h=doc.createElement('strong'),small=doc.createElement('div'),f=doc.createElement('div')
       h.style.fontSize='16px';h.textContent=p.word+' '+p.zh;
       small.style.cssText='color:#525f95;margin:3px 0'
-      small.textContent=[p.n.relation||'中心词',S[p.n.id][0]].join(' · ')
+      small.textContent=[p.n.relation||'中心词',S[p.n.id][0],opts.bilingual&&sourceZh(p.n.id)].filter(Boolean).join(' · ')
       f.textContent=S[p.n.id][3].slice(0,240)
-      tip.replaceChildren(h,small,f);tip.style.display='block'
+      tip.replaceChildren(h,small)
+      if(opts.bilingual){
+        const cn=doc.createElement('div')
+        cn.lang='zh-Hans';cn.textContent=meaningZh(p.n.id)
+        tip.append(cn)
+      }
+      tip.append(f);tip.style.display='block'
       tip.style.left=clamp(p.x+20,8,W-tip.offsetWidth-8)+'px'
       tip.style.top=clamp(p.y+20+tip.offsetHeight>H?p.y-tip.offsetHeight-20:p.y+20,8,H-tip.offsetHeight-8)+'px'
     },275)
@@ -243,14 +274,22 @@ const Orbit=(()=>{
     const [p,q]=pointers.values()
     return {x:(p.x+q.x)/2,y:(p.y+q.y)/2,d:Math.max(1,Math.hypot(q.x-p.x,q.y-p.y))}
   }
-  function zoom(factor,x=W/2,y=H/2-10){
+  function zoom(factor,x=W/2,y=H/2-(compact?0:10)){
     tipOff()
     const v=clamp(state.scale*factor,.35,5),k=v/state.scale
     state.dx=(state.dx+W/2-x)*k+x-W/2
-    state.dy=(state.dy+H/2-10-y)*k+y-H/2+10
+    const centerY=H/2-(compact?0:10)
+    state.dy=(state.dy+centerY-y)*k+y-centerY
     state.scale=v;opts.onZoom?.(v);redraw()
   }
   function fit(){state.q=[1,0,0,0];state.phase=0;state.dx=state.dy=0;state.scale=1;velocity=null;opts.onZoom?.(1);tipOff()}
+  function focus(uid){
+    const p=byUid.get(uid)
+    if(!p)return
+    sel=uid;velocity=null;tipOff()
+    project()
+    state.dx+=W/2-p.x;state.dy+=H/2-p.y
+  }
   cv.oncontextmenu=e=>e.preventDefault()
   cv.onpointerdown=e=>{
     if(e.button!==0&&e.button!==2)return
@@ -313,7 +352,7 @@ const Orbit=(()=>{
   update();resize();opts.onZoom?.(state.scale)
   const observer=new ResizeObserver(resize);observer.observe(host)
   return {
-    state,fit,zoom,
+    state,fit,zoom,focus,
     select:(uid)=>{if(byUid.has(uid)){sel=uid;redraw()}},
     snapshot:()=>new Promise((res,rej)=>{if(dirty)render();cv.toBlob(blob=>blob?res(blob):rej(Error('无法导出当前画面')),'image/png')}),
     stop(){open=false;observer.disconnect();clearTimeout(tipTimer);clearTimeout(clickTimer);cancelAnimationFrame(frame);cv.remove();tip.remove();control.remove()}
@@ -325,5 +364,5 @@ const Orbit=(()=>{
    if(!nodes?.length)return
    current=setup(container,nodes,S,Z,onSelect,onFocus,options,prev)
  }
- return {open,close,fit:()=>current?.fit(),zoom:(factor)=>current?.zoom(factor),snapshot:()=>current?.snapshot(),select:uid=>current?.select(uid)}
+ return {open,close,fit:()=>current?.fit(),focus:uid=>current?.focus(uid),zoom:(factor)=>current?.zoom(factor),snapshot:()=>current?.snapshot(),select:uid=>current?.select(uid)}
 })();

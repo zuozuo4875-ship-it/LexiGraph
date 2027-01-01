@@ -24,6 +24,8 @@
 !source/zh/
 !source/wn/LICENSE.txt
 !source/zh/LICENSE.txt
+!source/zh/dictionary.gz
+!source/zh/NOTICES.txt
 !run.py
 !LexiGraph-Research.html
 **/__pycache__/

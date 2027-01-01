@@ -19,6 +19,15 @@ def check(browser, url, mobile):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("request", lambda r: errors.append(r.url) if r.url.startswith("http") else None)
+    # Record only visible canvas labels, not the offscreen text measurement
+    # canvas. This catches 3D regressions that leave the SVG layer intact.
+    page.add_init_script("""{
+        const proto = CanvasRenderingContext2D.prototype, draw = proto.fillText;
+        proto.fillText = function (s, ...args) {
+            if (this.canvas.closest('#orbit')) (this.canvas.rendered ??= new Set()).add(s);
+            return draw.call(this, s, ...args);
+        };
+    }""")
     page.goto(url)
     page.wait_for_selector("#busy[hidden]", state="attached", timeout=20000)
     js, click = page.evaluate, page.click
@@ -29,12 +38,34 @@ def check(browser, url, mobile):
             click(f'[data-ext="{ext}"]')
         return download.value.path().read_bytes()
 
+    def bilingual_nodes():
+        assert js(r"""bilingual && nodes.every(n=>{
+            const g=document.getElementById('n'+n.uid)
+            const rendered=lang=>[...g.querySelectorAll('text[lang="'+lang+'"]')]
+                .filter(t=>t.getComputedTextLength()>0).map(t=>t.textContent).join('')
+            return rendered('en') && /\p{Script=Han}/u.test(rendered('zh-Hans')) &&
+                g.getAttribute('aria-label').includes(gloss(n.id)) &&
+                /\p{Script=Han}/u.test(meaningZh(n.id)) &&
+                g.querySelector('desc').textContent.includes(meaningZh(n.id))
+        })""")
+
     # Default map remains a tree. A known concept with non-tree edges is
     # accessible even from a sparse neighbourhood on a small screen.
     assert js("!showCross && !crossPairs.length && !document.querySelector('.atlas-cross')")
     if not mobile:
         assert js("nodes.length===17")
     assert js("getComputedStyle(document.documentElement).colorScheme==='light'")
+    bilingual_nodes()
+    click("#atlasList")
+    assert page.locator("#atlasRows button").count() == js("nodes.length")
+    page.fill("#atlasDirectory input", "橡树")
+    page.locator("#atlasRows button").filter(has_text="oak").first.click()
+    assert js("!modal.open && chosen().w==='oak' && document.querySelectorAll('#edges .on-path').length===2")
+    click("#fit")
+    click("#language")
+    assert js("!bilingual && !document.querySelector('#nodes text[lang=zh-Hans]')")
+    click("#language")
+    bilingual_nodes()
     # Only the selected node gets a steady halo, with no ambient animation.
     assert js("""[...document.querySelectorAll('.node')].every(n=>{
         const glow=getComputedStyle(n.querySelector('.face')).filter!=='none'
@@ -50,6 +81,7 @@ def check(browser, url, mobile):
     assert js("S[root().id][0]==='cat.n.01' && showCross && crossPairs.length>0")
     original = js("nodes.map(n=>[n.uid,n.x,n.y])")
     click("#growAtlas")
+    bilingual_nodes()
     assert js("nodes.map(n=>[n.uid,n.x,n.y])")[:len(original)] == original
     assert js("nodes.length") > len(original)
     assert js("""visibleCrossPairs().every(({a,b,edges})=>
@@ -73,14 +105,35 @@ def check(browser, url, mobile):
     click("#fit")
     if not mobile:
         data = json.loads(export("json"))
+        by_uid = {node["uid"]: node for node in data["nodes"]}
+        assert len(by_uid) == js("nodes.length")
+        assert all(n["chinese"] and n["definition_zh"] and n["definition_zh_source"]
+                   and n["depth"] >= 0 for n in data["nodes"])
         assert [e for e in data["edges"] if e["role"] == "cross"] == [
             dict(e, role="cross") for e in evidence]
         rows = list(csv.DictReader(io.StringIO(export("csv").decode("utf-8-sig"))))
         assert len(rows) == len(data["edges"])
         assert sum(r["role"] == "cross" for r in rows) == len(evidence)
+        for row, edge in zip(rows, data["edges"], strict=True):
+            for end in ("source", "target"):
+                n = by_uid[edge[end]]
+                assert row[end + "_zh"] == " / ".join(n["chinese"])
+                assert row[end + "_definition_zh"] == n["definition_zh"]
+                assert row[end + "_definition_zh_source"] == n["definition_zh_source"]
         graph = ET.fromstring(export("graphml"))
         assert len(graph.findall(".//{*}edge")) == len(rows)
+        assert len(graph.findall(".//{*}node")) == len(by_uid)
+        for element in graph.findall(".//{*}node"):
+            n = by_uid[int(element.get("id")[1:])]
+            assert element.find('{*}data[@key="gloss_zh"]').text == n["definition_zh"]
+            assert element.find('{*}data[@key="gloss_zh_source"]').text == n["definition_zh_source"]
+            assert int(element.find('{*}data[@key="depth"]').text) == n["depth"]
         svg = ET.fromstring(export("svg"))
+        groups = svg.findall(".//{*}g[@data-uid]")
+        assert len(groups) == len(by_uid)
+        for group in groups:
+            assert group.find('.//{*}text[@lang="zh-Hans"]') is not None
+            assert by_uid[int(group.get("data-uid"))]["definition_zh"] in group.find("{*}desc").text
         assert len(svg.findall(".//{*}path[@class='atlas-cross']")) == arcs
         assert len(svg.findall(".//{*}circle[@class='aura']")) == 1
         assert len(svg.findall(".//{*}circle[@filter='url(#selectionGlow)']")) == 1
@@ -89,6 +142,16 @@ def check(browser, url, mobile):
     page.wait_for_selector("#orbit canvas")
     assert page.locator("#orbit button").get_attribute("aria-pressed") == "false"
     assert js("Lab.is3D() && document.querySelector('#orbit canvas').width>0")
+    page.wait_for_function("document.querySelector('#orbit canvas').rendered?.has(gloss(root().id))")
+    click("#atlasList")
+    page.fill("#atlasDirectory input", "cat.n.01")
+    page.press("#atlasDirectory input", "Enter")
+    assert js("Lab.is3D() && !modal.open && chosen()===root()")
+    click("#language")
+    page.wait_for_function("document.querySelector('#orbit canvas').rendered?.has('cat')")
+    assert js(r"""![...document.querySelector('#orbit canvas').rendered].some(t=>/\p{Script=Han}/u.test(t))""")
+    click("#language")
+    page.wait_for_function("document.querySelector('#orbit canvas').rendered?.has(gloss(root().id))")
     if not mobile:
         assert export("png").startswith(b"\x89PNG")
     click("#crossAtlas")
@@ -108,6 +171,19 @@ def check(browser, url, mobile):
     assert js("Math.max(...nodes.map(n=>n.d))>3")
     assert js("nodes.every(a=>nodes.every(b=>a===b||distance(a,b)>=a.r+b.r))")
     assert js("new Set(nodes.map(edgeKey)).size===nodes.length")
+    bilingual_nodes()
+    click("#atlasList")
+    assert page.locator("#atlasRows button").count() == js("nodes.length")
+    assert js("""nodes.every(n=>{
+        const row=document.querySelector('[data-locate="'+n.uid+'"]')
+        return row.textContent.includes(n.w)&&row.textContent.includes(gloss(n.id))&&
+            row.textContent.includes(meaningZh(n.id))
+    })""")
+    last = page.locator("#atlasRows button").last
+    uid = int(last.get_attribute("data-locate"))
+    last.click()
+    assert js("chosen().uid") == uid
+    page.wait_for_function("pan.k >= 1")
     click("#crossAtlas")
     # A relation filter rebuilds the graph and clears stale cross-links.
     click('#legend [data-k="syn"]')

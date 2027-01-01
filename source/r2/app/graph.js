@@ -32,28 +32,56 @@ function crossText(e){
 const root=()=>nodes[0],chosen=()=>nodes[sel],distance=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y)
 function nodeData(e,parent,x=0,y=0){
  const d=parent?parent.d+1:0
- let r=d===0?64:d===1?46:d===2?35:30
- if(e.w.length>10)r+=4
- if(e.w.length>16)r+=4
+ // Reserve label space in either language. Switching between EN and 中 / EN
+ // must not shift any branch or undo a user's manual arrangement.
+ const long=Math.max(e.w.length,(zh(e.id)[0]?.length||0)*2)
+ const r=(d===0?70:d===1?54:d===2?46:42)+(long>14?9:long>8?5:0)
  return {...e,relation:e.r,d,x,y,r,par:parent?parent.uid:-1,uid:R++,pinned:false,opened:false}
 }
 const forestModel=[
- ['wood',-245,-53,[]],
- ['woods',-212,112,[]],
- ['vegetation',-118,-183,[['collection',-258,-273],['flora',6,-286]]],
- ['underbrush',114,-175,[['groundcover',228,-272]]],
- ['tree',232,-47,[['oak',369,-160],['birch',419,-33],['willow',388,83]]],
- ['rain forest',178,150,[['temperate rain forest',314,231],['tropical rain forest',141,301]]],
- ['jungle',-6,208,[]],
- ['grove',-357,51,[]]
+ ['wood',-234,-78,[]],
+ ['woods',-234,78,[]],
+ ['vegetation',-117,-162,[['collection',-289,-230],['flora',32,-234]]],
+ ['underbrush',130,-144,[['groundcover',305,-221]]],
+ ['tree',245,0,[['oak',405,-124],['birch',439,0],['willow',405,124]]],
+ ['rain forest',155,153,[['temperate rain forest',299,237],['tropical rain forest',57,264]]],
+ ['jungle',-58,193,[]],
+ ['grove',-389,0,[]]
 ]
 const forestCompact=[
- ['wood',-146,-70,[]],['woods',-151,86,[]],['vegetation',-17,-167,[['collection',-108,-263]]],
- ['tree',132,-87,[['oak',136,-230]]],['jungle',-13,157,[]],['rain forest',125,73,[['tropical rain forest',108,243]]]
+ ['wood',-151,-65,[]],['woods',-151,75,[]],['vegetation',-12,-153,[['collection',-138,-213]]],
+ ['tree',139,-76,[['oak',128,-219]]],['jungle',-12,151,[]],['rain forest',138,63,[['tropical rain forest',121,209]]]
 ]
 function edgeKey(e){return e.k==='syn'?e.id+'@'+e.w:''+e.id}
 function byID(uid){return nodes.find(n=>n.uid===uid)}
 function children(n){return nodes.filter(t=>t.par===n.uid)}
+// Keep similar relations together. Rotate the ring as a whole, favouring
+// hypernyms above the root, hyponyms below and synonyms to its left.
+function branchPositions(ls){
+ if(!ls.length)return []
+ const bearings={syn:-165,up:-90,whole:-45,part:0,down:80,ant:145}
+ const angle=e=>(bearings[e.k]??35)*Math.PI/180
+ ls.sort((a,b)=>angle(a)-angle(b))
+ let x=0,y=0
+ const step=2*Math.PI/ls.length
+ ls.forEach((e,i)=>{
+    const a=angle(e)-step*i
+    x+=Math.cos(a);y+=Math.sin(a)
+ })
+ let start=Math.hypot(x,y)<.01?-Math.PI*.85:Math.atan2(y,x)
+ if(mobile()){
+   // A portrait viewport has room for two columns either side of the
+   // centre, with open corners for the second ring.
+   if(ls.length===6)start=(Math.round(start/step-.5)+.5)*step
+   return ls.map((e,i)=>[159*Math.cos(start+step*i),163*Math.sin(start+step*i)])
+ }
+ const aspect=Math.max(.7,Math.min(1.5,map.clientWidth/Math.max(1,map.clientHeight)))
+ const slim=ls.length<=5?202:210
+ // Keep adjacent primary circles separate even for nine long labels.
+ const min=ls.length===1?192:Math.max(192,68/Math.sin(Math.PI/ls.length))
+ const rx=Math.max(min,slim*Math.sqrt(aspect)),ry=Math.max(min,slim/Math.sqrt(aspect))
+ return ls.map((e,i)=>[rx*Math.cos(start+step*i),ry*Math.sin(start+step*i)])
+}
 function buildGraph(){
  const {id,w}=root()
  R=0;nodes=[nodeData({id,w},null)];sel=0
@@ -76,13 +104,8 @@ function buildGraph(){
  }else{
    const ls=ranked(id,w).filter(e=>{let k=edgeKey(e);if(used.has(k))return false;used.add(k);return true}).slice(0,firstN)
    used.clear();used.add(''+id)
-   const order=Object.keys(palette)
-   ls.sort((a,b)=>order.indexOf(a.k)-order.indexOf(b.k))
-   const rx=mobile()?174:ls.length<6?185:213,ry=mobile()?139:ls.length<6?155:184, tall=mobile()&&map.clientHeight>map.clientWidth*1.1
-   ls.forEach((e,i)=>{
-    let ang=Math.PI*2*i/ls.length+(ls.length===1?0:-Math.PI*.85)
-    add(rt,e,(tall?ry:rx)*Math.cos(ang),(tall?rx:ry)*Math.sin(ang))
-   })
+   const positions=branchPositions(ls)
+   ls.forEach((e,i)=>add(rt,e,...positions[i]))
  }
  for(let level=2;level<=depth;level++){
    let prev=nodes.filter(n=>n.d===level-1&&n.k!=='syn')
@@ -105,16 +128,19 @@ function pointDist(a,b,c){
 }
 function place(p,a){
  let dir=p.par===-1?-Math.PI/2:Math.atan2(p.y,p.x),best=Infinity,bx,by
- const len=a.r+p.r+(p.par===-1?102:66)
+ const portrait=mobile()&&map.clientHeight>map.clientWidth
+ const len=a.r+p.r+(p.par===-1?95:portrait?32:48)
+ const aspect=Math.max(.64,Math.min(1.68,map.clientWidth/Math.max(1,map.clientHeight)))
  const segs=nodes.filter(x=>x!==a&&x.par!==-1&&x.par!==p.uid&&x.uid!==p.uid).map(x=>[x,byID(x.par)])
  for(let i=0;i<40;i++){
    const shift=(i%2?1:-1)*Math.ceil(i/2)*Math.PI/20
    for(let mul of [1,1.35,1.8,2.4,3.2,4.3]){
      const v={x:p.x+Math.cos(dir+shift)*len*mul,y:p.y+Math.sin(dir+shift)*len*mul}
-     let score=mul*45+Math.abs(shift)*23+Math.hypot(v.x,map.clientWidth<map.clientHeight?v.y*.68:v.y*1.28)*.15
+     let score=mul*45+Math.abs(shift)*20+Math.hypot(v.x/aspect,v.y*aspect)*.17
+     if(portrait&&a.d===2)score+=Math.max(0,Math.abs(v.x)+a.r-245,Math.abs(v.y)+a.r-275)*1.45
      if(score>best)continue
      for(const other of nodes)if(other!==a&&other!==p){
-        const delta=other.r+a.r+24-distance(v,other)
+        const delta=other.r+a.r+20-distance(v,other)
         if(delta>0)score+=delta*120
         if(pointDist(other,p,v)<other.r+10)score+=160
      }
@@ -210,7 +236,7 @@ function fitView(smooth=true){
  if(!nodes.length)return
  autoFit=true
  const B=box(),w=map.clientWidth,h=map.clientHeight
- let top=w<=490?94:mobile()?52:76,bot=mobile()?52:58,pad=mobile()?15:42
+ let top=w<=490?94:mobile()?52:76,bot=mobile()?$('#legend').offsetHeight+17:58,pad=mobile()?15:42
  let k=Math.max(.025,Math.min((w-2*pad)/B.w,(h-top-bot)/B.h,mobile()?1:1.65))
  let x=w/2-B.cx*k,y=(h+top-bot)/2-B.cy*k
  // Keep circles clear of the fixed legend and zoom buttons.
@@ -230,47 +256,97 @@ function zoomAt(target,x=map.clientWidth/2,y=map.clientHeight/2,smooth=true){
  autoFit=false;let k=Math.max(.035,Math.min(5,target)),r=k/pan.k
  camera({x:x+(pan.x-x)*r,y:y+(pan.y-y)*r,k},smooth)
 }
-function flyTo(n){if(Lab.is3D()){Orbit.select(n.uid);return}autoFit=false;const k=Math.max(pan.k,1);camera({x:map.clientWidth/2-n.x*k,y:map.clientHeight/2-n.y*k,k},true)}
+function flyTo(n){if(Lab.is3D()){Orbit.focus(n.uid);return}autoFit=false;const k=Math.max(pan.k,1);camera({x:map.clientWidth/2-n.x*k,y:map.clientHeight/2-n.y*k,k},true)}
 const chars=document.createElement('canvas').getContext('2d')
-function txtWidth(s,z){chars.font='600 '+z+'px Arial';return chars.measureText(s).width}
-function lines(w,z,r){
- const max=1.78*r
- if(txtWidth(w,z)<=max)return [[w],z]
- let best=w,tw=Infinity
- for(let i=1;i<w.length;i++)if(w[i]===' '||w[i-1]==='-'){
-   let split=[w.slice(0,i),w.slice(i).trim()],m=Math.max(...split.map(s=>txtWidth(s,z)))
-   if(m<tw){tw=m;best=split}
+const graphFont='Arial,Microsoft YaHei,PingFang SC,sans-serif'
+function textWidth(s,z,cn){
+ chars.font=(cn?'500 ':'600 ')+z+'px '+graphFont
+ return chars.measureText(s).width
+}
+function fitLabel(text,width,measure,cn){
+ if(measure(text)<=width+.5)return text
+ const letters=Array.from(text)
+ while(letters.length>1&&measure(letters.join('')+'…')>width)letters.pop()
+ // A bilingual scientific name can start with a long Roman string.
+ // Keep the Chinese part visible even at the smallest label size.
+ const first=cn?text.search(/[一-鿿]/u):-1
+ if(first>0&&first>=letters.join('').length){
+   const suffix=Array.from(text.slice(first))
+   while(suffix.length>1&&measure('…'+suffix.join(''))>width)suffix.pop()
+   return '…'+suffix.join('')
  }
- if(tw<txtWidth(w,z)*.83&&tw<max*1.6)return [best,Math.max(10,Math.min(z,z*max/tw))]
- z=Math.max(10,z*max/txtWidth(w,z))
- if(txtWidth(w,z)<=max+1)return [[w],z]
- let a=w
- while(a.length>2&&txtWidth(a+'…',z)>max)a=a.slice(0,-1)
- return [[a+'…'],z]
+ return letters.join('')+'…'
+}
+function wraps(word,cn){
+ if(!word)return [[]]
+ const opts=[[word]],units=Array.from(word)
+ let best,span=Infinity
+ // Break English only between words. For Han text, balance two lines
+ // instead of cutting off everything after the first four characters.
+ for(let i=1;i<units.length;i++){
+   if(!cn&&units[i]!==' '&&units[i-1]!=='-')continue
+   const lines=[units.slice(0,i).join('').trim(),units.slice(i).join('').trim()]
+   if(!lines.every(Boolean)||/^[，。、）]/.test(lines[1]))continue
+   const width=Math.max(...lines.map(s=>textWidth(s,16,cn)))
+   if(width<span){span=width;best=lines}
+ }
+ if(best)opts.push(best)
+ const words=word.split(' ')
+ if(!cn&&words.length===3)opts.push(words)
+ return opts
+}
+function nodeLabels(n){
+ const z=n.d===0?26:n.d===1?18:16,cs=n.d===0?18:n.d===1?16:15
+ const bound=n.r-6,cn=wraps(gloss(n.id),true)
+ let best,score=-1
+ for(const en of wraps(n.w,false))for(const zhLines of cn){
+   const lines=[...en,...zhLines].map((s,i)=>({s,cn:i>=en.length,size:i>=en.length?cs:z}))
+   let y=-lines.reduce((t,l)=>t+l.size+3,0)/2
+   let scale=1
+   for(const l of lines){
+     const half=(l.size+3)/2
+     y+=half;l.y=y;y+=half
+     const halfWidth=textWidth(l.s,l.size,l.cn)/2
+     scale=Math.min(scale,bound/Math.hypot(halfWidth,Math.abs(l.y)+l.size*.47))
+   }
+   const value=scale-.035*lines.length
+   if(value>score){score=value;best={lines,scale}}
+ }
+ const scale=Math.max(.74,best.scale)
+ return best.lines.map(l=>{
+   const h=l.size*scale,y=l.y*scale
+   const width=2*Math.sqrt(Math.max(0,bound**2-(Math.abs(y)+h*.47)**2))
+   const s=fitLabel(l.s,width,t=>textWidth(t,h,l.cn),l.cn)
+   return '<text lang="'+(l.cn?'zh-Hans':'en')+'" x="0" y="'+(y+h*.33).toFixed(2)+'" font-size="'+h.toFixed(2)+'" font-weight="'+(l.cn?500:600)+'">'+esc(s)+'</text>'
+ }).join('')
 }
 function nodeContent(n){
- const r=n.r,d=n.d,k=n.k,zhStr=gloss(n.id),[,color,,ink]=d?palette[k]:['','#4556cc','','white']
- let [ls,z]=lines(n.w,d===0?25:d===1?16:13.7,r)
- let cn=zhStr,cs=d===0?15:d===1?12.6:11.8
- if(cn.length*cs>1.7*r)cn=cn.slice(0,Math.floor(r*1.7/cs)-1)+'…'
- const step=z+1,dy=-(ls.length-1)*step/2-(cn?(cs+4)/2:0)
+ const r=n.r,d=n.d,k=n.k,[,color,,ink]=d?palette[k]:['','#4556cc','','white']
  let a='<circle class="aura" r="'+(r+5)+'" fill="none" stroke="'+color+'" stroke-width="1.5" stroke-opacity=".58"/>'
  a+='<circle class="face" r="'+r+'" fill="'+(d?palette[k][2]:'url(#center)')+'" stroke="'+color+'" stroke-width="'+(d>1?1.1:1.45)+'"/>'
- a+='<g text-anchor="middle" font-family="Arial,Microsoft YaHei,sans-serif" fill="'+ink+'">'
- a+=ls.map((s,i)=>'<text x="0" y="'+(dy+z*.335+i*step)+'" font-size="'+z+'" font-weight="600" letter-spacing="-.18">'+esc(s)+'</text>').join('')
- if(cn)a+='<text x="0" y="'+(dy+z*.335+(ls.length-1)*step+cs+5)+'" font-size="'+cs+'" fill-opacity=".9">'+esc(cn)+'</text>'
- a+='</g>'
+ a+='<g text-anchor="middle" font-family="'+graphFont+'" fill="'+ink+'">'+nodeLabels(n)+'</g>'
  if(n.pinned)a+='<circle cx="'+r*.68+'" cy="'+(-r*.7)+'" r="5" fill="'+color+'" stroke="white" stroke-width="2"/>'
  return a
 }
 function curve(n){
  const p=byID(n.par),dx=n.x-p.x,dy=n.y-p.y,L=Math.hypot(dx,dy)||1
- const dev=Math.min(31,L*.11)*(n.uid%2?1:-1)
+ let dev=Math.min(31,L*.11)*(n.uid%2?1:-1)
+ // On a crowded view a decorative bend can disappear behind another
+ // label even when the placement algorithm left the straight path clear.
+ const near=nodes.filter(a=>a!==n&&a!==p&&pointDist(a,p,n)<a.r+Math.abs(dev)/2+6)
+ if(near.length){
+   const clearance=h=>Math.min(...near.map(a=>{
+     const t=Math.max(0,Math.min(1,((a.x-p.x)*dx+(a.y-p.y)*dy)/(L*L)))
+     const bend=2*t*(1-t)*h/L
+     return Math.hypot(a.x-p.x-t*dx+bend*dy,a.y-p.y-t*dy-bend*dx)-a.r
+   }))
+   if(clearance(dev)<6)dev=clearance(-dev)>clearance(dev)?-dev:0
+ }
  const cx=(p.x+n.x)/2-dy/L*dev,cy=(p.y+n.y)/2+dx/L*dev
  const ratio=(n.r+6)/(Math.hypot(n.x-cx,n.y-cy)||1),tx=n.x+(cx-n.x)*ratio,ty=n.y+(cy-n.y)*ratio
  const t=(1+(p.r-(n.r+4))/L)/2
  let x=(1-t)**2*p.x+2*t*(1-t)*cx+t*t*n.x,y=(1-t)**2*p.y+2*t*(1-t)*cy+t*t*n.y
- const show=(n.d===1&&L>p.r+n.r+n.rtxt+15&&nodes.length<28)
+ const show=n.d===1&&nodes.length<28
  return {d:'M'+p.x+','+p.y+' Q'+cx+','+cy+' '+tx+','+ty,x,y,show}
 }
 function crossPath({a,b}){
@@ -298,15 +374,73 @@ function drawCrossPairs(){
 }
 function redrawLinks(){
  visibleCrossPairs().forEach((pair,i)=>$('#cross'+i).setAttribute('d',crossPath(pair)))
+ const captions=[]
  for(const n of nodes.slice(1)){
    const g=$('#e'+n.uid),c=curve(n)
    g.firstElementChild.setAttribute('d',c.d)
-   if(n.d===1){let t=g.lastElementChild;t.setAttribute('transform','translate('+c.x+','+c.y+')');t.style.display=c.show?'':'none'}
+   if(n.d===1){
+     const t=g.lastElementChild,w=n.rtxt/2
+     const clear=c.show&&!captions.some(a=>Math.abs(a.x-c.x)<a.w+w+4&&Math.abs(a.y-c.y)<25)&&
+       !nodes.some(a=>Math.hypot(Math.max(0,Math.abs(a.x-c.x)-w),Math.max(0,Math.abs(a.y-c.y)-10))<a.r+(a===n?13:6))
+     if(clear)captions.push({x:c.x,y:c.y,w})
+     t.setAttribute('transform','translate('+c.x+','+c.y+')');t.style.display=clear?'':'none'
+   }
  }
+}
+function showAtlasList(){
+ closeMenus();hideTip()
+ const orderedNodes=[]
+ function visit(n){
+   orderedNodes.push(n)
+   for(const child of children(n))visit(child)
+ }
+ visit(root())
+ $('#inner').innerHTML='<section id="atlasDirectory"><h2>分层词表<button class="square" id="dismiss" aria-label="关闭">'+icon('close')+'</button></h2>'+
+   '<label>'+icon('search')+'<input type="search" maxlength="120" autocomplete="off" placeholder="在图中查词、释义或关系" aria-label="在图中查找"></label>'+
+   '<div id="atlasMatches" role="status"></div><div id="atlasRows"></div></section>'
+ const input=$('#atlasDirectory input'),list=$('#atlasRows')
+ function update(){
+   const search=norm(input.value)
+   const matches=orderedNodes.filter(n=>!search||norm([n.w,n.relation,S[n.id][0],S[n.id][3],...zh(n.id),meaningZh(n.id)].join(' ')).includes(search))
+   $('#atlasMatches').textContent=matches.length?matches.length+' / '+nodes.length+' 个节点 · 选择词条定位到图中':'图中没有匹配的节点，请尝试其他词或关系。'
+   list.innerHTML=matches.map(n=>{
+     const parent=byID(n.par),name=gloss(n.id),definition=bilingual?meaningZh(n.id):S[n.id][3]
+     let relation=parent?n.d+' 层 · '+parent.w+' → '+n.relation:'中心词义'
+     if(bilingual&&sourceZh(n.id))relation+=' · '+sourceZh(n.id)
+     return '<button data-locate="'+n.uid+'" aria-current="'+(n===chosen())+'" style="--level:'+Math.min(search?0:n.d,5)+';--branch:'+(n.k?palette[n.k][1]:'#4556cc')+'">'+
+       '<small>'+esc(relation)+'</small><span><b lang="en">'+esc(n.w)+'</b> '+esc(name)+'</span>'+
+       (definition&&definition!==name?'<span class="summary">'+esc(definition)+'</span>':'')+'</button>'
+   }).join('')
+   list.scrollTop=0
+ }
+ input.oninput=update
+ input.onkeydown=e=>{
+   if(!e.isComposing&&e.key==='Enter'){
+     e.preventDefault()
+     list.querySelector('button')?.click()
+   }
+ }
+ list.onclick=e=>{
+   const row=e.target.closest('[data-locate]')
+   if(!row)return
+   const n=byID(Number(row.dataset.locate))
+   modal.close();select(n);flyTo(n)
+ }
+ $('#dismiss').onclick=()=>modal.close()
+ update();modal.showModal();modal.scrollTop=0
+ if(!mobile())input.focus({preventScroll:true})
+ list.querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'})
 }
 function highlight(){
  if(Lab.is3D())Orbit.select(chosen().uid)
- $$('.node').forEach(el=>el.classList.toggle('selected',Number(el.dataset.uid)===chosen().uid))
+ const path=new Set()
+ for(let n=chosen();n&&n.par!==-1;n=byID(n.par))path.add(n.uid)
+ for(const n of nodes){
+   const el=$('#n'+n.uid)
+   el.classList.toggle('selected',n===chosen())
+   el.setAttribute('aria-pressed',n===chosen())
+   if(n!==root())$('#e'+n.uid).classList.toggle('on-path',path.has(n.uid))
+ }
 }
 function paint(initial=false,from=Infinity){
  hideTip()
@@ -319,7 +453,11 @@ function paint(initial=false,from=Infinity){
  }).join('')
  drawCrossPairs()
  redrawLinks()
- $('#nodes').innerHTML=nodes.map(n=>'<g id="n'+n.uid+'" data-uid="'+n.uid+'" class="node" tabindex="0" role="button" aria-label="'+esc(n.w+' '+(n.relation||'中心词'))+'" transform="translate('+n.x+','+n.y+')"><g>'+nodeContent(n)+'</g></g>').join('')
+ $('#nodes').innerHTML=nodes.map(n=>{
+   const name=[n.w,gloss(n.id),n.relation||'中心词'].filter(Boolean).join(' ')
+   const desc=[bilingual&&meaningZh(n.id),bilingual&&sourceZh(n.id),S[n.id][3],S[n.id][0]].filter(Boolean).join(' · ')
+   return '<g id="n'+n.uid+'" data-uid="'+n.uid+'" class="node" tabindex="0" role="button" aria-label="'+esc(name)+'" transform="translate('+n.x+','+n.y+')"><g>'+nodeContent(n)+'</g><desc>'+esc(desc)+'</desc></g>'
+ }).join('')
  highlight()
  nodes.forEach((n,i)=>{
    const g=$('#n'+n.uid)
@@ -334,7 +472,9 @@ function paint(initial=false,from=Infinity){
  })
  const shown=flags.length===1?flags:Object.keys(palette).filter(k=>nodes.some(n=>n.k===k)),cap=mobile()?5:7
  $('#legend').innerHTML=shown.slice(0,cap).map(k=>'<button title="仅显示'+palette[k][0]+'" data-k="'+k+'">'+sw(k)+ordered(k,root().id)+'</button>').join('')+(shown.length>cap?'<small>另有 '+(shown.length-cap)+' 类关系</small>':'')
- bindAll($('#legend'),'button',b=>{flags=flags.length===1?defaultFlags():[b.dataset.k];buildGraph();notice(flags.length===1?'仅显示'+palette[b.dataset.k][0]+(nodes.length>1?'，再次点击恢复默认':'，中心无此关系，再点图例恢复'):'已恢复默认关系')})
+ $('#legend').insertAdjacentHTML('afterbegin','<button id="atlasList" aria-haspopup="dialog" title="按分支查看和定位图中的所有词条">'+icon('book')+'分层词表</button>')
+ $('#atlasList').onclick=showAtlasList
+ bindAll($('#legend'),'[data-k]',b=>{flags=flags.length===1?defaultFlags():[b.dataset.k];buildGraph();notice(flags.length===1?'仅显示'+palette[b.dataset.k][0]+(nodes.length>1?'，再次点击恢复默认':'，中心无此关系，再点图例恢复'):'已恢复默认关系')})
  $$('.depth button').forEach(b=>{b.classList.toggle('on',+b.dataset.d===depth);b.setAttribute('aria-pressed',+b.dataset.d===depth)})
  $('#filter').classList.toggle('active',flags.join()!==defaultFlags().join())
  $('#prev').disabled=!back.length;$('#next').disabled=!ahead.length

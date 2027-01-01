@@ -232,7 +232,19 @@ function diffuse({s,z}, start, body) {
 export function makeEngine(data) {
   const {s,w,z,extra} = data
   const predict = contextEngine(data)
-  let synsets, chinese, tagged
+  let synsets, chinese, tagged, dictionaryIndex
+  function dictionarySenses(word,dict) {
+    const name=normalize(word)
+    if(!dict||!/[一-鿿]/.test(name))return lookup(word)
+    if(!dictionaryIndex){
+      dictionaryIndex=new Map()
+      dict.z.forEach((labels,i)=>{
+        for(const label of labels)dictionaryIndex.set(normalize(label),[i])
+      })
+      for(const [label,ids] of Object.entries(dict.preferred))dictionaryIndex.set(label,ids)
+    }
+    return dictionaryIndex.get(name)||[]
+  }
   function lookup(word) {
     const key = word.toLowerCase(), normalized = normalize(word)
     if (/\.[nvars]\.\d+$/.test(key)) {
@@ -292,7 +304,7 @@ export function makeEngine(data) {
     return best >= 0 ? out : reject('disconnected')
   }
 
-  return (path,body={}) => {
+  return (path,body={},dict=data.dict) => {
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw Error('需要 JSON 对象')
     if (path === 'diffusion') {
       const [id] = lookup(string(body.word))
@@ -305,9 +317,17 @@ export function makeEngine(data) {
     if (path === 'pair') return pair(body,pos)
     if (path === 'senses') {
       const word = string(body.word)
-      const items = lookup(word).filter(i => !pos || posOf(s[i]) === pos).map(i => {
+      const items = dictionarySenses(word,dict).filter(i => !pos || posOf(s[i]) === pos).map(i => {
         const [synset,,lemmas,gloss,examples,edges] = s[i]
-        return {synset,pos:posOf(s[i]),lemmas,gloss,examples,zh:z[i]||[],degree:edges.length}
+        const entry={synset,pos:posOf(s[i]),lemmas,gloss,examples,zh:dict?.z[i]||z[i]||[],degree:edges.length}
+        if(dict){
+          entry.headword=lemmas.find(k=>normalize(k)===normalize(word))||dict.heads[i]||lemmas[0]
+          entry.gloss_zh=dict.definitions[i]
+          entry.source_zh=dict.sources[dict.origin[i]]
+          entry.examples_zh=dict.examples[i]||[]
+          entry.phonetic=get(dict.ipa,normalize(entry.headword))||''
+        }
+        return entry
       })
       return {word,items}
     }

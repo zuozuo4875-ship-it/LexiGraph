@@ -46,5 +46,7 @@ if __name__=='__main__':
         run(py,'-B','source/rebuild.py','--check')
     if opt.browser:
         run(py,'-B','tests/browser.py')
+        run(py,'-B','tests/dictionary_browser.py')
+        run(py,'-B','tests/atlas_expansion.py')
     print('PASS requested verification suite')
 

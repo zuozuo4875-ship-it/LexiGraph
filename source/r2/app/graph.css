@@ -1,0 +1,37 @@
+/* A steady path back to the centre. Only the selected node has a halo. */
+#edges .on-path > path {stroke-width:2.6;stroke-opacity:1}
+#legend #atlasList {color:var(--blue);font-weight:600;gap:7px}
+#atlasList i svg {width:15px;height:15px}
+#atlasDirectory label {
+  display:flex;align-items:center;gap:8px;border-radius:9px;border:1px solid var(--border);
+  color:var(--muted);background:var(--inset);padding:6px 10px
+}
+#atlasDirectory label:focus-within {border-color:var(--blue);box-shadow:var(--focus)}
+#atlasDirectory input {
+  background:none;border:0;outline:none;width:100%;min-width:0;
+  color:var(--ink);font-size:15px
+}
+#atlasMatches {padding:10px 0 6px;color:var(--muted);font-size:13px}
+#atlasRows {max-height:55dvh;overflow:auto;overscroll-behavior:contain;padding:3px}
+#atlasRows button {
+  position:relative;display:grid;justify-items:start;justify-content:stretch;text-align:left;
+  color:var(--text);padding:8px 12px 10px 24px;margin-left:calc(var(--level)*16px);
+  width:calc(100% - var(--level)*16px);gap:1px;overflow-wrap:anywhere;line-height:1.55
+}
+#atlasRows button::before {
+  content:"";position:absolute;top:12px;bottom:13px;left:10px;
+  border-radius:3px;width:3px;background:var(--branch)
+}
+#atlasRows button[aria-current=true] {background:var(--pale)}
+#atlasRows b {color:var(--ink);font-size:16px;margin-right:5px}
+#atlasRows .summary {font-size:13px}
+@media (max-width:780px){
+  #legend #atlasList {gap:4px}
+  #atlasList i svg {width:12px;height:12px}
+  #atlasRows button {margin-left:calc(var(--level)*8px);width:calc(100% - var(--level)*8px)}
+}
+@media (max-height:480px) and (orientation:landscape){
+  #legend:has(#atlasList) {display:flex}
+  #legend [data-k],#legend small {display:none}
+  #atlasRows {max-height:36dvh}
+}

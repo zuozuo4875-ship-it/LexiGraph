@@ -72,7 +72,7 @@ export async function packed(file,update=()=>{}){
   throw Error('请通过 HTTPS 或本机地址使用新版浏览器。')
  const meta=manifest[file], url=new URL(file,import.meta.url)
  url.searchParams.set('sha256',meta.sha256)
- const label=file==='wordnet.bin'?'词库':'报告'
+ const label=file==='wordnet.bin'?'词库':file==='dictionary.bin'?'中文词典':'报告'
  const load=()=>obtain(url,meta,label,update)
  // Coordinate an atlas popup and the computation worker even on a cold visit.
  const bytes=navigator.locks ? await navigator.locks.request(namespace+file,load) : await load()

@@ -1,6 +1,9 @@
 """Core services. There is no web or network dependency in this module."""
 import copy
+import gzip
 import hashlib
+import json
+from functools import lru_cache
 from threading import Lock
 from pathlib import Path
 
@@ -10,7 +13,7 @@ from .cross import report
 from .diffusion import explore
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "3.5.0"
+VERSION = "3.6.0"
 HTML = ROOT / 'LexiGraph-Research.html'
 API = {
     "health": ("GET", "检查服务和词库版本", {}),
@@ -47,6 +50,16 @@ def source_ids():
                 lexicon_sha256=hashlib.sha256(packed_bytes(HTML)).hexdigest())
 
 
+@lru_cache(maxsize=1)
+def dictionary():
+    """Display layer only. Do not feed translations into scoring or inference."""
+    with gzip.open(ROOT / 'source/zh/dictionary.gz', 'rt', encoding='utf-8') as stream:
+        lex = json.load(stream)
+    reverse = {normalize(term):[i] for i,labels in enumerate(lex['z']) for term in labels}
+    reverse.update(lex['preferred'])
+    return lex, reverse
+
+
 class Service:
     def __init__(self, *, data=None):
         self.data = data if data is not None else extract(HTML)
@@ -69,15 +82,20 @@ class Service:
 
     def lookup(self, word, pos):
         s = self.scorer
+        lex, reverse = dictionary()
         name = normalize(word)
-        ids = [s.index[word.lower()]] if word.lower() in s.index else s.chinese.get(name) or s.w.get(name) or []
+        ids = [s.index[word.lower()]] if word.lower() in s.index else reverse.get(name) or s.w.get(name) or []
         items = []
         for i in ids:
             if pos and s.pos(i)!=pos:
                 continue
             sid, p, lemmas, gloss, examples, edges = s.s[i]
+            term = next((w for w in lemmas if normalize(w)==name),lex['heads'].get(str(i),lemmas[0]))
             items.append(dict(synset=sid,pos=s.pos(i),lemmas=lemmas,gloss=gloss,
-                             examples=examples, zh=self.data['z'][i] or [],degree=len(edges)))
+                             examples=examples, zh=lex['z'][i], degree=len(edges),
+                             gloss_zh=lex['definitions'][i], source_zh=lex['sources'][lex['origin'][i]],
+                             examples_zh=lex['examples'].get(str(i),[]), headword=term,
+                             phonetic=lex['ipa'].get(normalize(term),'')))
         return {"word":word,"items":items}
 
     def call(self, name, p):

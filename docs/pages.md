@@ -6,7 +6,7 @@
 - [语境消歧](https://zuozuo4875-ship-it.github.io/LexiGraph/#wsd)中输入英文原句、目标词和词性。两条首页 bank 原句的证据已随页面提供，初次修改输入或查词会加载约 8 MB 的 WordNet。切换语境后，比较前两名的证据来源，再点词义编号检查邻居。
 - 在[自有语料](https://zuozuo4875-ship-it.github.io/LexiGraph/#study/custom)导入样本，比较首义和扩展 Lesk。样本在浏览器线程内计算，无需向服务器提交原句。关闭页面前下载完整 JSON。导出文件可能包含原句和个人笔记。
 - 在[跨库验证](https://zuozuo4875-ship-it.github.io/LexiGraph/#cross)记录假设，再检查各库的命中率、覆盖率、配对差异和反例。七种方法的逐例结果在发布时由 Python 生成。浏览器按需读取压缩报告，支持重新筛选和导出。下载的完整 JSON 可以在同版本代码中复核。
-- [图谱](https://zuozuo4875-ship-it.github.io/LexiGraph/atlas.html?sense=bank.n.01)与工作台共用一份按版本校验的词库，详见[词库缓存](cache.md)。可沿关系浏览、比较相似度并导出记录。
+- [图谱](https://zuozuo4875-ship-it.github.io/LexiGraph/atlas.html?sense=bank.n.01)与工作台共用按版本校验的词库。首次查词或使用图谱还会加载约 5.2 MB 的[双语词典](dictionary.md)，详见[词库缓存](cache.md)。可沿关系浏览、比较相似度并导出记录。
 
 ```bash
 python -B scripts/cross.py --verify cross-report.json

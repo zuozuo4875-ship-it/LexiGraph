@@ -1,8 +1,8 @@
-# LexiGraph 3.5.0
+# LexiGraph 3.6.0
 
 A WordNet workbench for investigating word sense disambiguation, inspecting semantic graphs and reproducing NLP experiments.
 
-[Open the workbench](https://zuozuo4875-ship-it.github.io/LexiGraph/) · [中文](README.md) · [Release files](https://github.com/zuozuo4875-ship-it/LexiGraph/releases/tag/v3.5.0) · [Gitee](https://gitee.com/minizuo/lexigraph)
+[Open the workbench](https://zuozuo4875-ship-it.github.io/LexiGraph/) · [中文](README.md) · [Current source ZIP](https://github.com/zuozuo4875-ship-it/LexiGraph/archive/refs/heads/main.zip) · [Past releases](https://github.com/zuozuo4875-ship-it/LexiGraph/releases) · [Gitee](https://gitee.com/minizuo/lexigraph)
 
 ## Try a counterexample
 
@@ -12,14 +12,18 @@ A WordNet workbench for investigating word sense disambiguation, inspecting sema
 
 ![Comparing two senses of bank](docs/compare.png)
 
-The interface is in Chinese. The system disambiguates English text with WordNet 3.0. Chinese gloss labels are a partial lookup aid. No cloud credentials are needed. The two original homepage examples and fixed cross-corpus results are computed at build time. In the public web app, new sentences are processed in your browser. In self-hosted mode they go to your chosen server.
+Open the [forest graph](https://zuozuo4875-ship-it.github.io/LexiGraph/atlas.html?sense=forest.n.01) to follow relationships from forest to tree to oak. Search for [bank](https://zuozuo4875-ship-it.github.io/LexiGraph/atlas.html?sense=bank.n.01) or 银行 to explore individual senses, example translations and related words. All 117,659 WordNet senses have Chinese labels and definitions. Most definitions are machine translated. Check the English gloss and identifier before citing a sense. The [bilingual dictionary](docs/dictionary.md) is independent of model scoring.
+
+![Bilingual graph and dictionary entry](docs/selection.png)
+
+The interface is in Chinese. The system disambiguates English text with WordNet 3.0. No cloud credentials are needed. The two original homepage examples and fixed cross-corpus results are computed at build time. In the public web app, new sentences are processed in your browser. In self-hosted mode they go to your chosen server.
 
 ## Run locally
 
 Use Python 3.10+ with the bundled Waitress wheel, or Docker Compose v2.
 
 ```bash
-git clone --branch v3.5.0 https://github.com/zuozuo4875-ship-it/LexiGraph.git
+git clone --branch main https://github.com/zuozuo4875-ship-it/LexiGraph.git
 cd LexiGraph
 python run.py --open
 ```

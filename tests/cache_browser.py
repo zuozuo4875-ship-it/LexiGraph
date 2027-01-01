@@ -18,7 +18,7 @@ def check(site, browser):
     assert b'id="payload"' not in atlas and len(atlas) < 1_000_000
     invalid = bytes([raw[0] ^ 1]) + raw[1:]
     digests = {f:sha256((site/'assets'/f).read_bytes()).hexdigest()
-               for f in ('wordnet.bin','report.bin')}
+               for f in ('wordnet.bin','report.bin','dictionary.bin')}
     counts = Counter()
     inject = []
 
@@ -36,7 +36,7 @@ def check(site, browser):
         context = browser.new_context()
         context.set_default_timeout(60_000)
         # Routing disables the ordinary HTTP cache. The app's Cache Storage must suffice.
-        context.route(re.compile(r'/assets/(wordnet|report)\.bin\b'),intercept)
+        context.route(re.compile(r'/assets/(wordnet|report|dictionary)\.bin\b'),intercept)
         home = context.new_page()
         home.goto(url)
         home.wait_for_selector('#analyze')
@@ -59,7 +59,7 @@ def check(site, browser):
         atlas_page.goto(url + 'atlas.html?sense=bank.n.01')
         atlas_page.wait_for_selector('#busy[hidden]',state='attached')
         expect(home.locator('#verdict .syn')).to_contain_text('bank.n.01',timeout=60_000)
-        assert counts == {'wordnet.bin':1,'report.bin':1},counts
+        assert counts == {'wordnet.bin':1,'report.bin':1,'dictionary.bin':1},counts
         atlas_page.reload()
         atlas_page.wait_for_selector('#busy[hidden]',state='attached')
         assert counts['wordnet.bin'] == 1,counts
@@ -84,7 +84,7 @@ def check(site, browser):
         atlas_page.reload()
         atlas_page.click('#busy button')
         atlas_page.wait_for_selector('#busy[hidden]',state='attached')
-        assert counts == {'wordnet.bin':6,'report.bin':1},counts
+        assert counts == {'wordnet.bin':6,'report.bin':1,'dictionary.bin':2},counts
         context.close()
         print('PASS bounded retry and manual recovery. Bytes:',len(atlas),'atlas +',len(raw),'wordnet')
 

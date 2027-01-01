@@ -78,6 +78,9 @@ def check_service(port):
            health['pairs']) == ('ok', VERSION, '3.0', 117659, 999), 'service version or corpus')
     check(health['source_sha256'] == hashlib.sha256(HTML.read_bytes()).hexdigest(), 'WordNet HTML')
     check(health['lexicon_sha256'] == source_ids()['lexicon_sha256'], 'WordNet payload')
+    bank = request(port,'senses',dict(word='银行'))['items'][0]
+    check(bank['synset']=='depository_financial_institution.n.01' and
+          '存款' in bank['gloss_zh'] and '支票' in bank['examples_zh'][0], 'Chinese dictionary')
     for route, path in [('/assets/corpus.js', ROOT/'web/corpus.js'),
                         ('/assets/study.js', ROOT/'web/study.js'),
                         ('/assets/lab.js', ROOT/'web/lab.js'),

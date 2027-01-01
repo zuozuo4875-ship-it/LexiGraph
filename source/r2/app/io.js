@@ -1,12 +1,13 @@
 function outputSVG(){
- const b=box(),w=Math.ceil(b.w+120),h=Math.ceil(b.h+180)
+ const heading=S[root().id][0],b=box(),w=Math.ceil(Math.max(400,b.w+120,210+textWidth(heading,13,false))),h=Math.ceil(b.h+180)
  const g=world.cloneNode(true);g.removeAttribute('transform')
  g.querySelectorAll('.node:not(.selected) .aura').forEach(e=>e.remove())
  g.querySelector('.selected .face')?.setAttribute('filter','url(#selectionGlow)')
+ g.querySelectorAll('.on-path > path').forEach(e=>{e.setAttribute('stroke-width','2.6');e.setAttribute('stroke-opacity','1')})
  const defs=$('#defs').cloneNode(true)
  defs.insertAdjacentHTML('beforeend','<filter id="selectionGlow" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="0" stdDeviation="5" flood-color="#4556cc" flood-opacity=".28"/></filter>')
  g.querySelectorAll('[tabindex]').forEach(e=>e.removeAttribute('tabindex'))
- return {w,h,content:'<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><title>LexiGraph · '+esc(S[root().id][0])+'</title><metadata>'+esc($('#notices').textContent)+'</metadata>'+defs.outerHTML+'<rect width="100%" height="100%" fill="#f6f8fc"/><g transform="translate('+(60-b.l)+' '+(88-b.t)+')">'+g.outerHTML+'</g><g fill="#303c5e" font-family="Arial,Microsoft YaHei,sans-serif"><text x="28" y="37" font-weight="bold" font-size="20">LexiGraph</text><text x="'+(w-30)+'" y="36" text-anchor="end" font-size="13">'+esc(S[root().id][0])+'</text><text x="28" y="'+(h-27)+'" font-size="12">Princeton WordNet 3.0 · Chinese Open WordNet</text></g></svg>'}
+ return {w,h,content:'<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><title>LexiGraph · '+esc(heading)+'</title><metadata>'+esc($('#notices').textContent)+'</metadata>'+defs.outerHTML+'<rect width="100%" height="100%" fill="#f6f8fc"/><g transform="translate('+(w/2-b.cx)+' '+(88-b.t)+')">'+g.outerHTML+'</g><g fill="#303c5e" font-family="Arial,Microsoft YaHei,sans-serif"><text x="28" y="37" font-weight="bold" font-size="20">LexiGraph</text><text x="'+(w-30)+'" y="36" text-anchor="end" font-size="13">'+esc(heading)+'</text><text x="28" y="'+(h-27)+'" font-size="12">Princeton WordNet 3.0 · Chinese Open WordNet</text></g></svg>'}
 }
 function download(data,ext){
  const a=document.createElement('a');a.href=URL.createObjectURL(data)
@@ -29,7 +30,8 @@ async function exportAs(ext){
    cv.toBlob(b=>b?download(b,'png'):notice('请改用 SVG 导出'),'image/png')
    return
  }
- const v=nodes.map(n=>({uid:n.uid,synset:S[n.id][0],word:n.w,chinese:zh(n.id),definition:S[n.id][3],x:n.x,y:n.y}))
+ const v=nodes.map(n=>({uid:n.uid,synset:S[n.id][0],word:n.w,chinese:zh(n.id),
+   definition:S[n.id][3],definition_zh:meaningZh(n.id),definition_zh_source:sourceZh(n.id),depth:n.d,x:n.x,y:n.y}))
  const links=nodes.slice(1).map(n=>({source:n.par,target:n.uid,relation:n.relation,symbol:n.p,sourceLemma:n.a,targetLemma:n.b}))
  const extra=visibleCrossPairs().flatMap(p=>p.edges)
  if(extra.length){
@@ -40,16 +42,23 @@ async function exportAs(ext){
    // Keep map occurrences separate, including different lemmas of the same synset.
    const attrs=(a)=>Object.entries(a).map(([k,x])=>'<data key="'+k+'">'+esc(x)+'</data>').join('')
    const keys=(target,ids)=>ids.map(k=>'<key for="'+target+'" id="'+k+'" attr.name="'+k+'" attr.type="string"/>').join('')
-   const body='<?xml version="1.0" encoding="UTF-8"?><graphml xmlns="http://graphml.graphdrawing.org/xmlns">'+keys('node',['label','synset','gloss','zh'])+keys('edge',['relation','symbol','sourceLemma','targetLemma','role'])+'<graph id="WordNet" edgedefault="directed">'+v.map(n=>'<node id="n'+n.uid+'">'+attrs({label:n.word,synset:n.synset,gloss:n.definition,zh:n.chinese.join(' / ')})+'</node>').join('')+links.map(({source,target,...rest},i)=>'<edge id="e'+i+'" source="n'+source+'" target="n'+target+'">'+attrs(rest)+'</edge>').join('')+'</graph></graphml>'
+   const body='<?xml version="1.0" encoding="UTF-8"?><graphml xmlns="http://graphml.graphdrawing.org/xmlns">'+
+     keys('node',['label','synset','gloss','zh','gloss_zh','gloss_zh_source','depth'])+
+     keys('edge',['relation','symbol','sourceLemma','targetLemma','role'])+'<graph id="WordNet" edgedefault="directed">'+
+     v.map(n=>'<node id="n'+n.uid+'">'+attrs({label:n.word,synset:n.synset,gloss:n.definition,zh:n.chinese.join(' / '),
+       gloss_zh:n.definition_zh,gloss_zh_source:n.definition_zh_source,depth:n.depth})+'</node>').join('')+
+     links.map(({source,target,...rest},i)=>'<edge id="e'+i+'" source="n'+source+'" target="n'+target+'">'+attrs(rest)+'</edge>').join('')+'</graph></graphml>'
    download(new Blob([body],{type:'application/xml'}),ext)
  }else if(ext==='json')download(new Blob([JSON.stringify({root:S[root().id][0],nodes:v,edges:links,notice:$('#notices').textContent},null,2)],{type:'application/json'}),ext)
  else{
    const header=['source_synset','source_word','symbol','relation','target_synset','target_word','source_lemma','target_lemma']
    if(extra.length)header.push('role')
+   header.push('source_zh','target_zh','source_definition_zh','target_definition_zh','source_definition_zh_source','target_definition_zh_source')
    const data=[header,...links.map(e=>{
      const p=byID(e.source),n=byID(e.target)
      const row=[S[p.id][0],p.w,e.symbol,e.relation,S[n.id][0],n.w,e.sourceLemma,e.targetLemma]
      if(extra.length)row.push(e.role)
+     row.push(zh(p.id).join(' / '),zh(n.id).join(' / '),meaningZh(p.id),meaningZh(n.id),sourceZh(p.id),sourceZh(n.id))
      return row
    })]
    const quote=x=>'"'+String(x??'').replace(/"/g,'""')+'"'
@@ -69,11 +78,15 @@ async function boot(){
   const a=new Uint8Array(b.length)
   for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i)
   const stream=new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))
-  const all=await new Response(stream).json();bootIndex(all);Lab.init(all.extra)
-  loaded=true;actions();const focus = synIndex.get(new URLSearchParams(location.search).get('sense')?.toLowerCase())
+  const all=await new Response(stream).json();all.dict=await readDictionary();bootIndex(all);Lab.init(all.extra)
+  loaded=true;actions()
+  const params=new URLSearchParams(location.search)
+  const focus = synIndex.get(params.get('sense')?.toLowerCase())
   const id = focus ?? W.forest[0]
-  navigate(id,S[id][2][0],true,true)
-  const tab = new URLSearchParams(location.search).get('page')
+  // Retain the spelling used to reach a sense, including a non-head lemma.
+  const alias=params.get('lemma')||lexZh.heads?.[id]
+  navigate(id,label(id,alias),true,true)
+  const tab = params.get('page')
   if (['pair','near','net','batch','paired','matrix','log'].includes(tab)) Lab.go(tab)
   $('#busy').hidden=true;query.disabled=false;document.querySelector('header').inert=false
  }catch(e){console.error(e);$('#busy').innerHTML='<b>词库打开失败</b><p>'+esc(e.message)+'</p>请将完整文件下载到本地后，用新版 Edge 或 Chrome 打开。'}

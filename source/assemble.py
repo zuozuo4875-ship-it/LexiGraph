@@ -27,11 +27,14 @@ else:
  cache.write_bytes(payload)
 base='r2/app/';res='r2/suite/'
 t=read(base+'layout.html')
-js=['mathwn/sim.js','orbit/orbit.js']+[base+s+'.js' for s in ['land','base','graph','detail','events']]+[res+s+'.js' for s in ['core','compare','near','batch','paired','network','journal','end']]+[base+'io.js']
+js=['mathwn/sim.js','orbit/orbit.js']+[base+s+'.js' for s in ['land','base','graph','dictionary','detail','events']]+[res+s+'.js' for s in ['core','compare','near','batch','paired','network','journal','end']]+[base+'io.js']
 script='\n'.join(read(f) for f in js)
 assert '</script' not in script.lower()
-t=t.replace('/*STYLE*/',read(base+'style.css')+'\n'+read(res+'lab.css')+('\n'+read(res+'network.css') if (p/res/'network.css').exists() else '')).replace('/*SCRIPT*/',script)
+t=t.replace('/*STYLE*/','\n'.join(read(f) for f in [base+'style.css',res+'lab.css',res+'network.css',base+'graph.css'])).replace('/*SCRIPT*/',script)
 t=t.replace('@@NETWORK@@',read('csr/worker.js'))
-t=t.replace('@@NOTICES@@','\n\n'.join(read(k) for k in ['r2/SOURCES.txt','wn/LICENSE.txt','zh/LICENSE.txt']))
+t=t.replace('@@NOTICES@@','\n\n'.join(read(k) for k in ['r2/SOURCES.txt','wn/LICENSE.txt','zh/LICENSE.txt','zh/NOTICES.txt']))
 t=t.replace('@@DATA@@',base64.b64encode(payload).decode())
+dictionary=p/'zh/dictionary.gz'
+island='<script type="application/octet-stream" id="lexiconZh">'+base64.b64encode(dictionary.read_bytes()).decode()+'</script>'
+t=t.replace('<script type="application/octet-stream" id="payload">',island+'\n<script type="application/octet-stream" id="payload">')
 write('LexiGraph-Research.html',t)

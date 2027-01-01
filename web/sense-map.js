@@ -26,6 +26,12 @@ const branches=[
  [1,'+','bank.v.05']
 ]
 const types={'@':'上位词','~':'下位词','+':'派生关系','#m':'所属集合'}
+// A tiny, checked copy of the dictionary's first labels keeps the homepage
+// fully bilingual before the user opts to load either data pack.
+const translations=['斜坡','河岸','水边','筑堤围住','金融机构','信用合作社','商业银行','存款',
+ '州立特许银行','银团代理行','会员银行','收单银行','住房贷款银行','收购方','代理银行','储蓄机构',
+ '联邦储备银行','银行业','在银行开户','经营银行']
+const chinese=Object.fromEntries(branches.map(([, ,id],i)=>[id,translations[i]]))
 
 const labels=['河岸','银行']
 const title=id=>id.split('.')[0].replaceAll('_',' ')
@@ -35,7 +41,7 @@ const at=([x,y])=>`translate(${x} ${y})`
 function diagram(small){
  const center=small?[180,28]:[378,198]
  const hubs=small?[[91,99],[269,99]]:[[229,153],[523,243]]
- const w=small?360:800,h=small?276:410
+ const w=small?360:800,h=small?295:410
  const curve=([x,y],[a,b])=>small
   ?`M${x} ${y} V60 Q${x} 66 ${x+(a-x)*.2} 66 H${a+(x-a)*.15} Q${a} 66 ${a} 79 V${b}`
   :`M${x} ${y} C${x*.46+a*.54} ${y} ${x*.54+a*.46} ${b} ${a} ${b}`
@@ -43,14 +49,14 @@ function diagram(small){
   let lines=`<path class="stem" d="${curve(center,[x,y])}"/>`,leaves=''
   const shown=branches.filter(([source,type])=>source===i&&(type==='@'||type==='~')).slice(0,3)
   shown.forEach(([,rel,id],j)=>{
-   const end=small?[i?259:101,153+47*j]:[i?698:78,y+(j-1)*100]
-   const width=small?136:[[108,129,132],[188,153,185]][i][j]
+   const end=small?[i?261:99,155+54*j]:[i?698:78,y+(j-1)*100]
+   const width=small?145:[[129,129,132],[188,166,185]][i][j]
    const trunk=i?345:15
    const d=small?`M${x} ${y} H${trunk} V${end[1]-9} Q${trunk} ${end[1]} ${trunk+(i?-9:9)} ${end[1]} H${end[0]}`:curve([x,y],end)
    lines+=`<path d="${d}"/>`
-   const hint=`${labels[i]} · ${types[rel]} → ${id}`
+   const hint=`${labels[i]} · ${types[rel]} → ${chinese[id]} · ${id}`
    leaves+=`<a class="neighbor" href="${url(id)}" target="_blank" rel="noopener" data-hint="${hint}" aria-label="${hint}">
-    <g transform="${at(end)}">${box(width,small?36:64,small?9:15)}<text y="${small?4.5:-3}">${title(id)}</text>${small?'':`<text y="19" class="kind">${types[rel]}</text>`}</g></a>`
+    <g transform="${at(end)}">${box(width,small?46:68,small?10:15)}<text y="${small?-4:-5}">${title(id)}</text><text y="${small?13:19}" class="kind"><tspan class="previewZh">${chinese[id]}</tspan> · ${types[rel]}</text></g></a>`
   })
   return `<g class="branch side${i}"><g class="connectors">${lines}</g>
    <g transform="${at([x,y])}" data-case="${i}" tabindex="0" role="button" aria-label="切换到${labels[i]}语境">
@@ -66,7 +72,7 @@ function relations(){
   const group=branches.filter(([side])=>side===i)
   return `<section class="side${i}"><h3>${label} <small>${group.length}</small></h3>`+
    group.map(([,rel,id])=>`<a href="${url(id)}" target="_blank" rel="noopener" data-source="${senses[i]}" data-pointer="${rel}" data-synset="${id}">
-    <span>${id}</span><small>${types[rel]}</small> ${icon('out')}</a>`).join('')+'</section>'
+    <span><b>${chinese[id]}</b>${id}</span><small>${types[rel]}</small> ${icon('out')}</a>`).join('')+'</section>'
  }).join('')
 }
 

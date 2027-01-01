@@ -13,6 +13,7 @@ const read = path => readFile(path,'utf8')
 const html = await read('LexiGraph-Research.html')
 const encoded = html.split('id="payload">')[1].split('</script>')[0]
 const data = JSON.parse(gunzipSync(Buffer.from(encoded,'base64')).toString('utf8'))
+data.dict=JSON.parse(gunzipSync(Buffer.from(html.split('id="lexiconZh">')[1].split('</script>')[0],'base64')))
 
 // Package the shared similarity module exactly as in the Pages build.
 const dir = await mkdtemp(join(tmpdir(),'lexigraph-js-'))

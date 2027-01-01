@@ -3,6 +3,15 @@ import {senseMap} from './sense-map.js'
 
 export function setupSearch(){
  const dialog=$('#lookup'),input=$('#queryLex'),box=$('#matches')
+ function result(d){
+  const lemma=d.headword||d.lemmas[0]
+  const href=url(d.synset)+(lemma===d.lemmas[0]?'':'&lemma='+encodeURIComponent(lemma))
+  return `<a class="match" href="${esc(href)}" target="_blank" rel="noopener">
+     <strong>${esc(lemma)} ${icon('out')}</strong><span lang="en">${esc(d.phonetic)}</span>
+     <span class="lookupLabel">${pos[d.pos]} · ${esc(d.zh.slice(0,3).join('、'))}</span>
+     <small class="lookupDefinition">${esc(d.gloss_zh)}</small>
+     <small lang="en">${esc(d.gloss)}</small><small class="lookupMeta">${esc(d.synset)}　${esc(d.source_zh)}</small></a>`
+ }
  let revision=0
  function open(){
   if(dialog.open)return
@@ -37,9 +46,7 @@ export function setupSearch(){
    if(current!==revision)return
    box.scrollTop=0
    box.innerHTML=items.length?`<p>${items.length} 个候选词义 · 在新标签页展开图谱</p>`+
-    items.map(d=>`<a class="match" href="${url(d.synset)}" target="_blank" rel="noopener">
-     <strong>${esc(d.synset)} ${icon('out')}</strong><span>${pos[d.pos]}　${esc(d.zh.slice(0,3).join('、'))}</span>
-     <small lang="en">${esc(d.gloss)}</small></a>`).join(''):'<p>未找到匹配的词义。试试英文原形、中文词或完整编号。</p>'
+    items.map(result).join(''):'<p>未找到匹配的词义。试试英文原形、中文词或完整编号。</p><a class="ref" href="/atlas" target="_blank" rel="noopener">进入图谱词典查词形或搜索中文释义 →</a>'
   }catch(err){if(current===revision)box.textContent=err.message}
  }
 }
@@ -73,6 +80,7 @@ export function home(root,h){
    <button data-case="1" aria-label="语境二，银行">${bank} 语境二</button>
   </div>
   <p class="sentence" lang="en" aria-live="polite"></p>
+  <p class="sentenceZh"></p>
   <div class="commands"><button id="analyze" class="btn primary">查看证据与对照 ${icon('arrow')}</button>
    <a id="atlasGo" class="btn" target="_blank" rel="noopener">展开完整图谱 ${icon('out')}</a></div>
  </div><div id="senseMap"></div>
@@ -92,6 +100,7 @@ export function home(root,h){
   root.dataset.side=i
   $('#which',root).textContent=i?'银行':'河岸'
   $('.sentence',root).innerHTML=esc(sample[i].text).replace('bank','<mark>bank</mark>')
+  $('.sentenceZh',root).textContent=i?'我们银行吸收现金存款，并向当地企业发放贷款。':'一夜之间河水上涨，漫到了帐篷旁的河岸。'
   $('#atlasGo',root).href=url(i?'depository_financial_institution.n.01':'bank.n.01')
   const hub=$('.nucleus',root)
   hub.setAttribute('href',$('#atlasGo',root).href)

@@ -10,7 +10,7 @@ curl -sS http://127.0.0.1:8765/api/v1/catalog
 curl -sS http://127.0.0.1:8765/openapi.json
 ```
 
-`health` 返回 `status`、`version`、`wordnet`、`senses`、`words`、`pointers`、`pairs`、`source_sha256` 和 `lexicon_sha256`。3.5.0 的内嵌词库含 117,659 个词义、147,306 个小写检索词条、377,592 条原始有向指针和 999 条 SimLex 词对。`source_sha256` 覆盖完整的 `LexiGraph-Research.html`。跨库实验另有语料和算法摘要。
+`health` 返回 `status`、`version`、`wordnet`、`senses`、`words`、`pointers`、`pairs`、`source_sha256` 和 `lexicon_sha256`。3.6.0 的内嵌词库含 117,659 个词义、147,306 个小写检索词条、377,592 条原始有向指针和 999 条 SimLex 词对。`source_sha256` 覆盖完整的 `LexiGraph-Research.html`。`lexicon_sha256` 单独标识研究用 WordNet 数据。中文词典用于展示与检索，跨库实验另有语料和算法摘要。
 
 下表的路径均相对于 `/api/v1/`。GET 无需请求体。POST 使用 UTF-8 编码的 JSON 对象，指定 `Content-Type: application/json`，可附加字符集。请求体上限为 128 KiB，跨库报告的响应可以更大。`pos` 可省略，或用 `n`、`v`、`a`、`r` 限定名词、动词、形容词、副词。卫星形容词归入 `a`。
 
@@ -103,7 +103,7 @@ print(walk["nodes"], walk["edges"], walk["capped"])
 ```
 
 - `context` 要求目标词不超过 80 个字符，语境不超过 1,800 个字符。正分并列时按词库顺序选义，`tied` 返回并列词义列表。跨库报告已将并列简化成布尔值。详见[语境消歧](context.md)。
-- `senses` 支持英文词、中文参考词或词义编号。未命中时 `items` 为空。
+- `senses` 支持英文词、中文参考词或词义编号。未命中时 `items` 为空。每条结果的 `headword` 为展示词，`phonetic` 为音标（缺失时为空字符串），`zh`、`gloss_zh`、`source_zh` 分别为中文译名、中文释义及释义来源。`examples_zh` 按原例句顺序排列。部分译名自动匹配，多数释义来自机器翻译。详见[图谱词典](dictionary.md)。
 - `pair` 的 `ic` 取 `intrinsic`（默认）或 `tagged`，`policy` 取 `first`（默认）或 `max`。后者选择 Lin 最高的一对词义，全部指标共用。示例距离为 4，Path 为 0.2。跨词性或没有公共上位概念等情况可返回 HTTP 200 和非空 `reason`，请先检查原因再读取分数。
 - `diffusion` 的 `family` 取 `taxonomy`、`structure` 或 `all`。层数 1 至 4，重启概率 0.05 至 0.90，节点上限 2 至 2,500。默认依次为 `all`、2、0.25、750。示例为 234 个节点和 488 条边，未截断。详见[扩散说明](diffusion.md)。
 

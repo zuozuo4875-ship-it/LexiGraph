@@ -39,6 +39,21 @@ let S,W,E,Z,cnIndex=new Map(),synIndex=new Map(),keys,cnKeys,loaded=false,persis
 function read(key){try{return JSON.parse(localStorage.getItem('lexi1.'+key))||[]}catch(e){persist=false;return []}}
 function write(key,v){try{localStorage.setItem('lexi1.'+key,JSON.stringify(v))}catch(e){persist=false}}
 let bookmarks=read('stars'),recents=read('recent'),bilingual=read('language')!=='en'
+let lexZh={}
+async function readDictionary(){
+ const tag=$('#lexiconZh')
+ if(!tag)throw Error('缺少中文词典，请重新下载完整的离线文件。')
+ const raw=atob(tag.textContent.trim()),bytes=new Uint8Array(raw.length)
+ tag.remove()
+ for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+ const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+ return new Response(stream).json()
+}
+const meaningZh=id=>lexZh.definitions?.[id]||''
+const sourceZh=id=>lexZh.sources?.[lexZh.origin?.[id]]||''
+const exampleZh=(id,i)=>lexZh.examples?.[id]?.[i]||''
+const exampleSourceZh=(id,i)=>lexZh.reviewed?.[id]?.includes(i)?'参考译文':'机译'
+const ipaOf=word=>Object.hasOwn(lexZh.ipa||{},norm(word))?lexZh.ipa[norm(word)]:''
 const zh=id=>Z[id]||[], gloss=id=>bilingual?(zh(id)[0]||''):''
 const norm=t=>t.trim().replace(/[_\s]+/g,' ').replace(/[‘’]/g,"'").toLowerCase()
 const label=(id,w='')=>S[id][2].find(k=>norm(k)===norm(w))||S[id][2][0]
@@ -95,9 +110,12 @@ function inflect(q){
 }
 function bindAll(base,sel,fn){base.querySelectorAll(sel).forEach((e,i)=>e.onclick=ev=>fn(e,i,ev))}
 function bootIndex(data){
- S=data.s;W=Object.assign(Object.create(null),data.w);E=Object.assign(Object.create(null),data.ex);Z=data.z
+ lexZh=data.dict||{}
+ if(lexZh.z&&lexZh.z.length!==data.s.length)throw Error('中文词典与英文词库版本不一致')
+ S=data.s;W=Object.assign(Object.create(null),data.w);E=Object.assign(Object.create(null),data.ex);Z=lexZh.z||data.z
  S.forEach((a,i)=>synIndex.set(a[0],i))
  Z.forEach((ls,i)=>ls?.forEach(x=>{const key=norm(x);if(!cnIndex.has(key))cnIndex.set(key,[]);cnIndex.get(key).push(i)}))
+ for(const [key,ids] of Object.entries(lexZh.preferred||{}))cnIndex.set(key,ids)
  keys=Object.keys(W).sort();cnKeys=[...cnIndex.keys()].sort()
  for(const list of [recents,bookmarks])for(let i=list.length-1;i>=0;i--){if(!S[list[i]?.id]||!S[list[i].id][2].includes(list[i].w))list.splice(i,1)}
 }

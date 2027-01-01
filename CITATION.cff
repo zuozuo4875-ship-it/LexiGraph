@@ -5,7 +5,7 @@ title: "LexiGraph: WordNet exploration and reproducible word sense disambiguatio
 authors:
   - name: "zuozuo4875-ship-it"
     website: "https://github.com/zuozuo4875-ship-it"
-version: "3.5.0"
+version: "3.6.0"
 repository-code: "https://github.com/zuozuo4875-ship-it/LexiGraph"
 url: "https://zuozuo4875-ship-it.github.io/LexiGraph/"
 license: MIT

@@ -41,6 +41,10 @@ dialog::backdrop{background:#16254452;backdrop-filter:blur(4px)}
 .match:hover,.relationList a:hover{background:#f7f9ff}
 .match strong{display:inline-block;overflow-wrap:anywhere;color:var(--main);margin-right:12px;max-width:100%}
 .match small{display:block;color:#384967;font-size:14px}
+.match .lookupLabel{margin-left:10px;color:var(--main)}
+.match .lookupDefinition{color:var(--navy);font-weight:600;margin:5px 0 2px}
+.match .lookupMeta{color:var(--muted);font-size:12px;margin-top:4px;overflow-wrap:anywhere}
+.match{overflow-wrap:anywhere}
 
 /* Research question, contextual example and exploration tools. */
 #view:has(.home){padding-top:clamp(20px,2.8vh,32px)}
@@ -71,6 +75,8 @@ dialog::backdrop{background:#16254452;backdrop-filter:blur(4px)}
 .senses button[aria-pressed=true]:after{content:"";position:absolute;inset:auto 0 -1px;height:2px;background:currentColor}
 .sentence{font:400 clamp(19px,1.48vw,24px)/1.52 Georgia,"Times New Roman",serif;color:#30415f;margin:14px 0 23px;min-height:3.04em;max-width:22em;text-wrap:pretty}
 .sentence mark{color:var(--accent);background:var(--soft);border-radius:4px;padding:1px 4px;font-weight:bold}
+.intro .sentence{margin-bottom:5px;min-height:0}
+.intro .sentenceZh{margin:0 0 20px;font-size:14px;color:#52647c;line-height:1.65}
 .commands{gap:12px;flex-wrap:wrap}
 .commands .btn{min-height:45px}
 .launch{padding:26px 0 0}
@@ -100,6 +106,9 @@ dialog::backdrop{background:#16254452;backdrop-filter:blur(4px)}
 .branch:has([aria-pressed=true]) .connectors{stroke-opacity:1}
 .senseDiagram text{fill:#263957;pointer-events:none}
 .senseDiagram .kind{fill:#62738e;font:500 14px "Microsoft YaHei",sans-serif}
+.senseDiagram .previewZh{fill:var(--branch);font-weight:600}
+.senseDiagram.compact .kind{font-size:11.5px}
+.relationList a span b{display:block;font-size:15px;color:var(--branch)}
 .senseDiagram [data-case],.senseDiagram a{cursor:pointer}
 .senseDiagram rect,.senseDiagram circle{stroke-width:1.4;transition:fill .18s,stroke .18s}
 .neighbor rect{fill:white;stroke:var(--borderNode)}

@@ -13,8 +13,9 @@ function chooseExample(i){
 function picker(n,v){
  const ar=senses(v.w,v.id)
  return `<div class="picker"><div class="rrow"><span class="letter ${n}">${n}</span><input class="pairQ" id="in${n}" placeholder="输入单词或词义编号" autocomplete="off" spellcheck="false" value="${esc(v.w)}" aria-label="词条 ${n}"><button class="openSenses" title="查看其他词义">${ar.indexOf(v.id)+1} / ${ar.length} ${icon('down')}</button></div>
- <div class="rlid"><b>${esc(sid(v.id))}</b><span>${posName[pos(v.id)]}　${esc(zh(v.id)[0]||'')}</span></div>
- <div class="pairGloss" title="${esc(S[v.id][3])}">${esc(S[v.id][3])}</div>
+ <div class="rlid"><b>${esc(sid(v.id))}</b><span>${posName[pos(v.id)]}　${esc(gloss(v.id))}</span></div>
+ ${bilingual?'<div class="pairZh">'+esc(Dictionary.text(v.id))+'</div>':''}
+ <div class="pairGloss" lang="en" title="${esc(S[v.id][3])}">${esc(S[v.id][3])}</div>
  <div hidden class="pickerMenu panel"></div></div>`
 }
 function handlePick(el,i){
@@ -22,22 +23,17 @@ function handlePick(el,i){
  let found=[],cursor=0
  function use(j){
    if(!found[j])return
-   if(i)pairB=found[j];else pairA=found[j]
+   const {id,w}=found[j]
+   if(i)pairB={id,w};else pairA={id,w}
    masked=[];matrixPage=0;render()
  }
  function open(all=false){
    $$('.pickerMenu').forEach(p=>p.hidden=true)
-   pop.hidden=false;const q=norm(input.value),x=resolve(input.value)
+   pop.hidden=false;const q=norm(input.value)
    found=[];cursor=0
-   const add=(id,w)=>{if(S[id]&&!found.some(e=>id===e.id&&e.w===w))found.push({id,w})}
-   if(!q){for(let w of ['dog','cat','bank','river','car','forest'])add(W[w][0],w)}
-   else if(synIndex.has(input.value.toLowerCase()))add(x.id,x.w)
-   else if(cnIndex.has(q)){for(let j of cnIndex.get(q))add(j,j===x.id?x.w:word(j))}
-   else{
-    for(let j of W[q]||[])add(j,label(j,q))
-    if(!all)for(let w of [...inflect(q),...prefix(keys,q)].slice(0,7))if(w!==q&&W[w])add(W[w][0],label(W[w][0],w))
-   }
-   pop.innerHTML=found.length?found.map((e,j)=>`<button class="choice" type="button"><div><b>${esc(e.w)}</b> <small>${posName[pos(e.id)]} · ${esc(sid(e.id))}　${esc(zh(e.id)[0]||'')}</small><div class="clip">${esc(S[e.id][3])}</div></div>${e.id===v.id?icon('check'):''}</button>`).join(''):'<div class="empty">找不到此词，试试英文原形。</div>'
+   if(!q)found=['dog','cat','bank','river','car','forest'].map(w=>({id:W[w][0],w}))
+   else found=Dictionary.search(input.value,all)
+   pop.innerHTML=found.length?found.map(e=>Dictionary.row(e,e.id===v.id)).join(''):'<div class="empty">找不到此词，试试英文原形或中文词。</div>'
    bindAll(pop,'button',(_,j)=>use(j));if(all)cursor=Math.max(0,found.findIndex(t=>t.id===v.id));hotPick()
  }
  function hotPick(){const z=pop.querySelectorAll('button');z.forEach((x,j)=>x.classList.toggle('hot',j===cursor));let active=z[cursor];if(active){if(active.offsetTop<pop.scrollTop)pop.scrollTop=active.offsetTop;else if(active.offsetTop+active.offsetHeight>pop.scrollTop+pop.clientHeight)pop.scrollTop=active.offsetTop+active.offsetHeight-pop.clientHeight}}
@@ -89,15 +85,15 @@ function pathDrawing(){
  route.forEach((id,i)=>{
    let [x,y]=at(i),c=i===0?'#9ca8ff':i===n-1?'#56deca':routeMode==='tax'&&id===pairResult.via?'#ffc679':'#c4e2fe'
    const w=n===1&&pairA.w!==pairB.w?pairA.w+' / '+pairB.w:i===0?pairA.w:i===n-1?pairB.w:word(id)
-   svg+=`<g data-at="${i}" tabindex="0" role="button" style="cursor:pointer"><title>${esc(sid(id)+' · '+S[id][3])}</title><rect x="${x-66}" y="${y-25}" width="132" height="99" fill="transparent"/><circle cx="${x}" cy="${y}" r="22" fill="${c}" fill-opacity=".15" stroke="${c}" stroke-opacity=".6"/><circle cx="${x}" cy="${y}" r="15" fill="${c}"/><g text-anchor="middle"><text x="${x}" y="${y+5}" fill="#162747" font-size="14" font-weight="bold">${n===1?'=':i===0?'A':i===n-1?'B':i}</text>
-   <text x="${x}" y="${y+46}" fill="#192339" font-size="${w.length>12?14:17}" font-weight="bold">${esc(cap(w,17))}</text><text x="${x}" y="${y+66}" fill="#53657e" font-size="13">${esc(cap(zh(id)[0]||posName[pos(id)],10))}</text></g></g>`
+   svg+=`<g data-at="${i}" tabindex="0" role="button" style="cursor:pointer"><title>${esc(sid(id)+' · '+Dictionary.description(id))}</title><rect x="${x-66}" y="${y-25}" width="132" height="99" fill="transparent"/><circle cx="${x}" cy="${y}" r="22" fill="${c}" fill-opacity=".15" stroke="${c}" stroke-opacity=".6"/><circle cx="${x}" cy="${y}" r="15" fill="${c}"/><g text-anchor="middle"><text x="${x}" y="${y+5}" fill="#162747" font-size="14" font-weight="bold">${n===1?'=':i===0?'A':i===n-1?'B':i}</text>
+   <text x="${x}" y="${y+46}" fill="#192339" font-size="${w.length>12?14:17}" font-weight="bold">${esc(cap(w,17))}</text><text x="${x}" y="${y+66}" fill="#53657e" font-size="13">${esc(cap(gloss(id)||posName[pos(id)],10))}</text></g></g>`
  })
  return `<div class="rpath">${svg}</svg></div><div class="pathDetail" id="stepInfo"></div>`
 }
 function inspectStep(i){
  let id=route[i];if(!S[id])return
  let e=i?step(route[i-1],id):null
- $('#stepInfo').innerHTML=`<div><b>${esc(sid(id))}</b>　<span>${e?esc(e.r+'  '+e.p+(e.a?' · '+e.a+' → '+e.b:'')):'起点'}</span><p>${esc(S[id][3])}</p></div>${button('focusStep','在图谱打开','expand')}`
+ $('#stepInfo').innerHTML=`<div><b>${esc(Dictionary.short(id,sid(id)))}</b>　<span>${e?esc(e.r+'  '+e.p+(e.a?' · '+e.a+' → '+e.b:'')):'起点'}</span>${bilingual?'<p>'+esc(Dictionary.text(id))+'</p>':''}<p lang="en">${esc(S[id][3])}</p></div>${button('focusStep','在图谱打开','expand')}`
  $('#focusStep').onclick=()=>shortcut(id)
  for(let el of $$('#routeVector g[data-at]'))el.classList.toggle('activeStep',+el.dataset.at===i)
 }
@@ -108,13 +104,13 @@ function heatCell(o,k,id,attr,caption){
 function showGrid(){
  const aa=senses(pairA.w,pairA.id),bb=senses(pairB.w,pairB.id)
  let high=-1,best=null
- const body=aa.map((a,i)=>'<tr><th title="'+esc(S[a][3])+'">'+esc(sid(a))+'</th>'+bb.map((b,j)=>{
+ const body=aa.map((a,i)=>'<tr><th title="'+esc(Dictionary.description(a))+'">'+esc(sid(a))+'</th>'+bb.map((b,j)=>{
    let o=Sim.pair(a,b)
    if(o[pairHeat]!==null&&o[pairHeat]>high){high=o[pairHeat];best=[a,b]}
    return heatCell(o,pairHeat,a,`data-i="${i}" data-j="${j}" class="${a===pairA.id&&b===pairB.id?'selectedCell':''}"`,sid(a)+' × '+sid(b))
  }).join('')+'</tr>').join('')
  $('#hm').innerHTML=`<p>行对应 ${esc(pairA.w)} 的 ${aa.length} 个词义，列对应 ${esc(pairB.w)} 的 ${bb.length} 个词义。点选任意格切换词义配对，空值表示无法比较。</p>
- <div class="heatwrap"><table class="heat"><thead><tr><th>${metric[pairHeat]}</th>${bb.map((i,j)=>`<th title="${esc(sid(i)+' · '+S[i][3])}">${posName[pos(i)][0]} ${j+1}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>
+ <div class="heatwrap"><table class="heat"><thead><tr><th>${metric[pairHeat]}</th>${bb.map((i,j)=>`<th title="${esc(sid(i)+' · '+Dictionary.description(i))}">${posName[pos(i)][0]} ${j+1}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>
  <div class="rrow spaceR"><small>${best?'最高分组合　'+esc(sid(best[0])+' × '+sid(best[1]))+'　'+fmt(high):'这些词义没有可比较的组合'}</small>${best?button('bestPair','切换到最高分组合','focus'):''}</div>`
  const use=(a,b)=>newPair({id:a,w:pairA.w},{id:b,w:pairB.w})
  bindAll($('#hm'),'[data-i]',b=>use(aa[b.dataset.i],bb[b.dataset.j]))

@@ -40,7 +40,7 @@ function visitEdge(e){
 function showAtlasEvidence(){
  closeMenus()
  const visible=visibleCrossPairs(),count=visible.reduce((s,p)=>s+p.edges.length,0)
- const jump=n=>'<button data-atlas-point="'+n.uid+'">'+esc(n.w)+'</button>'
+ const jump=n=>'<button data-atlas-point="'+n.uid+'">'+esc(Dictionary.short(n.id,n.w))+'</button>'
  $('#inner').innerHTML='<h2>交叉边依据<button class="square" id="dismiss" aria-label="关闭">'+icon('close')+'</button></h2>'+
    '<p>'+nodes.length+' 个节点 · '+(nodes.length-1)+' 条树边 · 最深 '+Math.max(...nodes.map(n=>n.d))+' 层</p>'+
    '<p>已显示 '+visible.length+' / '+crossPairs.length+' 对交叉边，共 '+count+' 条可见的 WordNet 指针。仅补充非父子词义之间的直接关系，同一对的多条指针共用一条弧线。最多绘制 32 对。</p>'+
@@ -58,6 +58,16 @@ function showAtlasEvidence(){
  })
  modal.showModal();modal.scrollTop=0
 }
+function setDetailOpen(open){
+ info.classList.toggle('open',open)
+ $('#fold')?.setAttribute('aria-expanded',open)
+ if(!open&&$('#details'))$('#details').scrollTop=0
+}
+function switchSense(id,w){
+ const opened=mobile()&&info.classList.contains('open')
+ navigate(id,w)
+ if(opened)setDetailOpen(true)
+}
 function sidebar(reset=false){
  if(!nodes.length)return
  const n=chosen(),id=n.id,[key,pos,aliases,df,ex]=S[id],ss=senses(n.w,id),index=ss.indexOf(id)
@@ -66,25 +76,35 @@ function sidebar(reset=false){
  const browsed=n.par!==-1,child=children(n).length
  const links=gs.filter(g=>g[0]!=='syn'),ids=new Set(nodes.map(edgeKey))
  const more=ranked(n.id,n.w).filter(x=>!ids.has(edgeKey(x)))
- const word=n.w
- let origin=browsed?'<div class="section origin"><button class="item" id="parent">'+icon('back')+'<span>'+esc(byID(n.par).w)+'</span>'+sw(n.k)+'<small>'+n.relation+'</small></button></div>':''
+ const word=n.w,zhText=Dictionary.text(id),labels=bilingual?zh(id):[],pronunciation=ipaOf(word)
+ const variants=Dictionary.related(word,pos),parent=browsed?byID(n.par):null
+ let origin=browsed?'<div class="section origin"><button class="item" id="parent">'+icon('back')+'<span>'+esc(Dictionary.short(parent.id,parent.w))+'</span>'+sw(n.k)+'<small>'+n.relation+'</small></button></div>':''
  if(browsed&&n.a&&n.k!=='syn')origin=origin.replace('</button></div>','</button><small>'+esc(n.a+' → '+n.b)+' · 词元关系</small></div>')
  const art=esc(sky)
  info.innerHTML='<button id="fold" aria-label="展开或收起词义详情"></button><div id="details">'+
- '<div class="hero"><div class="art" style="background-image:url('+art+')"></div><div class="topline"><span class="meta">'+icon(browsed?'branch':'book')+(browsed?'选中词义':'中心词义')+'</span><button id="save" title="'+(star?'取消收藏':'收藏此词义')+'" class="'+(star?'marked':'')+'">'+icon('star')+'</button></div>'+
- '<h1 class="'+(word.length>10?'long':'')+'">'+esc(word)+'</h1><div class="zh">'+esc(bilingual?zh(id).slice(0,2).join(' · '):'')+'</div></div>'+
- '<div class="section meaning"><div class="sense-nav"><span class="pos">'+posName[pos]+'</span><span class="code" title="'+esc(key)+'">'+esc(key)+'</span><div class="grow"></div>'+
- '<button id="before" title="上一个词义" '+(index===0?'disabled':'')+'>'+icon('left')+'</button><button id="senses" title="查看全部词义">'+(index+1)+' / '+ss.length+icon('down')+'</button><button id="after" title="下一个词义" '+(index===ss.length-1?'disabled':'')+'>'+icon('right')+'</button></div>'+
- '<p class="def">'+esc(titlecase(df))+(/[.!?]$/.test(df)?'':'.')+'</p>'+
- (ex.length?'<p class="example">“'+esc(ex[0])+'”</p>':'')+(ex.length>1?'<details><summary style="font-size:13px;margin-top:6px">更多例句 ('+(ex.length-1)+')</summary>'+ex.slice(1).map(line=>'<p class="example">“'+esc(line)+'”</p>').join('')+'</details>':'')+'</div>'+
- origin+(synonym.length?'<div class="section"><h3>同义词 <small>'+synonym.length+'</small></h3><div class="tags">'+synonym.map(s=>'<button>'+esc(s)+'</button>').join('')+'</div></div>':'')+
+ '<div class="hero"><div class="art" style="background-image:url('+art+')"></div><div class="topline"><span class="meta">'+icon(browsed?'branch':'book')+(browsed?'选中词义':'中心词义')+'</span>'+Dictionary.speaker('朗读英文词条')+'<button id="save" title="'+(star?'取消收藏':'收藏此词义')+'" aria-pressed="'+star+'" class="'+(star?'marked':'')+'">'+icon('star')+'</button></div>'+
+ '<h1 lang="en" class="'+(word.length>10?'long':'')+'">'+esc(word)+'</h1>'+
+ (labels.length?'<div class="zh">'+esc(labels[0])+'</div>':'')+'</div>'+
+ '<div class="section meaning"><div class="sense-nav"><span class="pos">'+posName[pos]+'</span>'+
+ (pronunciation?'<span class="ipa" title="词条音标 · 读音可能随词义变化">'+esc(pronunciation)+'</span>':'')+'<div class="grow"></div>'+
+ '<button id="before" title="上一个词义" '+(index===0?'disabled':'')+'>'+icon('left')+'</button><button id="senses" title="查看全部词义" aria-controls="popup" aria-expanded="false">词义 '+(index+1)+' / '+ss.length+icon('down')+'</button><button id="after" title="下一个词义" '+(index===ss.length-1?'disabled':'')+'>'+icon('right')+'</button></div>'+
+ (zhText?'<p class="def def-zh">'+esc(zhText)+'</p>':'')+
+ '<p class="def def-en" lang="en">'+esc(titlecase(df))+(/[.!?]$/.test(df)?'':'.')+'</p>'+
+ '<div class="provenance"><span class="code">'+esc(key)+'</span>'+(zhText?'<small>'+esc(sourceZh(id))+'</small>':'')+'</div>'+
+ Dictionary.examples(id)+'</div>'+
+ origin+
+ (labels.length>1||synonym.length||variants.length?'<div class="section word-links">'+
+ (labels.length>1?'<div class="dictionary-line"><h3>其他译名</h3><div class="tags">'+labels.slice(1).map(s=>'<button data-lookup="'+esc(s)+'" title="反查中文词条">'+esc(s)+'</button>').join('')+'</div></div>':'')+
+ (synonym.length?'<div class="dictionary-line"><h3>同义词</h3><div class="tags">'+synonym.map(s=>'<button data-synonym title="'+esc(Dictionary.short(id,s))+'">'+esc(s)+'</button>').join('')+'</div></div>':'')+
+ (variants.length?'<div class="dictionary-line"><h3 title="WordNet 词形表收录的同词性变形">相关词形</h3><div class="tags">'+variants.map(s=>'<button data-lookup="'+esc(s)+'" title="查找相关词形">'+esc(s)+'</button>').join('')+'</div></div>':'')+'</div>':'')+
  '<div class="section relations"><h3>语义关系<div class="grow"></div><small style="font-weight:400">共 '+links.reduce((a,g)=>a+g[1].length,0)+' 条</small></h3>'+
  (links.length?links.map(([k,ls],i)=>'<button data-group="'+i+'" class="grouphead" aria-expanded="false">'+sw(k)+ordered(k,n.id)+'<div class="grow"></div><small>'+ls.length+'</small>'+icon('right')+'</button><div class="listitems" hidden></div>').join(''):'<small>该词义没有其他已记录的语义关系。</small>')+
  '</div></div><div class="foot">'+(browsed?'<button id="reroot" class="primary">'+icon('focus')+'设为中心</button>':'<button id="shuffle">'+icon('dice')+'随机探索</button>')+
  '<button id="more" class="'+(browsed?'':'primary')+'">'+(n.k==='syn'?icon('book')+'查看词义':more.length?icon('plus')+'展开更多':child?icon('fold')+'收起分支':icon('sliders')+'调整关系')+'</button></div>'
  Lab.actionsFor(n)
+ Dictionary.bindSpeech(word,ex)
  if(!reset)$('#details').scrollTop=old
- $('#fold').onclick=()=>{info.classList.toggle('open');$('#fold').setAttribute('aria-expanded',info.classList.contains('open'))}
+ $('#fold').onclick=()=>setDetailOpen(!info.classList.contains('open'))
  $('#fold').setAttribute('aria-expanded',info.classList.contains('open'))
  $('#save').onclick=()=>{
    if(star)bookmarks=bookmarks.filter(x=>x.id!==id||x.w!==n.w)
@@ -92,18 +112,19 @@ function sidebar(reset=false){
    write('stars',bookmarks);sidebar()
    notice((star?'已移出收藏':'已收藏 '+word)+(persist?'':'（仅本次打开有效）'))
  }
- $('#before').onclick=()=>navigate(ss[index-1],word)
- $('#after').onclick=()=>navigate(ss[index+1],word)
+ $('#before').onclick=()=>switchSense(ss[index-1],word)
+ $('#after').onclick=()=>switchSense(ss[index+1],word)
  $('#senses').onclick=()=>popID==='senses'?closeMenus():senseMenu(ss,word,id)
  if($('#parent'))$('#parent').onclick=()=>{const p=byID(n.par);select(p);fitView(true)}
- bindAll(info,'.tags button',(_,i)=>navigate(id,synonym[i]))
+ bindAll(info,'[data-synonym]',(_,i)=>switchSense(id,synonym[i]))
+ bindAll(info,'[data-lookup]',b=>{setDetailOpen(false);query.value=b.dataset.lookup;query.focus();lookup()})
  bindAll(info,'.grouphead',(b,i)=>{
    const list=b.nextElementSibling,k=links[i][0],arr=links[i][1]
    list.hidden=!list.hidden
    b.setAttribute('aria-expanded',!list.hidden)
    b.querySelector('i').innerHTML=svgIcon(list.hidden?'right':'down')
    if(list.hidden)return
-   list.innerHTML=arr.map(e=>'<button class="item" title="'+esc(e.r+(e.a?' · '+e.a+' → '+e.b:'')+' · '+S[e.id][3])+'"><span>'+esc(e.w)+'</span><small>'+esc(gloss(e.id)||S[e.id][0])+'</small>'+icon('right')+'</button>').join('')
+   list.innerHTML=arr.map(e=>'<button class="item" title="'+esc(e.r+(e.a?' · '+e.a+' → '+e.b:'')+' · '+Dictionary.description(e.id))+'"><span>'+esc(e.w)+'</span><small>'+esc(gloss(e.id)||S[e.id][0])+'</small>'+icon('right')+'</button>').join('')
    bindAll(list,'.item',(_,j)=>visitEdge(arr[j]))
    const d=$('#details'),h=b.getBoundingClientRect().top-d.getBoundingClientRect().top;if(h>d.clientHeight-120)d.scrollTo({top:d.scrollTop+h-64,behavior:reduce?'instant':'smooth'})
  })
@@ -121,16 +142,19 @@ function sidebar(reset=false){
    if(more.length)expandNode(n)
    else if(child)collapse(n)
    else filterMenu()
-   info.classList.remove('open')
+   setDetailOpen(false)
  }
 }
 info.addEventListener('click',ev=>{
  if(!mobile()||ev.target.closest('button,summary'))return
- if(!info.classList.contains('open'))info.classList.add('open')
- else if(ev.target.closest('.hero'))info.classList.remove('open')
+ if(!info.classList.contains('open'))setDetailOpen(true)
+ else if(ev.target.closest('.hero'))setDetailOpen(false)
 })
 function closeMenus(){
  popup.hidden=result.hidden=true
+ query.setAttribute('aria-expanded','false')
+ query.removeAttribute('aria-activedescendant')
+ $('#senses')?.setAttribute('aria-expanded','false')
  $('#book').classList.remove('on');$('#export').classList.remove('on')
  popID=''
 }
@@ -147,14 +171,16 @@ function pop(anchor,html,w,type,stay=false){
  return true
 }
 function senseMenu(ss,w,id,filter='all'){
- let row=(q,i)=>'<button class="choice '+(q===id?'on':'')+'"><div><b>'+(i+1)+'. '+posName[S[q][1]]+'　'+esc(gloss(q))+'</b><small style="display:block;word-break:break-word;margin-top:4px;line-height:1.5">'+esc(S[q][3])+'</small></div>'+(q===id?icon('check'):'')+'</button>'
  const opts=[...new Set(ss.map(i=>posName[S[i][1]]))]
- const strip=opts.length<2?'':'<div class="sensefilter tags">'+['all',...opts].map(x=>'<button class="'+(filter===x?'picked':'')+'" data-pos="'+x+'">'+(x==='all'?'全部':x)+'</button>').join('')+'</div>'
+ const strip=opts.length<2?'':'<div class="sensefilter tags">'+['all',...opts].map(x=>'<button class="'+(filter===x?'picked':'')+'" data-pos="'+x+'" aria-pressed="'+(filter===x)+'">'+(x==='all'?'全部':x)+'</button>').join('')+'</div>'
  const rows=ss.map((q,i)=>({q,i})).filter(x=>filter==='all'||posName[S[x.q][1]]===filter)
- if(pop($('#senses'),'<div class="menuhead">选择词义 · '+esc(w)+'</div>'+strip+rows.map(x=>row(x.q,x.i)).join(''),360,'senses',filter!==null)){
+ if(pop($('#senses'),'<div class="menuhead">选择词义 · '+esc(w)+'</div>'+strip+rows.map(({q,i})=>Dictionary.row({id:q,w},q===id,i)).join(''),418,'senses',true)){
+   $('#senses').setAttribute('aria-expanded','true')
    bindAll(popup,'[data-pos]',b=>senseMenu(ss,w,id,b.dataset.pos))
-   bindAll(popup,'.choice',(_,j)=>navigate(rows[j].q,w))
-   popup.scrollTop=popup.querySelector('.on')?Math.max(0,popup.querySelector('.on').offsetTop-110):0
+   bindAll(popup,'.choice',(_,j)=>switchSense(rows[j].q,w))
+   const current=popup.querySelector('.on')
+   popup.scrollTop=current&&current.offsetTop+current.offsetHeight>popup.clientHeight?
+     Math.max(0,current.offsetTop-popup.clientHeight/2):0
  }
 }
 function filterMenu(stay=false){
@@ -174,14 +200,10 @@ function filterMenu(stay=false){
     $('#done').onclick=closeMenus
  }
 }
-function listEntry(e,sub=''){
- const {id,w}=e
- return '<button class="choice"><div><b>'+esc(w)+'</b>　<small>'+esc(sub||posName[S[id][1]]+' · '+(gloss(id)||S[id][0]))+'</small><span class="clip">'+esc(S[id][3])+'</span></div>'+icon('right')+'</button>'
-}
 function starMenu(stay=false){
  let html='<div class="menuhead">我的收藏 · '+bookmarks.length+'</div>'
- html+=bookmarks.length?bookmarks.map(e=>'<div class="row">'+listEntry(e)+'<button class="square" title="移出收藏">'+icon('close')+'</button></div>').join(''):'<div class="empty">点击词义旁的星标，即可在这里找回它。</div>'
- if(pop($('#book'),html,352,'book',stay)){
+ html+=bookmarks.length?bookmarks.map(e=>'<div class="row">'+Dictionary.row(e)+'<button class="square" title="移出收藏">'+icon('close')+'</button></div>').join(''):'<div class="empty">点击词义旁的星标，即可在这里找回它。</div>'
+ if(pop($('#book'),html,392,'book',stay)){
    bindAll(popup,'.choice',(_,j)=>navigate(bookmarks[j].id,bookmarks[j].w))
    bindAll(popup,'.square',(_,j)=>{bookmarks.splice(j,1);write('stars',bookmarks);starMenu(true);sidebar()})
  }

@@ -18,7 +18,8 @@ WEB = ('app.css app.js challenge.css challenge.js challenges.json cross.css cros
 BROWSER = ('client.js', 'worker.js', 'packed.js', 'engine.js')
 LICENSES = {'MIT': 'LICENSE', 'Notices': 'THIRD_PARTY_NOTICES.md',
             'ALLamended': 'examples/ALLamended-LICENSE.txt',
-            'WordNet': 'source/wn/LICENSE.txt', 'OMW': 'source/zh/LICENSE.txt'}
+            'WordNet': 'source/wn/LICENSE.txt', 'OMW': 'source/zh/LICENSE.txt',
+            'Dictionary': 'source/zh/NOTICES.txt'}
 
 
 def relative(text):
@@ -29,13 +30,16 @@ def relative(text):
 
 def web_atlas(atlas, loader):
     # Keep the standalone file unchanged and fail closed if its boot sequence changes.
-    start = atlas.index('<script type="application/octet-stream" id="payload">')
-    end = atlas.index('</script>', start) + len('</script>')
-    atlas = atlas[:start] + atlas[end:]
+    for island in ('payload','lexiconZh'):
+        start = atlas.index(f'<script type="application/octet-stream" id="{island}">')
+        end = atlas.index('</script>', start) + len('</script>')
+        atlas = atlas[:start] + atlas[end:]
     start = atlas.index("  if(!('DecompressionStream'in window))", atlas.index('async function boot(){'))
     end = atlas.index('bootIndex(all);Lab.init(all.extra)', start)
     atlas = atlas[:start] + f"""  const {{packed}} = await import('./assets/{loader}')
-  const all=await packed('wordnet.bin',status=>{{$('#busy b').textContent=status}})
+  const status=msg=>{{$('#busy b').textContent=msg}}
+  const [all,dictionary]=await Promise.all([packed('wordnet.bin',status),packed('dictionary.bin',status)])
+  all.dict=dictionary
   """ + atlas[end:]
     start = atlas.index(" }catch(e){console.error(e);$('#busy').innerHTML=")
     end = atlas.index('\n}', start)
@@ -43,7 +47,7 @@ def web_atlas(atlas, loader):
    $('#busy').innerHTML='<b>词库打开失败</b><p>'+esc(e.message)+'</p><button type="button">重新加载词库</button>'
    $('#busy button').onclick=()=>location.reload()
  }""" + atlas[end:]
-    if 'id="payload"' in atlas or "atob(tag.textContent" in atlas:
+    if 'id="payload"' in atlas or 'id="lexiconZh"' in atlas:
         raise ValueError('Unexpected embedded data in Pages atlas')
     return atlas.replace('<head>', '<head><link rel="icon" href="./assets/mark.svg">'
                          f'<link rel="modulepreload" href="./assets/{loader}">', 1)
@@ -52,7 +56,7 @@ def web_atlas(atlas, loader):
 def build(out):
     out = out.absolute()
     targets = {'.nojekyll', 'index.html', 'atlas.html', 'openapi.json',
-               'assets/metadata.json', 'assets/wordnet.bin', 'assets/report.bin', 'assets/sim.js'}
+               'assets/metadata.json', 'assets/wordnet.bin', 'assets/dictionary.bin', 'assets/report.bin', 'assets/sim.js'}
     targets.update('assets/' + name for name in [*WEB, *BROWSER])
     targets.update('licenses/' + name + '.txt' for name in LICENSES)
     # Never upload a stray file or traverse a link left in a reused output directory.
@@ -75,12 +79,16 @@ def build(out):
 
     atlas = HTML.read_text(encoding='utf-8')
     payload = atlas.split('id="payload">', 1)[1].split('<', 1)[0].strip()
+    dictionary = atlas.split('id="lexiconZh">', 1)[1].split('<', 1)[0].strip()
+    if base64.b64decode(dictionary, validate=True) != (ROOT/'source/zh/dictionary.gz').read_bytes():
+        raise ValueError('Reassemble the HTML with the current dictionary before publishing')
     service = Service()
     report = service.call('cross', {})
     if report['source_sha256'] != service.health['source_sha256']:
         raise ValueError('Inconsistent report and WordNet source')
     packs = {}
     for name, raw in [('wordnet.bin', base64.b64decode(payload, validate=True)),
+                      ('dictionary.bin', base64.b64decode(dictionary, validate=True)),
                       ('report.bin', gzip.compress(dumps(report), mtime=0))]:
         packs[name] = dict(size=len(raw), sha256=sha256(raw).hexdigest())
         emit('assets/' + name, raw)

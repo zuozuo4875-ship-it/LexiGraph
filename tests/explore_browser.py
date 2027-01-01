@@ -50,6 +50,8 @@ def check(browser, url):
         if width <= 700:
             assert page.locator("#mainnav").evaluate("nav=>nav.scrollWidth<=nav.clientWidth"), width
     expect(page.locator('.neighbor .kind')).to_have_count(6)
+    assert page.locator('.neighbor .previewZh').all_text_contents()==[
+        '斜坡','河岸','水边','金融机构','信用合作社','商业银行']
     assert page.locator('.senseDiagram .neighbor').count() == 6
     assert page.locator('#senseMap canvas').count() == 0
     assert page.evaluate("!document.querySelector('#senseMap').getAnimations({subtree:true}).some(a=>a.effect.getTiming().iterations===Infinity)")
@@ -70,6 +72,7 @@ def check(browser, url):
     expect(page.locator('.edgeHint')).to_contain_text('下位词')
     page.set_viewport_size({'width': 390, 'height': 844})
     expect(page.locator('.compact .neighbor')).to_have_count(6)
+    expect(page.locator('.compact .neighbor .previewZh')).to_have_count(6)
     page.click('#showRelations')
     assert page.evaluate('document.querySelector("#neighbors").scrollWidth <= document.querySelector("#neighbors").clientWidth')
     page.keyboard.press('Escape')
@@ -83,6 +86,9 @@ def check(browser, url):
         page.fill('#queryLex', key)
         page.press('#queryLex', 'Enter')
         expect(page.locator('.match').first).to_contain_text(name)
+        if key=='银行':
+            expect(page.locator('.match strong').first).to_contain_text('bank')
+            expect(page.locator('.lookupDefinition').first).to_contain_text('吸收存款')
     with ctx.expect_page() as opened:
         page.locator('.match').first.click()
     atlas = opened.value

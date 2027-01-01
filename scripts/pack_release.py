@@ -44,7 +44,7 @@ def main():
             pack.writestr('README.txt', tag+'  '+head+'\nhttps://github.com/zuozuo4875-ship-it/LexiGraph/tree/'+tag+
                           '\npython -B scripts/cross.py --verify cross-report.json\n'+doc['attribution']+'\n')
             for name in ('LICENSE','THIRD_PARTY_NOTICES.md','docs/experiments.md','docs/transformer.md',
-                         'examples/ALLamended-LICENSE.txt','source/wn/LICENSE.txt','source/zh/LICENSE.txt'):
+                         'examples/ALLamended-LICENSE.txt','source/wn/LICENSE.txt','source/zh/LICENSE.txt','source/zh/NOTICES.txt'):
                 pack.writestr(name, blob(name))
     sums = ''.join(sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in sorted(out.iterdir()))
     (out/'SHA256SUMS.txt').write_text(sums,encoding='ascii',newline='\n')

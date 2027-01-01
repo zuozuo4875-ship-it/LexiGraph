@@ -132,6 +132,12 @@ class APIIntegration(TestCase):
         self.assertEqual(self.request('senses',{'word':'entity.n.01'})['items'][0]['synset'],'entity.n.01')
         self.assertEqual(self.request('senses',{'word':'bright.s.02','pos':'a'})['items'][0]['pos'],'a')
         self.assertTrue(self.request('senses',{'word':'森林'})['items'])
+        for label,key in [('计算机','computer.n.01'),('河岸','bank.n.01'),('银行','depository_financial_institution.n.01')]:
+            item=self.request('senses',{'word':label})['items'][0]
+            self.assertEqual(item['synset'],key)
+            self.assertRegex(item['gloss_zh'],'[一-鿿]')
+            self.assertIn(item['headword'],item['lemmas'])
+            self.assertEqual(len(item['examples_zh']),len(item['examples']))
         self.assertFalse(self.request('senses',{'word':'missingzzzz123'})['items'])
 
     def test_pair_modes_and_unscorable(self):
