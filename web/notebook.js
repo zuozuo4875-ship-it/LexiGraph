@@ -71,13 +71,30 @@ function append(fields,parent=''){
  return entry
 }
 
-async function snapshot({report,selected,a='first',b='extended',scope,pos,metric,execution}){
+export function readCrossEntry(id){
+ const saved=token(id)&&read().find(r=>r.id===id)?.snapshot
+ if(saved?.kind!=='cross')throw Error('本机没有找到该实验。请在保存记录的浏览器打开，或先导入工作区备份。')
+ let params
+ try{params=JSON.parse(saved.parameters)}catch{throw Error('无法读取这份记录的实验参数。')}
+ if(!params||typeof params!=='object')throw Error('无法读取这份记录的实验参数。')
+ return {saved,params}
+}
+
+export async function sampleDigest(rows){
+ // Web Crypto may be unavailable over plain HTTP on a local network.
+ if(!crypto.subtle)return ''
+ const raw=JSON.stringify(rows.map(r=>[r.id,r.target,r.pos,r.text,r.gold]))
+ const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))
+ return Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('')
+}
+
+async function snapshot({report,selected,a='first',b='extended',scope,pos,metric,view,execution}){
  const input=report||execution,kind=report?'cross':'study',rows=report?selected.rows:execution.rows
  if(!rows.length)throw Error('当前范围没有样本，调整筛选条件后再保存。')
- const params={'WordNet':input.wordnet,'词库 SHA-256':input.source_sha256}
+ const params={'WordNet':input.wordnet,'词库 SHA-256':input.source_sha256,'词库数据 SHA-256':input.lexicon_sha256}
  if(report){
   const {unit,seed,repeats}=report.protocol,model=report.transformer
-  Object.assign(params,{'范围':scope,'词性':pos,'矩阵指标':metric,'聚类单位':unit,'随机种子':seed,'重采样轮数':repeats,
+  Object.assign(params,{'范围':scope,'词性':pos,'矩阵指标':metric,'逐例复核':view,'聚类单位':unit,'随机种子':seed,'重采样轮数':repeats,
    '标签训练来源（跨库词频）':selected.train,'全样本 SHA-256':report.cases_sha256,'算法 SHA-256':report.engine_sha256,
    'Transformer':model?.model,'模型版本':model?.revision,'输入协议':model?.protocol,'最大长度':model?.max_tokens,
    '池化方法':model?.pooling,'评分方法':model?.similarity,'预测 SHA-256':model?.predictions_sha256})
@@ -107,12 +124,7 @@ async function snapshot({report,selected,a='first',b='extended',scope,pos,metric
   if(left.correct&&!right.correct)result.losses.push(String(r.id))
   if(!left.correct&&right.correct)result.gain++
  }
- // Web Crypto may be unavailable over plain HTTP on a local network.
- if(crypto.subtle){
-  const raw=JSON.stringify(rows.map(r=>[r.id,r.target,r.pos,r.text,r.gold]))
-  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))
-  result.sampleHash=Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('')
- }
+ result.sampleHash=await sampleDigest(rows)
  return result
 }
 
@@ -148,10 +160,10 @@ function compare(current,other){
  return `<p class="tip">${message}</p>`+table(['核对项','当前 · '+esc(current.title),'对照 · '+esc(other.title)],
   keys.map(k=>[left.get(k)===right.get(k)?k:`<b class="nbChanged">${k}</b>`,esc(left.get(k)??'—'),esc(right.get(k)??'—')]))
 }
-function renderSnapshot(s){
+function renderSnapshot(s,id){
  const item=(method,hit,answered)=>`<div><small>${method}</small><strong>${pct(hit/s.n)}</strong>
   <small>命中 ${hit} / ${s.n} · 作答 ${answered}</small></div>`
- const route=s.kind==='cross'?'#cross/'+s.set:'#study'+(s.set==='custom'?'/custom':'')
+ const route=s.kind==='cross'?'#cross/replay?entry='+id:'#study'+(s.set==='custom'?'/custom':'')
  return `<section class="nbSnapshot">
   <div class="line spread"><b>${source(s)} · LexiGraph ${esc(s.version)}</b>
    <a class="ref" href="${route}" rel="noopener" target="_blank">重新打开实验 ${icon('out')}</a></div>
@@ -161,7 +173,7 @@ function renderSnapshot(s){
    <pre class="mono">${esc(s.parameters)}</pre><p class="mono">所选实例 SHA-256　${s.sampleHash||'浏览器不支持，未计算'}</p>
    <small>样本指纹包含当前实例的编号、词元、词性、原句和参考义，次序改变也会影响指纹。请用原始 JSON 复算。</small></details>
   <details id="nbCases"><summary>仅 A 命中 ${s.losses.length} 条 · 仅 B 命中 ${s.gain} 条</summary>
-   <p>${s.kind==='cross'?'在跨库验证中选回同一数据集和方法，用以下编号查找仅 A 命中的反例。':'请在原实验 JSON 中按行号查找仅首义命中的反例。'}点击编号加入反例笔记。</p>
+   <p>${s.kind==='cross'?'点“查看”恢复当时的配对与范围，定位到选中的实例。':'请在原实验 JSON 中按行号查找仅首义命中的反例。'}点击编号加入反例笔记。</p>
    ${s.losses.length?'<input type="search" id="nbCaseQuery" aria-label="查找反例编号" placeholder="查找反例编号"><div id="nbIds"></div>':''}
   </details></section>`
 }
@@ -209,7 +221,7 @@ export function notebook(root){
   history()
   editor.innerHTML=`<div class="line spread"><h2>${record?'记录详情':'规划新实验'}</h2>
    ${record?`<small>${date(record)} · ${record.id.slice(0,8)}${record.parent?' · 修订自 '+record.parent.slice(0,8):''}</small>`:''}</div>
-   ${s?renderSnapshot(s):'<p class="tip">先明确实验指标和预测方向，再写出什么结果会推翻假设。可在笔记中注明数据来源、算法参数和排除条件。</p>'}
+   ${s?renderSnapshot(s,record.id):'<p class="tip">先明确实验指标和预测方向，再写出什么结果会推翻假设。可在笔记中注明数据来源、算法参数和排除条件。</p>'}
    <form id="nbForm">
     <label>记录名称<input id="nbTitle" maxlength="120" required placeholder="例如 低频词上的迁移效果"></label>
     <label>研究假设<textarea id="nbHypothesis" maxlength="600" rows="2" placeholder="我预计……，因为……。"></textarea></label>
@@ -238,7 +250,8 @@ export function notebook(root){
    const ids=el('#nbIds'),query=el('#nbCaseQuery')
    query.oninput=()=>{
     const matches=s.losses.filter(id=>id.includes(query.value.trim()))
-    ids.innerHTML=matches.slice(0,20).map(id=>`<button class="chip" data-case-id="${id}">${id}</button>`).join('')+
+    ids.innerHTML=matches.slice(0,20).map(id=>`<span class="nbInstance"><button class="chip" data-case-id="${id}">${id}</button>
+     ${s.kind==='cross'?`<a class="ref" href="#cross/replay?entry=${record.id}&amp;id=${id}" target="_blank" rel="noopener" aria-label="查看实例 ${id}">查看 ↗</a>`:''}</span>`).join('')+
      `<small>显示 ${Math.min(20,matches.length)} / ${matches.length}，可按编号查找。</small>`
    }
    query.oninput()

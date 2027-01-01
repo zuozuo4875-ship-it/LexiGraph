@@ -1,8 +1,8 @@
 """离线评测与复核。外部标注实例仅用于非商业研究，详见 docs/cross.md。"""
 import argparse
-from hashlib import sha256
 import json
 import math
+import re
 from pathlib import Path
 import sys
 
@@ -12,7 +12,7 @@ from scripts.replicate import read_input
 from server.context import ContextEngine
 from server.cross import (ATTRIBUTION, METHODS, NAMES, PAIRS, SCOPES, contrasts, fingerprint,
                           load_data, report, summarize)
-from server.service import HTML, VERSION
+from server.service import HTML, VERSION, source_ids
 from source.mathwn.cli import extract
 
 
@@ -92,10 +92,70 @@ def mismatch(new, old, path='report'):
     return None
 
 
+# These exact tagged HTML builds were unpacked and checked independently.
+# Do not infer a legacy data digest from a version string or a file name.
+LEGACY_LEXICONS = dict.fromkeys((
+    'd0dc74f8c8aec9e0f1365e55de88ebb312a0b6a14059a9f2b2ce3aa5e7a4c7fd',
+    'd3c5b787860c59c5a94cc08cede53fd8b4719004f56b0ba0c53f6df06dea5248',
+), '3c0299c2b6d3f439f0f81bece7570b8e22527e3e18545141e3c1781279d46bce')
+
+
+def layers(doc):
+    """Partition every field, including unknown fields, without trusting stored hashes."""
+    if not isinstance(doc, dict) or not isinstance(doc.get('datasets'), list):
+        raise ValueError('需要完整的跨库报告 JSON。')
+    rest = dict(doc)
+    rest.pop('hypothesis', None)
+
+    def take(*keys):
+        return {k: rest.pop(k) for k in keys if k in rest}
+
+    build = take('version', 'source_sha256')
+    if (not isinstance(build.get('version'), str)
+            or not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:-[a-zA-Z0-9.-]+)?',build['version'])
+            or not isinstance(build.get('source_sha256'), str)
+            or not re.fullmatch('[0-9a-f]{64}', build['source_sha256'])):
+        raise ValueError('报告缺少有效的发行版本或图谱 HTML 指纹。')
+    data = take('wordnet', 'lexicon_sha256')
+    if 'lexicon_sha256' not in data and build['version'] in ('3.4.0','3.4.1'):
+        known = LEGACY_LEXICONS.get(build['source_sha256'])
+        if known:
+            data['lexicon_sha256'] = known
+    inputs = take('cases_sha256', 'external_sha256')
+    engine = take('methods', 'engine_sha256', 'protocol')
+    model = take('transformer', 'predictions_sha256')
+    stats = take('inference')
+    cases, predictions, summaries = [], [], []
+    for entry in rest.pop('datasets'):
+        if not isinstance(entry, dict) or not isinstance(entry.get('rows'), list):
+            raise ValueError('数据集缺少逐例结果。')
+        dataset = dict(entry)
+        summary = {k:dataset.pop(k) for k in ('stats', 'contrasts') if k in dataset}
+        rows, outputs = [], []
+        for row in dataset.pop('rows'):
+            if not isinstance(row, dict) or 'results' not in row:
+                raise ValueError('逐例结果字段不完整。')
+            rows.append({k:v for k,v in row.items() if k != 'results'})
+            outputs.append(dict(id=row.get('id'), results=row['results']))
+        cases.append(dict(dataset, rows=rows))
+        predictions.append(dict(id=dataset.get('id'), rows=outputs))
+        summaries.append(dict(id=dataset.get('id'), **summary))
+    return {'发行版本与图谱文件': build, '词库数据': data, '语料与逐例输入': dict(inputs, datasets=cases),
+            '算法与参数': engine, '模型和分数文件': model, '逐例预测': predictions,
+            '统计与检验': dict(stats, datasets=summaries), '格式与署名': rest}
+
+
+def differences(new, old):
+    current, recorded = layers(new), layers(old)
+    return {name:mismatch(value, recorded[name], name) for name, value in current.items()}
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--out', type=Path, help='写入新 JSON，含原句和逐项结果')
-    p.add_argument('--verify', type=Path, help='重跑后核对 JSON，请沿用原计算参数和输入')
+    check = p.add_mutually_exclusive_group()
+    check.add_argument('--verify', type=Path, help='严格复核，要求版本、文件和计算结果一致')
+    check.add_argument('--compare', type=Path, help='分层复算，允许发行版本和图谱文件变化，词库与全部研究字段仍须一致')
     p.add_argument('--extra', type=Path, help='另加自有留出集，原形单标签 JSON，最多 100 条')
     p.add_argument('--extra-scores', type=Path, help='仅与 --extra 合用，由 scripts/minilm.py 对自有样本计算')
     p.add_argument('--scope', choices=SCOPES, default='all')
@@ -118,7 +178,7 @@ def main(argv=None):
         p.error('请选择两种不同的方法。')
     if (a.baseline and not a.predictions) or (a.predictions and (a.pair or a.extra)):
         p.error('外部系统模式用 --predictions 搭配 --baseline，仅评测四套完整外部输入。')
-    if a.blind and (a.out or a.verify or a.predictions or a.extra or a.pair or a.pos != 'all' or a.scope != 'all'):
+    if a.blind and (a.out or a.verify or a.compare or a.predictions or a.extra or a.pair or a.pos != 'all' or a.scope != 'all'):
         p.error('--blind 仅单独用于导出全部四库输入。')
     try:
         if a.blind:
@@ -132,8 +192,10 @@ def main(argv=None):
         options = dict(unit=a.unit, seed=a.seed, repeats=a.repeats)
         guesses = predictions(a.predictions, load_data(), engine) if a.predictions else None
         pairs = [] if guesses else [tuple(a.pair)] if a.pair else PAIRS
-        doc = report(engine, VERSION, sha256(HTML.read_bytes()).hexdigest(), extra=extra, extra_scores=a.extra_scores,
+        ids = source_ids()
+        doc = report(engine, VERSION, ids['source_sha256'], extra=extra, extra_scores=a.extra_scores,
                      scope=a.scope, pos=a.pos, pairs=pairs, **options)
+        doc['lexicon_sha256'] = ids['lexicon_sha256']
         if guesses:
             score_submitted(doc, guesses, a.baseline or 'first', options)
         print('LexiGraph', VERSION, '样本 SHA-256', doc['cases_sha256'])
@@ -161,17 +223,24 @@ def main(argv=None):
                 continue
             print(t['dataset'], 'A =', t['a'], '净获益率', t['net_benefit'],
                   'p', t['p'], 'Holm p', t['p_holm'], t['mode'])
-        if a.verify:
-            if a.verify.stat().st_size > 48*1024*1024:
+        path = a.verify or a.compare
+        if path:
+            if path.stat().st_size > 48*1024*1024:
                 raise ValueError('复核文件超过 48 MiB。')
-            old = json.loads(a.verify.read_text(encoding='utf-8-sig'))
+            old = json.loads(path.read_text(encoding='utf-8-sig'))
             if isinstance(old, dict):
                 old.pop('hypothesis', None)  # user-authored note, outside numerical verification
             diff = mismatch(doc, old)
-            if diff:
+            audit = differences(doc, old)
+            for name, issue in audit.items():
+                print(name, '差异 ' + issue if issue else '一致')
+            if diff and (a.verify or any(v for k,v in audit.items() if k != '发行版本与图谱文件')):
                 print('复核不一致，首处差异', diff, file=sys.stderr)
                 return 3
-            print('复核通过，样本、计算环境标识、逐例结果、分组统计与区间一致。')
+            if diff:
+                print('分层复算通过。词库、输入、算法、模型、预测和统计一致。严格复核存在版本或文件差异。')
+            else:
+                print('复核通过，样本、计算环境标识、逐例结果、分组统计与区间一致。')
         if a.out:
             write_new(a.out, json.dumps(doc, ensure_ascii=False, allow_nan=False, indent=2)+'\n')
     except FileExistsError:

@@ -41,12 +41,21 @@ def check(site, browser):
         home.goto(url)
         home.wait_for_selector('#analyze')
         assert not counts
+        home.click('.senses [data-case="1"]')
+        home.click('#analyze')
+        expect(home.locator('#verdict .syn')).to_contain_text('depository_financial_institution.n.01')
+        home.click('#pinWsd')
+        home.click('#wsdForm [data-sample="0"]')
+        expect(home.locator('.wsdReading')).to_have_count(2)
+        assert not counts, 'Comparing the two fixed examples should not fetch the full lexicon'
         home.click('#mainnav a[href="#cross"]')
         home.click('#crossRun')
         home.wait_for_selector('#crossMatrix tbody tr')
         assert counts == {'report.bin':1},counts
         atlas_page = context.new_page()
         home.click('#mainnav a[href="#wsd"]')
+        home.fill('#context','The bank was near the river.')
+        home.click('#submitWsd')
         atlas_page.goto(url + 'atlas.html?sense=bank.n.01')
         atlas_page.wait_for_selector('#busy[hidden]',state='attached')
         expect(home.locator('#verdict .syn')).to_contain_text('bank.n.01',timeout=60_000)

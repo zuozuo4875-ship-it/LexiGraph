@@ -1,14 +1,22 @@
 import {isPages,api,$,all,esc,icon,title,dl,toast} from './shared.js'
 import {home,setupSearch} from './home.js'
 import {wsd,diffusion} from './lab.js'
-import {cross} from './cross.js'
-import {study} from './study.js'
-import {guide} from './guide.js'
-import {notebook} from './notebook.js'
 
 const nav=[['home','工作台'],['cross','跨库验证'],['study','对照实验'],['wsd','语境消歧'],['diffuse','语义扩散'],['notebook','实验记录'],['guide','实验指引']]
 const workspace=$('#view')
 $('#mainnav').innerHTML=nav.map(([k,t])=>`<a href="#${k}">${t}</a>`).join('')+'<a class="outside" href="/atlas" target="_blank" rel="noopener">图谱实验室 '+icon('out')+'</a>'
+// Warm a single worker after intent, never on a passive visit or metered connection.
+function prepareLexicon(){
+ const net=navigator.connection
+ if(!isPages||net?.saveData||['slow-2g','2g','3g'].includes(net?.effectiveType)||
+    ['cellular','bluetooth'].includes(net?.type)||document.hidden)return
+ import('./client.js').then(m=>m.warm()).catch(()=>{})
+}
+if(isPages){
+ document.addEventListener('input',e=>{
+  if(e.target.matches?.('#wsdForm input,#wsdForm textarea,#queryLex'))prepareLexicon()
+ })
+}
 const health=api('health')
 health.then(h=>{const el=$('#health');el.innerHTML='<i></i>'+(isPages?'浏览器计算':'服务在线');el.title='WordNet '+h.wordnet+' / '+h.version}).catch(()=>$('#health').textContent=isPages?'请刷新重试':'请检查服务')
 setupSearch()
@@ -33,6 +41,7 @@ function about(root){
  `<article class="panel block prose">
  <h2>先定问题，再选样本</h2><p>用<a href="#guide">实验指引</a>记录假设、控制条件和反例。<a href="#cross">跨库验证</a>按来源分别比较七种消歧方法，在一组数据中发现的现象可以到另一组检查。按词元和按词性筛选会改变分母。</p>
  <h2>追查具体词义</h2><p>从工作台的 bank 切换两条语境，查看模型的得分依据。从词义编号进入图谱，检查证据来自释义、例句还是一跳邻居。用<a href="#study/custom">自有样本</a>做最小改写，保留每次输入和结果。</p>
+ <h2>版本与许可</h2><p>LexiGraph 3.5.0 · 原创代码采用 <a href="https://github.com/zuozuo4875-ship-it/LexiGraph/blob/v3.5.0/LICENSE">MIT</a>。<a href="https://github.com/zuozuo4875-ship-it/LexiGraph/blob/v3.5.0/THIRD_PARTY_NOTICES.md">第三方数据和依赖各自保留原许可</a>。公网版首页两条 bank 原句的证据在构建时按原参数计算并随页面提供。改写后在本机重新计算。</p>
  <h2>数据与适用范围</h2><p>Princeton WordNet 3.0，Chinese Open WordNet（OMW 1.4）及少量补充中文标签。中文标签仅辅助查阅。相似度采用 <a href="https://doi.org/10.1162/COLI_a_00237" target="_blank" rel="noopener">SimLex-999 ↗</a>。36 句自编样例据词典释义设计，仅用于核对算法行为。</p>
  <p>外部标注据 <a href="https://github.com/SapienzaNLP/wsd-hard-benchmark" target="_blank" rel="noopener">Maru 等（ACL 2022）的 ALLamended ↗</a> 转换，合并句内词形并映射词义键，保留原 ID 和多参考义。按 <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0 ↗</a> 限非商业用途，导出时请保留署名。</p>
  <p>第七组使用 <a href="https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2" target="_blank" rel="noopener">all-MiniLM-L6-v2 ↗</a> 的固定候选得分。模型只用于跨库对照。自有样本可通过本地脚本单独推理。</p>
@@ -49,10 +58,10 @@ async function route(){
  window.scrollTo(0,0)
  try{
   if(k==='quest'){const game=await import('./challenge.js');if(root.isConnected)cleanup=await game.mount(root,api)}
-  else if(k==='cross')await cross(root,key)
-  else if(k==='notebook')cleanup=notebook(root)
-  else if(k==='guide')guide(root,key,await health)
-  else if(k==='study')await study(root,key)
+  else if(k==='cross'){const {cross}=await import('./cross.js');if(root.isConnected)await cross(root,key)}
+  else if(k==='notebook'){const {notebook}=await import('./notebook.js');if(root.isConnected)cleanup=notebook(root)}
+  else if(k==='guide'){const {guide}=await import('./guide.js');if(root.isConnected)guide(root,key,await health)}
+  else if(k==='study'){const {study}=await import('./study.js');if(root.isConnected)await study(root,key)}
   else if(k==='wsd')await wsd(root,key)
   else if(k==='diffuse')await diffusion(root,key)
   else if(k==='api')await apiTest(root)

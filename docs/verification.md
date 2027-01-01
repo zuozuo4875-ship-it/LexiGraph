@@ -1,4 +1,4 @@
-# LexiGraph 3.4.1 验收与复核
+# LexiGraph 3.5.0 验收与复核
 
 本页记录随版本发布的实验约束、复核入口和已实测范围。历史版本可通过 Git 标签查看。请在本机工程根目录运行以下命令。
 
@@ -15,7 +15,7 @@ python -B tests/atlas_expansion.py
 
 | 检查 | Windows 本机实测 |
 |---|---|
-| Python 回归 | 81 项中通过 80 项。未获得创建符号链接的权限，发布工具相关用例跳过 1 项 |
+| Python 回归 | 84 项中通过 83 项。未获得创建符号链接的权限，发布工具相关用例跳过 1 项 |
 | HTTP 与系统入口 | 本机和局域网监听模式的 4 组检查通过，测试请求来自本机。旧版多人接口和静态脚本已移除。测试同时核对启动脚本、跨库 API 缓存与方法限制 |
 | 词义消歧 | 自编 36 句与外部 4,917 个标注实例按库分别核对，检查多参考义、零分、正分并列、无训练支持回退、词性和投票平局 |
 | 留出与复核 | 变更留出标签时，其预测保持不变。拒绝跨库重复句、缺失和重复预测、候选外编号。更改一项预测后复核返回 3 并定位到对应实例 |
@@ -32,6 +32,12 @@ python -B tests/atlas_expansion.py
 3. `python -B scripts/cross.py --verify cross-report.json` 对照网页报告。若改变 `--unit` 或 `--scope`，重新导出新报告再用相同参数复核。网页和脚本共享计算代码。
 4. 根据[语料重建说明](cross.md)下载固定输入后运行 `python -B scripts/build_cross.py 目录路径`。已从原始 XML、金标文件和 WordNet 索引重建，结果与随包 JSONL 逐字节相同。
 5. 使用[外部预测示例](../scripts/example_predictor.py)从无标签输入生成四库预测，统一评分再复核。该例只检查接入方式，不能代表前沿系统的水平。
+
+## 3.5 交互与复算回归
+
+静态站构建后，将目录作为参数分别传给 `tests/compare_browser.py`、`tests/import_browser.py`、`tests/replay_browser.py`，覆盖语境改写和证据导出、批量校验与草稿、恢复非默认配对和跨浏览器公开链接。首屏资源请求及损坏缓存的恢复见 `tests/cache_browser.py`。检查用例可在 [Pages 工作流](../.github/workflows/pages.yml) 查看。
+
+在 3.5.0 上复算 3.4.1 的静态站报告，严格模式因版本和字段变化返回 3，分层比较返回 0。将 Senseval-2 首条首义命中标志改为 null 后，分层模式返回 3 并定位到 `senseval2.d000.s000.t000`。复核边界见[复核说明](experiments.md)。
 
 ## 范围说明
 

@@ -1,6 +1,20 @@
 .cross {font-variant-numeric:tabular-nums;scroll-margin-top:18px}
 .cross .panel {overflow-wrap:anywhere}
 .cross .ref {font-size:14px}
+#crossRestore,#crossWord {margin-top:14px}
+#crossRestore.cxWarning {background:#fff3e7;color:#91461e}
+#crossWord .line {margin:8px 0 14px}
+#crossWord [aria-pressed=true] {background:#e2f8f2;color:#087668}
+#crossCases article {scroll-margin-top:28px}
+#crossCases .cxActions {margin-top:12px;gap:8px 18px}
+#crossCases .cxActions .ref {font-size:13px}
+#crossCases article.cxLocated {padding:16px;border:1px solid #94bbae;border-radius:12px;background:#fbfefd;outline:none}
+#crossLink {width:min(94%,520px);border:1px solid var(--border);border-radius:14px;padding:24px;color:var(--ink)}
+#crossLink::backdrop {background:#122a5744}
+#crossLink h2 {overflow-wrap:anywhere}
+#crossLink p {margin:12px 0;color:var(--muted);font-size:14px}
+#crossURL {width:100%;margin-bottom:16px}
+#crossCopied {display:block;margin-top:6px}
 .cross .block p {font-size:14px;line-height:1.8}
 .cxDesign {
  display:grid;

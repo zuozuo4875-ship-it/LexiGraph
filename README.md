@@ -1,4 +1,8 @@
-# LexiGraph 3.4.1 · 词义与语义网络研究工作台
+# LexiGraph 3.5.0 · 词义与语义网络研究工作台
+
+[English](README_EN.md) · [GitHub](https://github.com/zuozuo4875-ship-it/LexiGraph) · [Gitee](https://gitee.com/minizuo/lexigraph) · [发行包](https://github.com/zuozuo4875-ship-it/LexiGraph/releases/tag/v3.5.0) · [科研手册 PDF](docs/guide-3.5.pdf) · [版本记录](CHANGELOG.md)
+
+**原创代码采用 [MIT](LICENSE)**。词库、数据与依赖各自保留[原有许可](THIRD_PARTY_NOTICES.md)。含 ALLamended 原文的研究材料仅限非商业使用。
 
 用 WordNet 研究词义消歧、语义相似度和图结构。可以从一个词义出发追踪推断证据，也可以在四个外部标注集上做消融对照、留一库验证，再用自己的语料或算法复核结论。计算在本地完成，常规运行无需联网或云端密钥。
 
@@ -10,17 +14,25 @@
 
 ![工作台与词义图谱入口](docs/home.png)
 
+## 从一个分歧开始
+
+1. [固定原句](https://zuozuo4875-ship-it.github.io/LexiGraph/#wsd/0)，点“固定原句并改写”，再点“bank · 银行”。比较同一个词义的排名和分差，点击线索来源查看 WordNet 关系。[查看最小改写示例](docs/comparison.md)
+2. 打开 [child 的预测分歧](https://zuozuo4875-ship-it.github.io/LexiGraph/#cross/word?target=child&pos=n&b=transformer&filter=disagree)，逐例查看首义与 MiniLM 的预测。检查何时表示儿童，何时强调亲子关系。用“分享此例”发送公开编号，或保存实验后在本机恢复。[实验记录](docs/notebook.md)
+3. [粘贴自己的表格](docs/import.md)，检查每行的目标词、词性和参考义。手动确认标注后比较首义与扩展 Lesk。若要在自有数据上运行 MiniLM，按[模型复现](docs/transformer.md)准备本地推理环境。
+
+![固定原句并比较预测证据](docs/compare.png)
+
 ## 探索词义网络
 
 在首页切换“河岸”和“银行”，点亮对应语境。按 `/` 可查找其他词。也可以从[森林图谱](https://zuozuo4875-ship-it.github.io/LexiGraph/atlas.html?sense=forest.n.01)开始，选择“扩展邻域”与“交叉边”，点击节点计数逐条核验 WordNet 原始指针。支持 2D、3D 和五种格式导出。详见[图谱操作与证据说明](docs/atlas.md)。
 
-3.4.1 恢复白色工作台，沿用 3.4 的图谱扩展、词库、标注和算法。单文件的校验值包含界面代码，复核旧报告时请使用与报告匹配的 [v3.4.0](https://github.com/zuozuo4875-ship-it/LexiGraph/tree/v3.4.0) 或 [v3.3.0](https://github.com/zuozuo4875-ship-it/LexiGraph/tree/v3.3.0)。
+版本与词库指纹已分开。严格复核使用 `python -B scripts/cross.py --verify cross-report.json`，跨版本排查可改用 `--compare`。[从导出到复核](docs/experiments.md)
 
 ## 跨数据集对照
 
 **本次结果**　4,917 个外部标注位置上，冻结的 MiniLM 释义检索命中 2,282 个（46.41%），首义命中 2,995 个（60.91%）。下面的矩阵把各库和自编样例分开。可以进入[公开实验指引](https://zuozuo4875-ship-it.github.io/LexiGraph/#guide/transformer)，复核 24 项对照、分组敏感性和反例。网页及容器使用已核验的候选得分。重新执行模型和加入自有语料的方式见[模型复现](docs/transformer.md)。
 
-[自主研究手册](docs/research.md) · [跨库评测与算法接入](docs/cross.md) · [启动说明](docs/demo.md) · [旧版研究手册 PDF](docs/LexiGraph-科研版使用说明.pdf)
+[自主研究手册](docs/research.md) · [跨库评测与算法接入](docs/cross.md) · [启动说明](docs/demo.md) · [科研手册 PDF](docs/guide-3.5.pdf)
 
 ![跨数据集验证](docs/cross.png)
 
@@ -83,3 +95,9 @@ python -B scripts/cross.py --predictions predictions.tsv --baseline first --out 
 [部署 PDF](docs/部署与演示.pdf) · [架构](docs/architecture.md) · [HTTP API](docs/api.md) · [语境证据](docs/context.md) · [语义扩散](docs/diffusion.md) · [完整图导出](source/csr/EXPORT.md) · [验收记录](docs/verification.md) · [版本维护](docs/gitee.md)
 
 `python -B scripts/check.py` 检查单元测试、真实 HTTP 服务、图谱组装和路径约束，需本机 Git。附加 `--full` 使用 Node.js 18+ 做数值复核。`python -B tests/browser.py` 另需 Playwright 与 Chromium。
+
+## 维护与引用
+
+维护者 [zuozuo4875-ship-it](https://github.com/zuozuo4875-ship-it) · [Gitee @minizuo](https://gitee.com/minizuo)。引用实验时，请写明版本和提交、语料与模型来源、所选样本、方法、分组方式与限制。软件引用信息见 [CITATION.cff](CITATION.cff)。
+
+[贡献指南](CONTRIBUTING.md) · [研究路线](docs/roadmap.md) · [反馈问题](https://github.com/zuozuo4875-ship-it/LexiGraph/issues) · [安全反馈](SECURITY.md)

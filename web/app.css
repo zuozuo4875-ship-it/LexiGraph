@@ -13,3 +13,34 @@ label{font-size:14px;font-weight:550;min-width:0;display:block}input,select,text
 @media(max-width:900px){.grid2,.grid2.even{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr;gap:17px}.metrics>div:nth-child(3){border-left:none}.rank{font-size:13px}}
 @media(max-width:560px){.wrap{width:93%}.hd h1{font-size:26px}.hd p{font-size:13px}.rank,.spRanks .rank{grid-template-columns:19px minmax(0,1fr) 46px;padding:10px 6px}.rank span,.rank .meter{display:none}.metrics>div{padding:0 11px}.metrics strong{font-size:22px}.metrics small{font-size:11px}.foot{flex-wrap:wrap}.footdata{font-size:12px}.surface .tabular{min-width:490px}.surface .scroller{width:100%}.surface .grid2>*{min-width:0}.line{gap:9px}.tip{padding:11px}#graphParams label{flex:1 1 42%}#graphParams button{width:100%}.tag{font-size:12px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+/* Keep the two readings tied to the same sense on narrow screens, too. */
+.wsdLab #wsdSource{margin-bottom:18px;overflow-wrap:anywhere}
+.wsdLab .wsdCross{font-size:14px}
+.wsdLab .wsdCross .ic{height:15px;width:15px}
+.wsdLab .wsdReadings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin:20px 0}
+.wsdLab .wsdReading{overflow-wrap:anywhere;border-top:3px solid #6573d2;padding-top:12px;min-width:0}
+.wsdLab .wsdReading+.wsdReading{border-color:var(--mint)}
+.wsdLab .wsdReading p{margin:10px 0;font-size:14px}
+.wsdLab .wsdReading .english{font-size:17px;color:var(--navy)}
+.wsdLab .wsdReading h3{font-size:15px}
+.wsdLab .wsdCues{display:flex;flex-wrap:wrap;gap:6px}
+.wsdLab .wsdCues span{background:#eef2ff;color:#36479f;border-radius:6px;padding:3px 8px;font-size:13px}
+.wsdLab .wsdReading+.wsdReading .wsdCues span{background:#e4f6f1;color:#09685d}
+.wsdLab .wsdRow{display:grid;grid-template-columns:minmax(0,1fr) 92px 92px 70px minmax(0,1fr);gap:18px;align-items:center;overflow-wrap:anywhere;border-top:1px solid var(--border);padding:15px 0;break-inside:avoid}
+.wsdLab .wsdSense small,.wsdLab .wsdPosition strong{display:block}
+.wsdLab .wsdSense .ref{font-weight:600}
+.wsdLab .wsdUp{color:#087365}
+.wsdLab .wsdDown{color:#a14627}
+.wsdLab .wsdChanges{list-style:none;padding:0;margin:0;font-size:13px}
+.wsdLab .wsdChanges li+li{margin-top:4px}
+@media(max-width:900px){
+ .wsdLab .wsdRow{grid-template-columns:minmax(0,1fr) 85px 85px 70px;gap:9px 14px}
+ .wsdLab .wsdDelta{grid-column:1/-1}
+}
+@media(max-width:580px){
+ .wsdLab .wsdReadings{grid-template-columns:minmax(0,1fr);gap:16px}
+ .wsdLab .wsdRow{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+ .wsdLab .wsdSense{grid-column:1/-1}
+ .wsdLab .wsdPosition small{font-size:12px}
+}

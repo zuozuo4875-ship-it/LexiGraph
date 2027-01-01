@@ -30,6 +30,12 @@ Windows 也可下载 ZIP，完整解压后双击 `启动.cmd`。需要 Python 3.
 - 维护已有远端时先核对 `git remote -v`，用 `git fetch origin --tags` 取得远端引用，再检查 `git log --oneline --left-right origin/main...main`。远端如有新提交，先检查并整合差异，避免覆盖协作者的工作。
 - 有权限的维护者在确认目标仓库和本地 `main` 后，用 `git push origin main` 发布常规更新。若要一并发布已核对的标签，明确指定该标签。用 `git ls-remote origin refs/heads/main` 对照本地 `git rev-parse main`，再从全新目录克隆复验。
 
+## 为已经测试的版本打包
+
+本项目的原仓库使用 github 指向 GitHub，origin 指向 Gitee。自行克隆时远端名称可能不同。保持主分支和版本标签指向同一个已验证提交，分别创建发行版。只推送 Git 标签不会自动创建发行版描述和附件。
+
+在干净的已打标签仓库执行 `python -B scripts/pack_release.py`。脚本从 Git 提交清单提取完整 ZIP、单文件图谱与科研手册，重新计算公开报告，生成复核包和四个文件的 SHA256SUMS.txt。产物在 `artifacts/v3.5.0/`，已有目录不会被覆盖。发布前按[复核步骤](experiments.md)验证，并附上第三方许可说明。不要加入浏览器草稿、本机工作目录或私有实验记录。
+
 ## 首次发布到另一个空仓库
 
 这个流程仅用于有权写入且没有任何分支或标签的 Gitee 仓库。使用现有公开仓库开展实验可跳过本节。

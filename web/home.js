@@ -48,9 +48,9 @@ const draw=path=>`<svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="n
 const waves=draw('M2 7q2.5-3.5 5 0t5 0 5 0 5 0M2 12q2.5-3.5 5 0t5 0 5 0 5 0M2 17q2.5-3.5 5 0t5 0 5 0 5 0')
 const bank=draw('M2 9h20L12 3zM3 21h18M5 18V12M10 18V12M14 18V12M19 18V12')
 const tools=[
- ['wsd','语境消歧','追踪每个候选词义的得分依据','#5059c9',icon('book')],
+ ['wsd','语境消歧','固定原句，比较改写前后的证据','#5059c9',icon('book')],
  ['diffuse','语义扩散','观察概率如何沿语义关系传播','#087e72',icon('net')],
- ['study/custom','自有语料','比较语境改写前后的消歧结果','#b55b19',icon('code')],
+ ['study/custom','自有语料','粘贴表格，检查标注并运行对照','#b55b19',icon('code')],
  ['quest','寻路挑战','在 24 组词义间寻找连接路径','#8150b9',icon('flag')]
 ]
 
@@ -60,7 +60,7 @@ export function home(root,h){
   <div>
    <div class="series">${draw('M3 20h18M5 16v-5m7 5V4m7 12V8')}跨数据集验证 <span>ALLamended</span></div>
    <h2>Transformer 在哪些语境中能选对词义？</h2>
-   <p>在四个独立标注集的 4,917 个实例上，对比 MiniLM 与六种基线，检验差异并追踪反例。</p>
+   <p>在四个标注集的 4,917 个实例上比较七种方法。<a class="ref" href="#cross/word?target=child&amp;pos=n&amp;b=transformer&amp;filter=disagree">查看 child 的预测分歧 →</a></p>
   </div>
   <div class="line"><a class="btn" href="#guide/transformer">研究方案</a><a class="btn primary" href="#cross">跨库验证 ${icon('arrow')}</a></div>
  </section>
@@ -73,7 +73,7 @@ export function home(root,h){
    <button data-case="1" aria-label="语境二，银行">${bank} 语境二</button>
   </div>
   <p class="sentence" lang="en" aria-live="polite"></p>
-  <div class="commands"><button id="analyze" class="btn primary">查看消歧依据 ${icon('arrow')}</button>
+  <div class="commands"><button id="analyze" class="btn primary">查看证据与对照 ${icon('arrow')}</button>
    <a id="atlasGo" class="btn" target="_blank" rel="noopener">展开完整图谱 ${icon('out')}</a></div>
  </div><div id="senseMap"></div>
  </section>

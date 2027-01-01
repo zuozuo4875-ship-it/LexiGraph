@@ -14,9 +14,10 @@ from server.service import API, HTML, Service
 
 WEB = ('app.css app.js challenge.css challenge.js challenges.json cross.css cross.js '
        'figures.js figures.css notebook.js notebook.css home.js sense-map.js shell.css research.css '
-       'guide.css guide.js lab.js mark.svg shared.js study.css study.js').split()
+       'guide.css guide.js lab.js mark.svg shared.js study.css study.js corpus.js').split()
 BROWSER = ('client.js', 'worker.js', 'packed.js', 'engine.js')
-LICENSES = {'ALLamended': 'examples/ALLamended-LICENSE.txt',
+LICENSES = {'MIT': 'LICENSE', 'Notices': 'THIRD_PARTY_NOTICES.md',
+            'ALLamended': 'examples/ALLamended-LICENSE.txt',
             'WordNet': 'source/wn/LICENSE.txt', 'OMW': 'source/zh/LICENSE.txt'}
 
 
@@ -83,6 +84,8 @@ def build(out):
                       ('report.bin', gzip.compress(dumps(report), mtime=0))]:
         packs[name] = dict(size=len(raw), sha256=sha256(raw).hexdigest())
         emit('assets/' + name, raw)
+    if packs['wordnet.bin']['sha256'] != report['lexicon_sha256']:
+        raise ValueError('WordNet data differs from the report')
     scripts = {name: (ROOT / 'pages' / name).read_text(encoding='utf-8') for name in BROWSER}
     marker = '/*BUILD_MANIFEST*/{}'
     if scripts['packed.js'].count(marker) != 1:
@@ -92,6 +95,15 @@ def build(out):
     index = (web / 'index.html').read_text(encoding='utf-8')
     index = index.replace('<html ', '<html data-pages ', 1)
     index = index.replace('<head>', '<head><meta name="referrer" content="no-referrer">', 1)
+    # Make the homepage and its two fixed examples usable before the large graph
+    # arrives. These are service responses for exact inputs, never reference labels.
+    preview = []
+    for case in service.call('benchmark', {})['rows'][:2]:
+        request = {k:case[k] for k in ('target', 'text', 'pos')}
+        preview.append(service.call('context', request))
+    bootstrap = dumps(dict(health=service.health, preview=preview)).decode().replace('<', '\\u003c')
+    index = index.replace('<body>', '<body><script type="application/json" id="releaseData">' +
+                          bootstrap + '</script>', 1)
     if '<html data-pages ' not in index:
         raise ValueError('The browser edition requires data-pages')
     # Give the HTML and module graph one release key, including the binary manifest.

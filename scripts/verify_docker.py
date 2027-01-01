@@ -16,7 +16,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts.smoke import HOST, SmokeError, check, request
-from server.service import HTML, VERSION
+from server.service import HTML, VERSION, source_ids
 
 SERVICE = 'lexigraph'
 COUNTS = dict(demo=36, senseval2=1645, senseval3=1375, semeval2013=1152, semeval2015=745)
@@ -77,7 +77,12 @@ def check_service(port):
     check((health['status'], health['version'], health['wordnet'], health['senses'],
            health['pairs']) == ('ok', VERSION, '3.0', 117659, 999), 'service version or corpus')
     check(health['source_sha256'] == hashlib.sha256(HTML.read_bytes()).hexdigest(), 'WordNet HTML')
-    for route, path in [('/', ROOT/'web/index.html'), ('/assets/cross.js', ROOT/'web/cross.js'),
+    check(health['lexicon_sha256'] == source_ids()['lexicon_sha256'], 'WordNet payload')
+    for route, path in [('/assets/corpus.js', ROOT/'web/corpus.js'),
+                        ('/assets/study.js', ROOT/'web/study.js'),
+                        ('/assets/lab.js', ROOT/'web/lab.js'),
+                        ('/assets/notebook.js', ROOT/'web/notebook.js'),
+                        ('/', ROOT/'web/index.html'), ('/assets/cross.js', ROOT/'web/cross.js'),
                         ('/assets/home.js', ROOT/'web/home.js'),
                         ('/assets/sense-map.js', ROOT/'web/sense-map.js'),
                         ('/assets/shell.css', ROOT/'web/shell.css'),
@@ -102,6 +107,7 @@ def check_service(port):
     doc = request(port, 'cross', timeout=180)
     check(doc['version'] == VERSION and doc['source_sha256'] == health['source_sha256'],
           'cross report provenance')
+    check(doc['lexicon_sha256'] == health['lexicon_sha256'], 'report lexicon mismatch')
     check(doc['methods'] == METHODS and len(doc['datasets']) == len(COUNTS), 'methods or datasets')
     check({d['id']: len(d['rows']) for d in doc['datasets']} == COUNTS, 'cross dataset counts')
     check(doc['transformer']['instances'] == 4953 and doc['transformer']['file_sha256'] ==

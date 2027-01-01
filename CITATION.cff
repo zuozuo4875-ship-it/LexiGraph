@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Please cite LexiGraph and the datasets or models used in your experiment separately."
+type: software
+title: "LexiGraph: WordNet exploration and reproducible word sense disambiguation"
+authors:
+  - name: "zuozuo4875-ship-it"
+    website: "https://github.com/zuozuo4875-ship-it"
+version: "3.5.0"
+repository-code: "https://github.com/zuozuo4875-ship-it/LexiGraph"
+url: "https://zuozuo4875-ship-it.github.io/LexiGraph/"
+license: MIT
+keywords:
+  - WordNet
+  - word sense disambiguation
+  - reproducible research
+  - semantic networks

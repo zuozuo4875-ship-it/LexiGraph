@@ -6,9 +6,9 @@ function start(){
  const thread=new Worker(new URL('./worker.js',import.meta.url),{type:'module'})
  const status=document.querySelector('#health')
  status.textContent='加载词库…'
- thread.onmessage=({data:{id,value,error,progress}})=>{
+ thread.onmessage=({data:{id,value,error,progress,loadFailed}})=>{
   if(progress){status.textContent=progress;return}
-  if(error&&error.includes('词库加载失败'))status.textContent='请重试'
+  if(loadFailed)status.textContent='请重试'
   else status.innerHTML='<i></i>浏览器计算'
   const task=pending.get(id)
   if(!task)return
@@ -24,6 +24,10 @@ function start(){
   pending.clear()
  }
  return thread
+}
+// Colocate preload and actual computation so a cold visit creates only one engine.
+export function warm(){
+ if(!worker)return api('warm').catch(()=>{})
 }
 async function info(){
  const res=await fetch(new URL('./metadata.json',import.meta.url))

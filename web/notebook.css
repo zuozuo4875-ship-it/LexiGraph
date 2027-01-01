@@ -17,6 +17,9 @@
 .nbSnapshot pre{background:#f5f7fb;padding:12px;border-radius:10px}
 #nbIds{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 #nbIds .chip{font:12px/1.5 Consolas,monospace;white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.nbInstance{display:inline-flex;gap:7px;align-items:center;max-width:100%;min-width:0}
+.nbInstance a{white-space:nowrap;font-size:13px}
+.nbInstance .chip{min-width:0;flex-shrink:1}
 #nbForm{display:grid;gap:14px;margin-top:20px}
 #nbDelete{color:#ad4131;font-size:14px}
 .nbCompare{border-top:1px solid var(--border);margin-top:22px;padding-top:20px}

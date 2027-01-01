@@ -38,6 +38,12 @@ def check(browser, url):
     assert page.evaluate("getComputedStyle(document.documentElement).colorScheme==='light'")
     expect(page.locator('.researchStart a[href="#cross"]')).to_be_visible()
     expect(page.locator('.shortcuts a')).to_have_count(4)
+    page.click('.researchStart a[href*="target=child"]')
+    expect(page.locator('#crossSearch')).to_have_value('child',timeout=60_000)
+    expect(page.locator('#crossB')).to_have_value('transformer')
+    expect(page.locator('#crossFilter')).to_have_value('disagree')
+    page.click('#mainnav a[href="#home"]')
+    page.wait_for_selector('#analyze')
     for width in (320, 390, 768, 1024, 1280, 1440, 1920):
         page.set_viewport_size({'width': width, 'height': 900})
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), width

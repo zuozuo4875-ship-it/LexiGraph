@@ -1,6 +1,6 @@
-import {saveExperiment} from './notebook.js'
+import {saveExperiment,readCrossEntry,sampleDigest} from './notebook.js'
 import {renderFigures} from './figures.js'
-import {isPages,api,$,all,esc,icon,title,table,ref,fmt,pct,dl,csv,pos} from './shared.js'
+import {isPages,api,$,all,esc,icon,title,table,ref,fmt,pct,dl,csv,pos,toast} from './shared.js'
 
 const methods={
  first:['首义基线','取指定词性下的第一个 WordNet 词义，忽略语境。'],
@@ -23,6 +23,7 @@ const filters={
  both:['两者命中',(a,b)=>a.correct&&b.correct],
  neither:['均未命中',(a,b)=>!a.correct&&!b.correct],
  disagree:['预测不同',(a,b)=>a.prediction!==b.prediction],
+ miss:['B 未命中（含弃答）',(a,b)=>!b.correct],
  error:['B 误判',(a,b)=>!b.correct&&b.prediction!==null],
  abstain:['B 弃答',(a,b)=>b.prediction===null],
  tied:['B 最高分并列',(a,b)=>b.tied]
@@ -151,12 +152,16 @@ function example(r,a,b){
   const score=k==='transfer'?pct(v.score):fmt(v.score)
   return [name(k),ref(v.prediction),verdict(v),score+(v.tied?' · 并列':''),source]
  })
- return `<article>
+ return `<article data-instance="${esc(r.id)}" tabindex="-1">
   <div class="line spread"><h3>${esc(r.target)} <small>${pos[r.pos]}${r.surface?' · 词形 '+esc(r.surface):''} · ${esc(r.candidates)} 个候选</small></h3>
    <small class="mono">${esc(r.id)}</small></div>
   <p class="english" lang="en">${sentence}</p>
   <div class="cxGold">参考词义　${r.gold.map(s=>ref(s)).join('　')}</div>
   <div class="cxAnswers">${answer('A',a)}${answer('B',b)}</div>
+  <div class="line cxActions">
+   <a class="ref" target="_blank" rel="noopener" href="#wsd/cross?id=${encodeURIComponent(r.id)}">复核与改写语境 ${icon('out')}</a>
+   <button class="ref" data-share-case="${esc(r.id)}">分享此例</button>
+  </div>
   <details><summary>核对七种方法的预测与证据</summary>
    ${r.sense_keys?`<code class="mono">原始词义键　${esc(r.sense_keys.join('　'))}</code>`:''}
    ${table(['方法','预测词义','判定','最高分或占比','证据或规则'],evidence)}
@@ -175,6 +180,73 @@ function saveRows(report,set,rows,a,b,scope,part,filter){
    return [v.prediction,v.correct,v.score,v.tied,v.overlap.join(' | ')]
   }),r.results.transfer.support,r.results.transformer.runner_up,r.results.transformer.margin,report.transformer.revision,report.transformer.scores_sha256,report.version,report.cases_sha256,report.attribution
  ])])
+}
+
+const lemma=value=>value.trim().toLowerCase().replace(/\s+/g,'_')
+function wordView(data,p){
+ const word=p.get('target')||'',part=p.get('pos')||'all'
+ const b=p.get('b')==='transformer'?'transformer':'extended'
+ const disagree=b==='transformer'&&p.get('filter')==='disagree'
+ if(!lemma(word)||word.length>120||/[\x00-\x1f]/.test(word))throw Error('请提供有效的目标词。')
+ const groups=data.datasets.map(set=>{
+  const rows=set.rows.filter(r=>(part==='all'||part===r.pos)&&lemma(r.target)===lemma(word))
+  return {id:set.id,n:rows.length,errors:rows.filter(r=>disagree?r.results.first.prediction!==r.results[b].prediction:!r.results[b].correct).length}
+ }).filter(g=>g.n)
+ // Prefer real annotated examples, then groups with the most model errors.
+ const top=groups.sort((x,y)=>Number(x.id==='demo')-Number(y.id==='demo')||y.errors-x.errors||y.n-x.n)[0]
+ return {set:top?.id||'senseval2',scope:'all',pos:part,metric:'accuracy',a:'first',b,
+  filter:top?.errors?(disagree?'disagree':'miss'):'all',query:word,exact:true}
+}
+
+function initialView(key,data){
+ const [route,query]=key.split('?'),p=new URLSearchParams(query)
+ if(route==='word')return wordView(data,p)
+ if(route==='replay'){
+  const {saved:s,params:m}=readCrossEntry(p.get('entry'))
+  const v=m['逐例复核']??{v:1,filter:'all',query:'',page:0,exact:false}
+  if(v.v!==1||typeof v.query!=='string'||v.query.length>120||typeof v.exact!=='boolean'||
+      !Number.isInteger(v.page)||v.page<0||v.page>5000)throw Error('无法识别该版本的逐例筛选。')
+  const id=p.get('id')
+  if(id&&!s.losses.includes(id))throw Error('该编号不在本条记录的反例中。')
+  return {set:s.set,scope:m['范围'],pos:m['词性'],metric:m['矩阵指标'],a:s.a,b:s.b,
+   filter:id?'loss':v.filter,query:id?'':v.query,page:id?0:v.page,exact:!id&&v.exact,id,
+   expected:s,parameters:m,hypothesis:s.initial}
+ }
+ if(route==='view'){
+  const fields=['v','set','scope','pos','metric','a','b','filter','id','n','hash','version']
+  if(p.get('v')!=='1'||[...p.keys()].some(k=>!fields.includes(k)||p.getAll(k).length!==1)||
+     !/^\d{1,4}$/.test(p.get('n'))||!/^([a-f0-9]{64})?$/.test(p.get('hash')||'')||
+     (p.has('id')&&!/^[a-z0-9.]{1,80}$/.test(p.get('id')))||
+     !/^\d+\.\d+\.\d+$/.test(p.get('version')))throw Error('此分享链接无效或版本不兼容。')
+  return {set:p.get('set'),scope:p.get('scope'),pos:p.get('pos'),metric:p.get('metric'),a:p.get('a'),b:p.get('b'),
+   filter:p.get('filter'),id:p.get('id'),expected:{n:Number(p.get('n')),sampleHash:p.get('hash'),version:p.get('version')}}
+ }
+}
+
+async function verifyView(view,report,selected){
+ const {expected:s,parameters:m,a,b}=view,rows=selected.rows
+ const digest=await sampleDigest(rows)
+ const notes=[m?'已从本机记录恢复':'已打开公开对照']
+ const warnings=[]
+ if(s.n!==rows.length)warnings.push(`分母从 ${s.n} 变为 ${rows.length}`)
+ else notes.push('分母 '+s.n+' 一致')
+ if(!s.sampleHash||!digest)warnings.push('样本指纹不可用')
+ else if(s.sampleHash!==digest)warnings.push('样本指纹不符')
+ else notes.push('样本指纹一致')
+ if(s.version!==report.version)warnings.push('程序版本已变化')
+ if(m){
+  const left=totals(rows,a),right=totals(rows,b)
+  const losses=rows.filter(r=>filters.loss[1](r.results[a],r.results[b])).map(r=>r.id)
+  if(left.hit!==s.hitA||right.hit!==s.hitB||left.answered!==s.answeredA||right.answered!==s.answeredB||
+    JSON.stringify(losses)!==JSON.stringify(s.losses))warnings.push('命中、作答计数或反例有变化')
+  else notes.push('计数与反例一致')
+  if(m['算法 SHA-256']!==report.engine_sha256)warnings.push('算法版本有变化')
+  if(m['词库数据 SHA-256']?m['词库数据 SHA-256']!==report.lexicon_sha256:m['词库 SHA-256']!==report.source_sha256)
+   warnings.push(m['词库数据 SHA-256']?'词库数据有变化':'词库 HTML 有变化')
+  if(m['模型版本']!==report.transformer.revision||m['预测 SHA-256']!==report.transformer.predictions_sha256)
+   warnings.push('模型或预测有变化')
+ }
+ return {notes,warnings}
 }
 
 export async function cross(root,key=''){
@@ -207,9 +279,11 @@ export async function cross(root,key=''){
   <section class="panel block">
    <div class="line spread"><h2>分集结果</h2>
     <div class="line"><button class="ref" id="crossEdit">重新设计</button>
+     <button class="btn" id="crossShare">分享对照</button>
      <button class="btn" id="crossNotebook">保存到实验记录</button>
      <button class="btn" id="crossJSON">${icon('down')} 导出完整 JSON</button></div></div>
-   <small>记录当前选定的配对、筛选、错例编号和手填假设。完整原句及全部算法结果请另存 JSON。</small>
+   <small>本机记录保留配对、筛选、搜索词和原假设。分享链接只带公开条件与样本校验信息。完整结果请另存 JSON。</small>
+   <div id="crossRestore" role="status" hidden></div>
    <p class="tip" id="crossQuestion"></p>
    <div class="cxControls">
     <label>目标词范围<select id="crossScope"><option value="all">全部实例</option><option value="unseen">外部集剔除与自编样例同词的实例</option><option value="unique">各集剔除所有跨集同词</option><option value="supported">跨库词频 · 训练中见过</option><option value="unsupported">跨库词频 · 训练中未见</option></select></label>
@@ -247,14 +321,17 @@ export async function cross(root,key=''){
    </details>
   </section>
   <section class="panel block spaced" id="crossReview">
-   <div class="line spread"><h2>逐例复核</h2><button class="btn" id="crossCSV">${icon('down')} 导出筛选结果 CSV</button></div>
+   <div class="line spread"><h2>逐例复核</h2><div class="line">
+    <button class="ref" id="crossSaveView">保存当前视图到实验记录</button>
+    <button class="btn" id="crossCSV">${icon('down')} 导出筛选结果 CSV</button></div></div>
    <p class="muted" id="crossSelection"></p>
+   <div id="crossWord" hidden></div>
    <div class="line">
     <select id="crossFilter" aria-label="按配对判定筛选"></select>
     <input id="crossSearch" type="search" aria-label="查找目标词或样本编号" placeholder="查找目标词或样本编号" maxlength="120">
     <button class="ref" id="crossClear">清除逐例筛选</button>
    </div>
-   <p class="muted">上方两项只影响实例列表和 CSV。CSV 包含当前数据集筛选后所有页的七种预测。</p>
+   <p class="muted">逐例筛选只改变列表与 CSV。本机记录保留搜索词，分享链接不包含搜索词。点击词义编号可打开图谱。</p>
    <div class="line spread" id="crossPager"><b id="crossRange" aria-live="polite"></b><div class="line">
     <button class="btn" id="crossPrev">上一页</button><button class="btn" id="crossNext">下一页</button>
    </div></div>
@@ -264,14 +341,44 @@ export async function cross(root,key=''){
    </div></div>
   </section>
  </div>
+ <dialog id="crossLink" aria-labelledby="crossLinkTitle">
+  <h2 id="crossLinkTitle">分享公开对照</h2>
+  <p>链接包含公开数据的筛选条件、样本数和可用的样本指纹。分享单例时还包含该例编号。假设、笔记和搜索词均留在本机。</p>
+  <input type="text" id="crossURL" aria-label="分享链接" readonly>
+  <div class="line spread"><button class="btn" id="crossClose">关闭</button><button class="btn primary" id="crossCopy">复制链接</button></div>
+  <small role="status" id="crossCopied"></small>
+ </dialog>
  <p class="cxSource">外部数据取自 ${license}，仅限非商业使用。按原数据集分组，将词义键映射至 WordNet 3.0。自编样例单列，不与外部集合并计分。</p>`
 
  const design=el('#crossDesign'),run=el('#crossRun'),status=el('#crossStatus'),question=el('#crossHypothesis')
  const results=el('#crossResults'),scope=el('#crossScope'),part=el('#crossPos'),metric=el('#crossMetric')
  const dataset=el('#crossDataset'),left=el('#crossA'),right=el('#crossB'),filter=el('#crossFilter'),search=el('#crossSearch')
- let report,sets,selected,a,b,matching=[],page=0
+ const restored=el('#crossRestore'),wordBox=el('#crossWord'),share=el('#crossLink'),url=el('#crossURL')
+ let report,sets,selected,a,b,matching=[],page=0,exact=false
+ function wordCounts(){
+  wordBox.hidden=!exact
+  if(!exact)return
+  const target=lemma(search.value)
+  const groups=sets.map(s=>{
+   const rows=s.rows.filter(r=>lemma(r.target)===target)
+   const miss=rows.filter(r=>!r.results[b].correct).length
+   return {s,n:rows.length,miss}
+  }).filter(g=>g.n)
+  wordBox.innerHTML=groups.length?`<small>精确匹配 ${esc(search.value)}，各库显示 B 未命中数 / 同词实例数。矩阵与配对按当前范围内所有目标词计分。</small>
+   <div class="line">${groups.map(({s,n,miss})=>`<button class="chip" data-same-word="${esc(s.id)}" aria-pressed="${selected.id===s.id}">${esc(s.name)} · ${miss} / ${n}</button>`).join('')}</div>`:
+   '<small>固定语料中未找到这个词与词性的组合。可换用词典原形，或前往<a class="ref" href="#study/custom">自有语料</a>。</small>'
+  all('[data-same-word]',wordBox).forEach(btn=>btn.onclick=()=>{
+   const word=search.value
+   dataset.value=btn.dataset.sameWord
+   dataset.onchange()
+   search.value=word
+   exact=true
+   review()
+  })
+ }
  function renderPage(){
   const start=page*pageSize,items=matching.slice(start,start+pageSize)
+  restored.querySelector('button')?.remove()
   el('#crossRange').textContent=matching.length?`${start+1}–${start+items.length} / ${matching.length} 条`:'0 条'
   el('#crossPrev').disabled=el('#cxBack').disabled=!page
   el('#crossNext').disabled=el('#cxMore').disabled=start+items.length>=matching.length
@@ -281,16 +388,19 @@ export async function cross(root,key=''){
  function review(){
   const q=search.value.trim().toLowerCase(),match=filters[filter.value][1]
   matching=selected.rows.filter(r=>match(r.results[a],r.results[b])&&
-   (!q||r.target.toLowerCase().includes(q)||r.id.toLowerCase().includes(q)))
+   (exact?lemma(r.target)===lemma(q):!q||r.target.toLowerCase().includes(q)||r.id.toLowerCase().includes(q)))
   page=0
+  wordCounts()
   renderPage()
  }
  function clear(){
+  exact=false
   filter.value='all'
   search.value=''
   review()
  }
  function compare(){
+  restored.hidden=true
   selected=sets.find(s=>s.id===dataset.value)
   a=left.value;b=right.value
   const group=scope.selectedOptions[0].text+' · '+part.selectedOptions[0].text
@@ -306,6 +416,7 @@ export async function cross(root,key=''){
   el('#crossCounts').innerHTML=pairs(selected,a,b,counts,scope.value,part.value)
   el('#crossInference').innerHTML=inference(report,selected,a,b,scope.value,part.value)
   all('[data-cross-pair]',root).forEach(btn=>btn.onclick=()=>{
+   exact=false
    search.value=''
    filter.value=btn.dataset.crossPair
    review()
@@ -333,11 +444,12 @@ export async function cross(root,key=''){
   compare()
  }
  scope.onchange=part.onchange=update
- metric.onchange=drawMatrix
+ metric.onchange=()=>{restored.hidden=true;drawMatrix()}
  dataset.onchange=()=>{drawMatrix();compare()}
  left.onchange=()=>{if(left.value===right.value)right.value=a;compare()}
  right.onchange=()=>{if(left.value===right.value)left.value=b;compare()}
- filter.onchange=search.oninput=review
+ filter.onchange=review
+ search.oninput=()=>{exact=false;review()}
  el('#crossClear').onclick=clear
  el('#crossPrev').onclick=()=>{page--;renderPage()}
  el('#crossNext').onclick=()=>{page++;renderPage()}
@@ -345,7 +457,37 @@ export async function cross(root,key=''){
  el('#cxMore').onclick=()=>{page++;renderPage();el('#crossPager').scrollIntoView()}
  all('[data-cross-jump]',root).forEach(btn=>btn.onclick=()=>el(btn.dataset.crossJump).scrollIntoView())
  el('#crossCSV').onclick=()=>saveRows(report,selected,matching,a,b,scope.value,part.value,filter.value)
- el('#crossNotebook').onclick=()=>saveExperiment({report,selected,a,b,scope:scope.value,pos:part.value,metric:metric.value})
+ el('#crossSaveView').onclick=el('#crossNotebook').onclick=()=>saveExperiment({report,selected,a,b,scope:scope.value,pos:part.value,metric:metric.value,
+  view:{v:1,filter:filter.value,query:search.value,page,exact}})
+ async function shareView(id){
+  // Build from published rows and controlled enums only. Never reuse the query
+  // string, URL hash, free text or notebook ID from a previous navigation.
+  const rows=selected.rows
+  const params=new URLSearchParams({v:1,set:selected.id,scope:scope.value,pos:part.value,metric:metric.value,
+   a,b,filter:filter.value,n:rows.length,version:report.version})
+  if(id&&matching.some(r=>r.id===id))params.set('id',id)
+  const hash=await sampleDigest(rows)
+  if(!root.isConnected||rows!==selected.rows||share.open)return
+  if(hash)params.set('hash',hash)
+  url.value=location.origin+location.pathname+'#cross/view?'+params
+  el('#crossLinkTitle').textContent=id?'分享实例 · '+id:'分享公开对照'
+  el('#crossCopied').textContent=location.hostname==='localhost'||location.hostname==='127.0.0.1'?'当前链接指向本机服务。':''
+  share.showModal()
+  url.select()
+ }
+ el('#crossShare').onclick=()=>shareView()
+ el('#crossCases').onclick=e=>{
+  const button=e.target.closest('[data-share-case]')
+  if(button)shareView(button.dataset.shareCase)
+ }
+ el('#crossClose').onclick=()=>share.close()
+ el('#crossCopy').onclick=async()=>{
+  try{
+   await navigator.clipboard.writeText(url.value)
+   share.close()
+   toast('已复制公开链接')
+  }catch{url.select();el('#crossCopied').textContent='浏览器未允许自动复制，请手动复制已选中的链接。'}
+ }
  el('#crossJSON').onclick=()=>dl('cross-report.json',report)
  el('#crossEdit').onclick=()=>{
   results.hidden=true
@@ -353,27 +495,74 @@ export async function cross(root,key=''){
   status.textContent=''
   question.focus()
  }
- run.onclick=async()=>{
+ function select(control,value){
+  if(![...control.options].some(o=>o.value===value))throw Error('分享链接或记录中的筛选项已失效。')
+  control.value=value
+ }
+ async function execute(opening){
   run.disabled=question.disabled=true
   status.textContent=isPages?'正在加载七组预测…':'正在计算七组预测，请稍候…'
   try{
    const data=await api('cross')
    if(!root.isConnected)return
    if(data.format!=='lexigraph-cross-v1')throw Error('报告格式与页面不一致，请刷新后重试。')
+   const view=opening?initialView(key,data):null
+   if(view)question.value=view.hypothesis??''
    report={...data,hypothesis:question.value}
    el('#crossQuestion').textContent='运行前假设　'+(report.hypothesis.trim()||'未填写')
-   el('#crossHashes').textContent=`LexiGraph ${report.version} · WordNet ${report.wordnet}\n样本 SHA-256　${report.cases_sha256}\n算法 SHA-256　${report.engine_sha256}\n词库 HTML SHA-256　${report.source_sha256}`
+   el('#crossHashes').textContent=`LexiGraph ${report.version} · WordNet ${report.wordnet}\n样本 SHA-256　${report.cases_sha256}\n算法 SHA-256　${report.engine_sha256}\n词库数据 SHA-256　${report.lexicon_sha256||'未提供'}\n词库 HTML SHA-256　${report.source_sha256}`
    dataset.replaceChildren(...report.datasets.map(s=>new Option(s.name,s.id)))
    dataset.value=report.datasets.some(s=>s.id===key)?key:'senseval2'
    scope.value=part.value='all'
    metric.value='accuracy'
    left.value='first';right.value='transformer'
+   if(view){
+    for(const [control,value] of [[dataset,view.set],[scope,view.scope],[part,view.pos],[metric,view.metric],[left,view.a],[right,view.b]])select(control,value)
+    if(view.a===view.b)throw Error('对照方法不能相同。')
+   }
    allTests(el,report)
    update()
+   let focus=null
+   if(view){
+    select(filter,view.filter)
+    exact=Boolean(view.exact)
+    search.value=view.query||''
+    review()
+    const index=view.id?matching.findIndex(r=>r.id===view.id):-1
+    const lastPage=Math.max(0,Math.ceil(matching.length/pageSize)-1)
+    page=index>=0?Math.floor(index/pageSize):Math.min(view.page||0,lastPage)
+    renderPage()
+    if(view.expected){
+     const {notes,warnings}=await verifyView(view,report,selected)
+     if(!root.isConnected)return
+     if(view.id&&index===-1)warnings.push('当前筛选内未找到指定实例')
+     if(view.page>lastPage)warnings.push('原列表页已超出范围')
+     restored.className='tip'+(warnings.length?' cxWarning':'')
+     restored.textContent=notes.join(' · ')+(warnings.length?'。请核查'+warnings.join('、')+'。':'')
+     restored.hidden=false
+     if(index>=0){
+      const row=all('#crossCases article',root)[index%pageSize]
+      row.classList.add('cxLocated')
+      row.querySelector('details').open=true
+      if(!warnings.length)focus=row
+      else {
+       const jump=document.createElement('button')
+       jump.className='ref'
+       jump.textContent='查看当前版本的匹配实例'
+       jump.onclick=()=>row.focus()
+       restored.append(' ',jump)
+      }
+     }
+    }else if(exact)focus=el('#crossReview')
+   }
    design.hidden=true
    results.hidden=false
-   root.scrollIntoView({block:'start'})
-  }catch(e){status.textContent='未能完成验证。'+e.message+' 请刷新页面后重试。'}
+   const anchor=focus||root
+   anchor.scrollIntoView({block:'start'})
+   focus?.focus({preventScroll:true})
+  }catch(e){status.textContent=(opening?'未能恢复，仍可手动运行。':'未能完成验证。')+e.message}
   finally{run.disabled=question.disabled=false}
  }
+ run.onclick=()=>execute(false)
+ if(/^(view|replay|word)\?/.test(key))await execute(true)
 }

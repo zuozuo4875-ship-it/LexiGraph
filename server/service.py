@@ -4,13 +4,13 @@ import hashlib
 from threading import Lock
 from pathlib import Path
 
-from source.mathwn.cli import Scorer, extract, normalize
+from source.mathwn.cli import Scorer, extract, normalize, packed_bytes
 from .context import ContextEngine
 from .cross import report
 from .diffusion import explore
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "3.4.1"
+VERSION = "3.5.0"
 HTML = ROOT / 'LexiGraph-Research.html'
 API = {
     "health": ("GET", "检查服务和词库版本", {}),
@@ -41,6 +41,12 @@ def option(v, options):
     return v
 
 
+def source_ids():
+    """Record the offline distribution and its compressed data independently."""
+    return dict(source_sha256=hashlib.sha256(HTML.read_bytes()).hexdigest(),
+                lexicon_sha256=hashlib.sha256(packed_bytes(HTML)).hexdigest())
+
+
 class Service:
     def __init__(self, *, data=None):
         self.data = data if data is not None else extract(HTML)
@@ -59,7 +65,7 @@ class Service:
                            senses=len(self.data['s']),words=len(self.data['w']),
                            pointers=sum(len(s[5]) for s in self.data['s']),
                            pairs=len(self.data['extra']['gold']),
-                           source_sha256=hashlib.sha256(HTML.read_bytes()).hexdigest())
+                           **source_ids())
 
     def lookup(self, word, pos):
         s = self.scorer
@@ -102,7 +108,9 @@ class Service:
             # One lazy computation per service, including simultaneous first visits.
             with self._cross_lock:
                 if self._cross is None:
-                    self._cross = report(self.context, VERSION, self.health['source_sha256'])
+                    result = report(self.context, VERSION, self.health['source_sha256'])
+                    result['lexicon_sha256'] = self.health['lexicon_sha256']
+                    self._cross = result
                 return self._cross
         raise KeyError(name)
 

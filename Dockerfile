@@ -2,7 +2,9 @@ FROM python:3.12-slim
 WORKDIR /app
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 RUN groupadd --gid 10001 lexi && useradd --uid 10001 --gid 10001 -M lexi
-COPY run.py LexiGraph-Research.html ./
+COPY run.py LexiGraph-Research.html LICENSE THIRD_PARTY_NOTICES.md ./
+COPY source/wn/LICENSE.txt source/wn/
+COPY source/zh/LICENSE.txt source/zh/
 COPY server/ server/
 COPY source/mathwn/cli.py source/mathwn/
 COPY examples/context_cases.json examples/minilm.json examples/

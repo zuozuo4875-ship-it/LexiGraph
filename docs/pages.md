@@ -3,7 +3,7 @@
 打开[研究工作台](https://zuozuo4875-ship-it.github.io/LexiGraph/)，无需账号或安装。请使用支持 Web Worker、ES 模块和 gzip 解压的新版浏览器。
 
 - 按 `/` 或点击放大镜，检索英文单词、中文词或词义编号。从候选释义打开[图谱实验室](https://zuozuo4875-ship-it.github.io/LexiGraph/atlas.html?sense=forest.n.01)，还可以[扩展邻域并核对交叉边](atlas.md)。
-- [语境消歧](https://zuozuo4875-ship-it.github.io/LexiGraph/#wsd)中输入英文原句、目标词和词性。首次查询需要下载约 8 MB 的 WordNet。切换语境后，比较前两名的证据来源，再点词义编号检查邻居。
+- [语境消歧](https://zuozuo4875-ship-it.github.io/LexiGraph/#wsd)中输入英文原句、目标词和词性。两条首页 bank 原句的证据已随页面提供，初次修改输入或查词会加载约 8 MB 的 WordNet。切换语境后，比较前两名的证据来源，再点词义编号检查邻居。
 - 在[自有语料](https://zuozuo4875-ship-it.github.io/LexiGraph/#study/custom)导入样本，比较首义和扩展 Lesk。样本在浏览器线程内计算，无需向服务器提交原句。关闭页面前下载完整 JSON。导出文件可能包含原句和个人笔记。
 - 在[跨库验证](https://zuozuo4875-ship-it.github.io/LexiGraph/#cross)记录假设，再检查各库的命中率、覆盖率、配对差异和反例。七种方法的逐例结果在发布时由 Python 生成。浏览器按需读取压缩报告，支持重新筛选和导出。下载的完整 JSON 可以在同版本代码中复核。
 - [图谱](https://zuozuo4875-ship-it.github.io/LexiGraph/atlas.html?sense=bank.n.01)与工作台共用一份按版本校验的词库，详见[词库缓存](cache.md)。可沿关系浏览、比较相似度并导出记录。
@@ -39,6 +39,9 @@ python -B tests/atlas_expansion.py
 python -B tests/figures_browser.py artifacts/site
 python -B tests/notebook_browser.py artifacts/site
 python -B tests/cache_browser.py artifacts/site
+python -B tests/compare_browser.py artifacts/site
+python -B tests/import_browser.py artifacts/site
+python -B tests/replay_browser.py artifacts/site
 python -B tests/pages_browser.py https://zuozuo4875-ship-it.github.io/LexiGraph/
 ```
 

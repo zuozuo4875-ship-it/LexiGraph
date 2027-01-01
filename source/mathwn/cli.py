@@ -22,7 +22,7 @@ POS = {'n':'n','noun':'n','名词':'n','v':'v','verb':'v','动词':'v',
        'r':'r','adverb':'r','adv':'r','副词':'r','':''}
 
 
-def extract(path):
+def packed_bytes(path):
     """Only read the data island. The HTML and JS are never executed."""
     raw = path.read_bytes()
     start = re.search(rb"""<script\b[^>]*?\bid\s*=\s*["']payload["'][^>]*>""",raw,re.I)
@@ -31,8 +31,11 @@ def extract(path):
     end = raw.find(b'<',start.end())
     if end < 0:
         raise ValueError('incomplete payload')
-    packed = base64.b64decode(b''.join(raw[start.end():end].split()), validate=True)
-    d = json.loads(gzip.decompress(packed))
+    return base64.b64decode(b''.join(raw[start.end():end].split()), validate=True)
+
+
+def extract(path):
+    d = json.loads(gzip.decompress(packed_bytes(path)))
     if not isinstance(d,dict) or not {'s','w','extra'} <= d.keys():
         raise ValueError('this HTML does not contain the similarity data')
     if not {'taxonomy','mass','total','gold'} <= d['extra'].keys():

@@ -23,25 +23,29 @@ const outcomes={
 const filters=Object.keys(outcomes)
 const matches=(rows,k)=>rows.filter(outcomes[k][1])
 
+const draftKey='lexigraph.study.draft.v1'
+const posNames=new Map([['noun','n'],['verb','v'],['adj','a'],['adjective','a'],['adv','r'],['adverb','r'],
+ ['s','a'],['名词','n'],['动词','v'],['形容词','a'],['副词','r']])
 // Retain only the four input fields. Imported predictions never enter the new run.
-function validate(input){
- if(!Array.isArray(input)||input.length<1||input.length>100)throw Error('请提供 1 至 100 条样本。')
+function sample(row){
+ const read=k=>typeof row?.[k]==='string'?row[k].trim():''
+ const p=read('pos').toLowerCase()
+ return {target:read('target').toLowerCase().replace(/[_\s]+/g,' ').trim(),
+  pos:posNames.get(p)||p,text:read('text'),gold:read('gold')}
+}
+const validField=(v,max)=>v.length>0&&v.length<=max&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\p{Cs}]/u.test(v)
+function inspect(rows){
  const seen=new Map()
- return input.map((row,i)=>{
-  const fail=m=>{throw Error('第 '+(i+1)+' 条样本'+m)}
-  const read=(key,max)=>{
-   const v=row?.[key]
-   if(typeof v!=='string'||!v.trim()||v.trim().length>max||/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(v))fail('的 '+key+' 需要 1 至 '+max+' 个有效字符。')
-   return v.trim()
-  }
-  const target=read('target',80).toLowerCase().replaceAll('_',' ').replace(/\s+/g,' ')
-  const text=read('text',1800),p=read('pos',1),gold=read('gold',120)
-  if(!'nvar'.includes(p))fail('的 pos 应为 n、v、a 或 r。')
-  if(!/\.[nvars]\.\d+$/.test(gold))fail('需要 WordNet 词义编号，如 bank.n.01。')
-  const id=JSON.stringify([target,p,text.replace(/\s+/g,' ')])
-  if(seen.has(id))fail('与第 '+seen.get(id)+' 条的目标词、词性和语境重复，请核对标注。')
-  seen.set(id,i+1)
-  return {target,pos:p,text,gold}
+ return rows.map(({target,pos,text,gold},i)=>{
+  const errors=[]
+  if(!validField(target,80))errors.push('目标词需 1–80 字符')
+  if(!/^[nvar]$/.test(pos))errors.push('请选择词性')
+  if(!validField(text,1800))errors.push('语境需 1–1800 字符')
+  if(!validField(gold,120)||!/\.[nvars]\.\d+$/.test(gold))errors.push('请选择参考词义')
+  const id=JSON.stringify([target,pos,text.replace(/\s+/g,' ')])
+  if(seen.has(id))errors.push('与第 '+seen.get(id)+' 句重复')
+  else seen.set(id,i+1)
+  return errors
  })
 }
 
@@ -61,7 +65,9 @@ function replayNote(old,current){
   return ['target','pos','text','gold','baseline','prediction'].some(k=>last?.[k]!==r[k])
  })
  const same=old.version===current.version&&old.source_sha256===current.source_sha256
- return (same?'版本号和图谱文件一致。':'版本号或图谱文件不同，请核对环境。')+
+ const wordnet=!old.lexicon_sha256||!current.lexicon_sha256?'缺少独立词库摘要，无法单独核对数据。':
+  old.lexicon_sha256===current.lexicon_sha256?'词库数据一致。':'词库数据不同。'
+ return (same?'版本号和图谱文件一致。':'版本号或图谱文件不同，请核对环境。')+wordnet+
   (different.length?'与原记录相比，以下行的输入、参考词义或预测不同。行号 '+different.map(r=>r.id).join('、'):'原记录的逐句输入、参考词义和两种预测均与复算结果一致。')
 }
 
@@ -86,21 +92,45 @@ const protocol=`<h2>先预测，再看结果</h2>
  <li><b>查反例。</b>观察哪些句子只有一种方法答对。若两者都没答对，检查参考词义和误导性的线索。</li></ol>
  <small>参考词义只用于计算命中与否。两种方法使用相同样本，结果以每句为单位统计。</small>`
 
+function corpusOverview(rows,issues){
+ const valid=rows.filter((r,i)=>!issues[i].length),groups=new Map()
+ for(const {target,pos:p,gold} of valid){
+  const key=target+' · '+pos[p]
+  if(!groups.has(key))groups.set(key,new Map())
+  const counts=groups.get(key)
+  counts.set(gold,1+(counts.get(gold)||0))
+ }
+ const mixed=[...groups.values()].filter(counts=>counts.size>1).length
+ return `<div class="line spread"><h2>样本分布</h2><span class="tag">预检通过 ${valid.length} / ${rows.length}</span></div>
+  <p>${groups.size} 个目标词与词性组合，其中 ${mixed} 组有多个参考义。${mixed?'可比较同词在不同语境中的含义。':'尝试为同一个词补充不同含义的句子。'}</p>
+  ${groups.size?table(['目标词 · 词性','参考义与样本数'],[...groups].map(([key,counts])=>[
+   esc(key),[...counts].map(([gold,n])=>ref(gold)+' × '+n).join('<br>')])):''}
+  <p class="tip">${valid.length===rows.length?'点击参考义查看图谱，检查是否选对了语义分支。预检只核对候选范围，标注仍需人工判断。':'分布仅计算通过预检的样本。请在列表中逐项修改或移除有问题的句子，再运行整批实验。'}</p>`
+}
+
 export async function study(root,key=''){
  const el=s=>$(s,root)
  root.classList.add('study')
  root.innerHTML=title('词义消歧对照实验','语境能改善多义词判断吗？用同一批英文例句检验你的假设。',
-  `<button id="studyTemplate" class="btn">${icon('down')} JSON 模板</button><input type="file" id="studyImport" accept=".json,application/json" hidden><button id="studyOpen" class="btn">导入样本或实验</button>`)+
+  `<button id="studyCSVTemplate" class="btn">${icon('down')} CSV 模板</button><button id="studyTemplate" class="btn">JSON 模板</button><input type="file" id="studyImport" accept=".json,.csv,.tsv,.xlsx,application/json" hidden><button id="studyOpen" class="btn">导入样本或实验</button>`)+
  `<div class="studyDesign">
  <section class="panel block">
   <h2>实验设计</h2>
   <label>研究假设<textarea id="studyHypothesis" rows="2" maxlength="600"></textarea></label>
   <label>样本来源<select id="studyPreset"><option value="demo">自编样例 · 18 个目标词，36 句</option><option value="custom">自编或导入样本</option></select></label>
+  <small class="studyInputHint">支持 UTF-8 CSV、TSV、JSON 与单表 XLSX。每批 1–100 句，最多 2 MiB。${isPages?'样本在浏览器内处理。':'预检向当前服务发送目标词和词性，运行时提交语境。'}</small>
+  <div class="line" id="studyDraftActions" hidden><span id="studyDraftInfo"></span><button id="studyRestore" class="ref">恢复草稿</button><button id="studyForget" class="ref">删除草稿</button></div>
   <div id="studyDemo"><small>每个词含两个语境，含名词、动词和形容词。例句按词典释义编写，用于核对算法行为。</small>
    <button id="studyCopy" class="ref">复制到自编样本并修改</button></div>
   <div id="studyCustom" hidden>
+   <details id="studyPastePanel"><summary>粘贴 Excel 或 CSV 表格</summary>
+    <small>复制表头与数据行。至少提供目标词和语境，词性与参考义可以稍后补齐。</small>
+    <textarea id="studyPaste" aria-label="粘贴表格" rows="4" maxlength="2097152" spellcheck="false" placeholder="target,pos,text,gold&#10;bank,n,The river overflowed its bank.,bank.n.01"></textarea>
+    <button id="studyParse" class="btn">导入并预检</button>
+    <small id="studyPasteError" role="alert"></small>
+   </details>
    <div class="line spread"><b id="studyCount"></b><button class="ref" id="studySaveCases">保存样本 JSON</button></div>
-   <small>点击样本即可编辑。新句子需要先选好参考词义，再加入本批次。</small>
+   <div class="line" id="studyCheck" hidden><span role="status" id="studyCheckText"></span><button class="ref" id="studyFirstIssue" hidden>定位待修正项</button><button class="ref" id="studyCheckAgain" hidden>重新预检</button></div>
    <div id="studyList"></div>
    <details id="studyEditor"><summary>添加一个已标注的句子</summary>
     <div class="line"><label class="grow">目标词<input id="studyTarget" placeholder="bank" maxlength="80"></label>
@@ -110,12 +140,14 @@ export async function study(root,key=''){
     <label>参考词义<select id="studyGold" disabled></select></label><small id="studyGloss"></small>
     <div class="line"><button class="btn" id="studyAdd">加入样本</button><button class="ref" id="studyCancel">取消编辑</button></div>
    </details>
+   <div class="line"><button id="studyDraft" class="ref">在本机存草稿</button><small>手动保存整批原句、标注和假设。共用设备请谨慎。</small></div>
+   <small>本页比较首义与扩展 Lesk。要用 MiniLM，请先保存样本 JSON，再按<a class="ref" target="_blank" rel="noopener noreferrer" href="https://github.com/zuozuo4875-ship-it/LexiGraph/blob/v3.5.0/docs/transformer.md#在自己的语料上复查">本地七法实验说明 ↗</a>运行。</small>
   </div>
   <div class="line"><button class="btn primary" id="studyRun">运行对照实验 ${icon('arrow')}</button><span id="studyStatus" role="status"></span></div>
   <details><summary>怎样设计一组自己的样本？</summary>
    <p>为同一个目标词写两种含义的句子。先独立读释义，标好答案，再尝试删除一条线索，用两个版本观察预测是否改变。若语义改变，也要重新标注。</p>
-   <p>也可以下载模板并填写 target（目标词）、pos（n、v、a、r）、text（语境）、gold（WordNet 编号）。仅接受 UTF-8 JSON，最多 100 句、2 MiB。</p>
-   <p>${isPages?'本页在当前浏览器内处理样本，不上传原句。':'查询词义和运行实验会把输入提交给当前服务器。请删去私人信息。'}离开本页前下载记录，浏览器不会自动保存。</p>
+   <p>下载模板并填写 target（目标词）、pos（n、v、a、r）、text（语境）、gold（WordNet 编号）。表头可用中文“目标词、词性、语境、参考词义”。其他列会忽略，预检会标出重复与无效参考词义。</p>
+   <p>点击列表中任意一行即可选义、修改。请在离开前手动保存，草稿只保留已加入批次的样本和假设，不包含未提交的编辑、研究笔记或原实验结果。</p>
   </details>
  </section>
  <section class="panel block studyOverview" id="studyOverview">${protocol}</section>
@@ -142,6 +174,22 @@ export async function study(root,key=''){
  const status=el('#studyStatus'),question=el('#studyHypothesis'),notes=el('#studyNotes'),filter=el('#studyFilter')
  const target=el('#studyTarget'),part=el('#studyPos'),sentence=el('#studyText'),gold=el('#studyGold')
  let cases=[],editing=-1,revision=0,lookupId=0,execution=null,previous=null
+ let checked=false,problems=[]
+ const pendingEdit=()=>editing>=0||target.value.trim()||sentence.value.trim()
+ const wordCache=new Map()
+ // Use the very same candidate inventory as the inference endpoint, including
+ // inflected words. A stopword alone cannot leak the actual sentence or gold.
+ async function candidates(word,pos){
+  const key=JSON.stringify([word,pos])
+  if(!wordCache.has(key)){
+   if(wordCache.size>=200)wordCache.delete(wordCache.keys().next().value)
+   const request=api('context',{target:word,pos,text:'the'})
+    .then(({results})=>results.map(({synset,gloss})=>({synset,gloss})))
+    .catch(error=>{wordCache.delete(key);throw error})
+   wordCache.set(key,request)
+  }
+  return wordCache.get(key)
+ }
  question.value=hypothesis
  function message(text='',error=false){
   status.textContent=text
@@ -153,7 +201,7 @@ export async function study(root,key=''){
   results.hidden=true
   el('#studyTable').replaceChildren()
   el('#studyOverview').innerHTML=protocol
-  run.disabled=preset.value==='custom'&&!cases.length
+  run.disabled=preset.value==='custom'&&!checked
   message()
  }
  function clearSenses(){
@@ -175,34 +223,76 @@ export async function study(root,key=''){
  async function lookup(selected=''){
   clearSenses()
   const id=lookupId
-  if(!target.value.trim()){message('请先填写英文目标词。',true);return}
+  if(!validField(target.value.trim(),80)||!part.value){message('请先填写目标词并选择词性。',true);return}
   el('#studyLookup').disabled=true
   try{
-   const {items}=await api('senses',{word:target.value.trim(),pos:part.value})
-   if(id!==lookupId)return
+   const items=await candidates(sample({target:target.value}).target,part.value)
+   if(id!==lookupId||!root.isConnected)return
    if(!items.length)throw Error('未找到候选词义，请核对目标词原形和词性。')
    gold.replaceChildren(new Option('请选择一个参考词义',''),...items.map(o=>new Option(o.synset+' · '+o.gloss,o.synset)))
    gold.disabled=false
    gold.onchange=()=>{el('#studyGloss').textContent=items.find(o=>o.synset===gold.value)?.gloss||''}
-   gold.value=selected
+   gold.value=items.some(o=>o.synset===selected)?selected:''
    gold.onchange()
    message()
   }catch(e){if(id===lookupId)message(e.message,true)}
   finally{if(id===lookupId)el('#studyLookup').disabled=false}
  }
- function refresh(){
+ function showList(){
+  el('#studyList').innerHTML=cases.map((r,i)=>`<div>
+   <button data-edit="${i}" title="编辑第 ${i+1} 句"><span><b>${i+1} · ${esc(r.target.slice(0,80)||'未填目标词')}</b> ${esc(r.text.slice(0,200))}</span>
+   <small>${/^[nvar]$/.test(r.pos)?pos[r.pos]:'缺少有效词性'} · ${esc(r.gold.slice(0,120)||'未标注')}</small>
+   ${problems[i].length?'<strong>'+esc(problems[i].join(' · '))+'</strong>':''}</button>
+   <button data-remove="${i}" aria-label="移除第 ${i+1} 句">移除</button></div>`).join('')
+ }
+ async function refresh(){
+  checked=false
   reset()
-  const custom=preset.value==='custom'
+  const custom=preset.value==='custom',id=revision
   el('#studyDemo').hidden=custom
   el('#studyCustom').hidden=!custom
-  el('#studyCount').textContent='已标注 '+cases.length+' / 100 句'
-  el('#studySaveCases').disabled=!cases.length
-  el('#studyList').innerHTML=cases.map((r,i)=>`<div><button data-edit="${i}" title="编辑第 ${i+1} 句"><b>${i+1} · ${esc(r.target)}</b> ${esc(r.text)}</button><button data-remove="${i}" aria-label="移除第 ${i+1} 句">移除</button></div>`).join('')
+  el('#studyCount').textContent='样本 '+cases.length+' / 100 句'
+  el('#studyDraft').disabled=!cases.length
+  el('#studySaveCases').disabled=true
+  el('#studyCheck').hidden=!cases.length
+  el('#studyFirstIssue').hidden=el('#studyCheckAgain').hidden=true
   editor.open=custom&&!cases.length
+  problems=inspect(cases)
+  showList()
+  if(!custom||!cases.length)return
+  const hint=el('#studyCheckText'),rows=cases,issues=problems
+  hint.textContent='正在核对候选词义…'
+  let cursor=0,failed=false
+  async function worker(){
+   while(cursor<rows.length&&id===revision&&root.isConnected){
+    const i=cursor++,r=rows[i]
+    if(!validField(r.target,80)||!/^[nvar]$/.test(r.pos))continue
+    try{
+     const items=await candidates(r.target,r.pos)
+     if(!items.length)issues[i].push('无候选义，请核对词形或词性')
+     else if(/\.[nvars]\.\d+$/.test(r.gold)&&!items.some(o=>o.synset===r.gold))issues[i].push('参考义不属于该词及词性')
+    }catch{failed=true;issues[i].push('词库请求失败，请重新预检')}
+   }
+  }
+  await Promise.all(Array.from({length:4},worker))
+  if(id!==revision||!root.isConnected)return
+  const count=issues.filter(row=>row.length).length
+  hint.textContent=count?count+' 句待修正，点击对应行编辑。':'预检通过 · 词性、参考义与重复项已核对'
+  hint.classList.toggle('studyError',!!count)
+  el('#studyFirstIssue').hidden=!count
+  el('#studyCheckAgain').hidden=!failed
+  checked=!count
+  run.disabled=el('#studySaveCases').disabled=!checked
+  showList()
+  el('#studyOverview').innerHTML=corpusOverview(rows,issues)
+  if(checked&&previous)message('运行后与原记录逐句核对。')
  }
+ el('#studyCheckAgain').onclick=refresh
+ el('#studyFirstIssue').onclick=()=>el('[data-edit="'+problems.findIndex(r=>r.length)+'"]')?.click()
  el('#studyList').onclick=e=>{
   const btn=e.target.closest('button')
   if(!btn)return
+  if(pendingEdit()&&!confirm('放弃当前未保存的编辑？'))return
   if(btn.hasAttribute('data-remove')){
    cases.splice(+btn.dataset.remove,1)
    previous=null
@@ -210,10 +300,11 @@ export async function study(root,key=''){
   }
   editing=+btn.dataset.edit
   const r=cases[editing]
-  target.value=r.target;part.value=r.pos;sentence.value=r.text
+  target.value=r.target;part.value=/^[nvar]$/.test(r.pos)?r.pos:'';sentence.value=r.text
   el('#studyEditor summary').textContent='编辑第 '+(editing+1)+' 句'
   el('#studyAdd').textContent='保存修改'
   editor.open=true
+  editor.scrollIntoView({block:'nearest'})
   lookup(r.gold)
  }
  target.oninput=part.onchange=clearSenses
@@ -223,30 +314,80 @@ export async function study(root,key=''){
   try{
    if(gold.disabled||!gold.value)throw Error('请查询并选择参考词义。')
    const next=cases.slice()
-   next[editing<0?next.length:editing]={target:target.value,pos:part.value,text:sentence.value,gold:gold.value}
-   cases=validate(next)
+   const i=editing<0?next.length:editing
+   if(i>=100)throw Error('每批最多 100 句，请先保存这一批。')
+   next[i]=sample({target:target.value,pos:part.value,text:sentence.value,gold:gold.value})
+   const errors=inspect(next)[i]
+   if(errors.length)throw Error(errors.join(' · '))
+   cases=next
    previous=null
    finishEdit();refresh()
   }catch(e){message(e.message,true)}
  }
  function loadCases(input,record){
-  const next=validate(input)
-  if(cases.length&&!confirm('这将替换当前自编样本。需要保留时请先取消并保存。'))return
+  if(!Array.isArray(input)||input.length<1||input.length>100)throw Error('请提供 1 至 100 条样本。')
+  const next=input.map(sample)
+  if(!root.isConnected||((cases.length||pendingEdit())&&!confirm('这将替换当前自编样本。需要保留时请先取消并保存。')))return
   cases=next
   previous=record?.format===format?record:null
-  if(record){
-   question.value=typeof record.hypothesis==='string'?record.hypothesis.slice(0,600):hypothesis
-   notes.value=typeof record.notes==='string'?record.notes.slice(0,4000):''
-  }
+  if(record)question.value=typeof record.hypothesis==='string'?record.hypothesis.slice(0,600):hypothesis
+  notes.value=typeof record?.notes==='string'?record.notes.slice(0,4000):''
   preset.value='custom'
   finishEdit();refresh()
-  message('已载入 '+cases.length+' 句，'+(previous?'运行后与原记录逐句核对。':'运行后重新计分。'))
+  el('#studyList').scrollTop=0
+  return true
  }
- el('#studyTemplate').onclick=()=>dl('wsd-cases.json',[
+ function draftStatus(){
+  try{
+   const value=localStorage.getItem(draftKey)
+   el('#studyDraftActions').hidden=!value
+   if(value){
+    el('#studyDraftInfo').textContent='本机有一份草稿'
+    const doc=JSON.parse(value)
+    if(Array.isArray(doc?.cases)&&Number.isFinite(doc.saved))
+     el('#studyDraftInfo').textContent='本机草稿 · '+doc.cases.length+' 句 · '+new Date(doc.saved).toLocaleDateString()
+   }
+  }catch{/* unavailable storage or corrupt draft; allow explicit deletion */}
+ }
+ el('#studyDraft').onclick=()=>{
+  if(pendingEdit()){message('请先提交或取消当前单句编辑。',true);return}
+  try{
+   if(localStorage.getItem(draftKey)&&!confirm('覆盖本机已有的草稿？'))return
+   localStorage.setItem(draftKey,JSON.stringify({cases,hypothesis:question.value,saved:Date.now()}))
+   draftStatus();message('已手动保存 '+cases.length+' 句和假设。后续修改请再次保存。')
+  }catch{message('浏览器未能保存，请检查存储权限和剩余空间。',true)}
+ }
+ el('#studyRestore').onclick=()=>{
+  try{
+   const doc=JSON.parse(localStorage.getItem(draftKey))
+   loadCases(doc.cases,doc)
+  }catch{message('无法恢复，请检查浏览器存储或从文件重新导入。',true)}
+ }
+ el('#studyForget').onclick=()=>{
+  if(!confirm('删除这份本机草稿？已载入的句子仍在页面中。'))return
+  try{localStorage.removeItem(draftKey);draftStatus();message('已删除本机草稿。')}
+  catch{message('无法删除，请检查浏览器存储权限。',true)}
+ }
+ draftStatus()
+ const template=[
   {target:'bank',pos:'n',text:'The river rose overnight and the water reached the bank beside our tent.',gold:'bank.n.01'},
   {target:'bank',pos:'n',text:'Our bank accepts cash deposits and lends money to local firms.',gold:'depository_financial_institution.n.01'}
- ])
+ ]
+ el('#studyTemplate').onclick=()=>dl('wsd-cases.json',template)
+ el('#studyCSVTemplate').onclick=()=>csv('wsd-cases.csv',[Object.keys(template[0]),...template.map(Object.values)])
  el('#studySaveCases').onclick=()=>dl('wsd-cases.json',cases)
+ el('#studyParse').onclick=async()=>{
+  const field=el('#studyPaste'),error=el('#studyPasteError'),id=revision
+  error.textContent=''
+  try{
+   const {pasteTable}=await import('./corpus.js')
+   if(id!==revision||!root.isConnected)return
+   if(loadCases(pasteTable(field.value))){
+    field.value=''
+    el('#studyPastePanel').open=false
+   }
+  }catch(e){error.textContent=e.message}
+ }
  el('#studyOpen').onclick=()=>el('#studyImport').click()
  el('#studyImport').onchange=async e=>{
   const file=e.target.files[0]
@@ -254,22 +395,25 @@ export async function study(root,key=''){
   if(!file)return
   const id=revision
   try{
-   if(file.size>2*1024*1024)throw Error('文件超过 2 MiB，请拆分后再试。')
-   const data=JSON.parse(await file.text())
-   if(id!==revision)return
-   if(Array.isArray(data))loadCases(data,{})
+   const {readCorpus}=await import('./corpus.js')
+   const data=await readCorpus(file)
+   if(id!==revision||!root.isConnected)return
+   if(Array.isArray(data))loadCases(data)
    else if(data?.format===format)loadCases(data.cases,data)
-   else throw Error('请导入样本数组或本页导出的实验 JSON。')
+   else throw Error('请导入 CSV、TSV、XLSX、样本数组或本页导出的实验 JSON。')
   }catch(e){if(id===revision)message(e instanceof SyntaxError?'JSON 格式有误，请按模板检查引号和逗号。':e.message,true)}
  }
  el('#studyCopy').onclick=async()=>{
   const id=revision
   try{
    const data=await api('benchmark')
-   if(id===revision)loadCases(data.rows)
+   if(id===revision&&root.isConnected)loadCases(data.rows)
   }catch(e){if(id===revision)message(e.message,true)}
  }
- preset.onchange=()=>{finishEdit();refresh()}
+ preset.onchange=()=>{
+  if(pendingEdit()&&!confirm('切换来源将放弃未保存的编辑。继续吗？')){preset.value='custom';return}
+  finishEdit();refresh()
+ }
  if(key==='custom')preset.value='custom'
  finishEdit();refresh()
 
@@ -300,7 +444,8 @@ export async function study(root,key=''){
   results.hidden=false
  }
  run.onclick=async()=>{
-  if(preset.value==='custom'&&(editing>=0||target.value.trim()||sentence.value.trim())){
+  if(preset.value==='custom'&&!checked)return
+  if(preset.value==='custom'&&pendingEdit()){
    editor.open=true
    message('还有未保存的句子，请先加入样本或取消编辑。',true);return
   }
@@ -309,7 +454,7 @@ export async function study(root,key=''){
   run.disabled=true
   message('正在核对数据…')
   try{
-   const {version,wordnet,source_sha256}=await api('health')
+   const {version,wordnet,source_sha256,lexicon_sha256}=await api('health')
    if(id!==revision||!root.isConnected)return
    let rows=[]
    if(source==='demo'){
@@ -327,8 +472,8 @@ export async function study(root,key=''){
     }
    }
    if(id!==revision||!root.isConnected)return
-   execution={format,created:new Date().toISOString(),source,version,wordnet,source_sha256,initialHypothesis,
-    parameters,cases:validate(rows),stats:summary(rows),rows}
+   execution={format,created:new Date().toISOString(),source,version,wordnet,source_sha256,lexicon_sha256,initialHypothesis,
+    parameters,cases:rows.map(sample),stats:summary(rows),rows}
    display()
    message('已完成 '+rows.length+' 句')
   }catch(e){if(id===revision)message(e.message,true)}

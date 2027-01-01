@@ -25,8 +25,16 @@ export function csv(name,rows){
  dl(name,'\uFEFF'+rows.map(r=>r.map(safe).join(',')).join('\r\n'))
 }
 export const isPages=document.documentElement.hasAttribute('data-pages')
+const release=isPages?JSON.parse(document.getElementById("releaseData")?.textContent||"null"):null
 export async function api(path,body){
- if(isPages)return (await import('./client.js')).api(path,body)
+ if(isPages){
+  if(path==='health'&&release)return release.health
+  if(path==='context'&&release&&body){
+   const match=release.preview.find(r=>r.target===body.target&&r.text===body.text&&r.pos===body.pos)
+   if(match)return structuredClone(match)
+  }
+  return (await import('./client.js')).api(path,body)
+ }
  const res=await fetch('/api/v1/'+path,{...(body!==undefined?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{}),cache:'no-store'})
  const value=await res.json().catch(()=>({error:'服务响应异常 '+res.status}))
  if(!res.ok||value.error)throw Error(value.error||'请求失败')

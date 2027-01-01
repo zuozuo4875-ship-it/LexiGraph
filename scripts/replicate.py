@@ -11,7 +11,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from server.context import ContextEngine
-from server.service import VERSION, HTML
+from server.service import VERSION, HTML, source_ids
 from source.mathwn.cli import extract
 
 DEFAULT = ROOT / 'examples/context_cases.json'
@@ -139,7 +139,8 @@ def compare(record, report):
         if fields:
             mismatches.append(dict(id=new['id'], fields=fields))
     return dict(rows=mismatches, stats=changed(report['stats'],record.get('stats')),
-                environment=[k for k in ('version','wordnet','source_sha256') if report[k]!=record.get(k)])
+                environment=[k for k in ('version','wordnet','source_sha256','lexicon_sha256')
+                             if (k != 'lexicon_sha256' or k in record) and report[k]!=record.get(k)])
 
 
 def main(argv=None):
@@ -158,7 +159,7 @@ def main(argv=None):
         boot = bootstrap(rows, args.seed, args.repeats)
         canonical = json.dumps(cases, ensure_ascii=False, sort_keys=True, separators=(',',':')).encode()
         report = dict(format=FORMAT, version=VERSION, wordnet='3.0',
-                      source_sha256=hashlib.sha256(HTML.read_bytes()).hexdigest(),
+                      **source_ids(),
                       cases_sha256=hashlib.sha256(canonical).hexdigest(),
                       engine_sha256=hashlib.sha256((ROOT/'server/context.py').read_bytes()).hexdigest(),
                       cases=cases, rows=rows, stats=stats, bootstrap=boot)

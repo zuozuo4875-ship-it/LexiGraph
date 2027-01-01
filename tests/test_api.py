@@ -60,6 +60,7 @@ class APIIntegration(TestCase):
         self.assertEqual((health['senses'],health['words'],health['pointers'],health['pairs']),
                          (117659,147306,377592,999))
         self.assertEqual(health['wordnet'],'3.0')
+        self.assertRegex(health['lexicon_sha256'], r'^[a-f0-9]{64}$')
         self.assertRegex(health['source_sha256'], r'^[a-f0-9]{64}$')
         self.assertGreater(int(self.request('health',method='HEAD')['Content-Length']),0)
         catalog = self.request('catalog')
@@ -80,7 +81,7 @@ class APIIntegration(TestCase):
         with patch('server.service.report',return_value={'datasets':[]}) as compute:
             self.addCleanup(setattr,self.svc,'_cross',None)
             for _ in range(2):
-                self.assertEqual(self.request('cross'),{'datasets':[]})
+                self.assertEqual(self.request('cross'),{'datasets':[], 'lexicon_sha256':self.svc.health['lexicon_sha256']})
             compute.assert_called_once()
 
     def test_methods_static_assets_and_unknown_routes(self):

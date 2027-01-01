@@ -18,6 +18,12 @@
 !examples/minilm.json
 !examples/ALLamended.jsonl
 !examples/ALLamended-LICENSE.txt
+!LICENSE
+!THIRD_PARTY_NOTICES.md
+!source/wn/
+!source/zh/
+!source/wn/LICENSE.txt
+!source/zh/LICENSE.txt
 !run.py
 !LexiGraph-Research.html
 **/__pycache__/

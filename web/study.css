@@ -12,19 +12,36 @@
 .studyDesign .line>.grow {min-width:90px}
 .studyDesign #studyDemo .ref {display:block;margin-top:7px;font-size:13px}
 #studyStatus {font-size:13px;align-self:center;color:var(--mint);overflow-wrap:anywhere}
-#studyStatus.studyError {color:#a13d21}
+#studyStatus.studyError,#studyCheckText.studyError,#studyPasteError {color:#a13d21}
+.studyInputHint {margin-top:-10px}
+#studyCheck,#studyDraftActions {padding:8px 12px;font-size:13px;border-radius:9px;background:#f3f7fb}
+#studyCheckText {color:var(--mint)}
+#studyDraftActions {color:var(--muted)}
+#studyPastePanel {border-top:1px solid var(--border);padding-top:10px}
+#studyPastePanel summary {font-size:14px;font-weight:550}
+#studyPaste {font-family:Consolas,monospace;font-size:13px;white-space:pre;overflow:auto}
+#studyPastePanel .btn {margin-top:9px}
+#studyPasteError:not(:empty) {display:block;margin-top:6px}
 #studyCustom {display:grid;gap:10px;grid-template-columns:minmax(0,1fr);font-size:13px}
-#studyList {max-height:160px;overflow:auto}
+#studyList {max-height:214px;overflow:auto}
 #studyList>div {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;border-bottom:1px solid var(--border)}
 #studyList button {padding:8px 0;color:var(--main);text-align:left}
-#studyList [data-edit] {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--ink)}
+#studyList [data-edit] {min-width:0;color:var(--ink);padding-left:4px}
+#studyList [data-edit]>span,#studyList [data-edit]>small {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#studyList [data-edit]>strong {color:#a13d21;font-size:12px;overflow-wrap:anywhere}
+#studyList button:focus-visible {outline-offset:-2px}
 #studyList [data-edit]:hover {color:var(--main)}
 #studyList [data-edit] b {margin-right:8px;color:var(--main)}
 #studyEditor {background:#f6f8fc;padding:12px 15px;border-radius:12px}
 #studyEditor:not([open]) summary {margin:0}
 #studyEditor[open]>label,#studyEditor[open]>.line {margin-top:13px;color:var(--ink)}
 #studyEditor small {display:block;margin-top:6px;overflow-wrap:anywhere}
-.studyOverview {align-self:stretch;font-size:14px}
+.studyOverview {font-size:14px}
+.studyOverview .scroller {max-height:410px}
+.study .studyOverview .tabular {min-width:0}
+.studyOverview .tabular th {position:sticky;top:0}
+.studyOverview .tabular th:first-child {width:33%}
+.studyOverview .tabular td {vertical-align:top}
 .studyOverview ol {margin:16px 0;padding-left:22px}
 .studyOverview li {padding:3px 3px 7px;line-height:1.8}
 .studyOverview li::marker {color:var(--main);font-weight:bold}

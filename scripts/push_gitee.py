@@ -24,6 +24,28 @@ Dockerfile
 LexiGraph-Research.html
 Makefile
 README.md
+README_EN.md
+LICENSE
+THIRD_PARTY_NOTICES.md
+CHANGELOG.md
+CONTRIBUTING.md
+CITATION.cff
+SECURITY.md
+.github/ISSUE_TEMPLATE/bug.md
+.github/ISSUE_TEMPLATE/experiment.md
+.github/pull_request_template.md
+docs/comparison.md
+docs/import.md
+docs/roadmap.md
+docs/experiments.md
+docs/guide-3.5.pdf
+docs/compare.png
+web/corpus.js
+tests/import_browser.py
+tests/replay_browser.py
+tests/compare_browser.py
+tests/test_provenance.py
+scripts/pack_release.py
 compose.yaml
 docs/LexiGraph-科研版使用说明.pdf
 docs/README-研究版.txt
@@ -200,6 +222,7 @@ RETIRED = {
     '启动课堂.cmd': (b'2223bc1bcdb255974b0211a0d70604e183c7d9b3', b'c99ec9be092a73b69c6c67f75073b325bd458612'),
 }
 REQUIRED = frozenset({
+    "LICENSE", "THIRD_PARTY_NOTICES.md", "web/corpus.js",
     "run.py", ".gitignore", "LexiGraph-Research.html", "server/service.py", "server/cross.py", "server/methods.py",
     "server/transformer.py", "server/inference.py", "examples/minilm.json", "web/notebook.js", "web/figures.js",
     "examples/ALLamended.jsonl", "examples/ALLamended-LICENSE.txt", "web/cross.js",

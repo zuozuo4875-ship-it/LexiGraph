@@ -10,7 +10,7 @@ curl -sS http://127.0.0.1:8765/api/v1/catalog
 curl -sS http://127.0.0.1:8765/openapi.json
 ```
 
-`health` 返回 `status`、`version`、`wordnet`、`senses`、`words`、`pointers`、`pairs` 和 `source_sha256`。3.4.1 的内嵌词库含 117,659 个词义、147,306 个小写检索词条、377,592 条原始有向指针和 999 条 SimLex 词对。`source_sha256` 覆盖完整的 `LexiGraph-Research.html`。跨库实验另有语料和算法摘要。
+`health` 返回 `status`、`version`、`wordnet`、`senses`、`words`、`pointers`、`pairs`、`source_sha256` 和 `lexicon_sha256`。3.5.0 的内嵌词库含 117,659 个词义、147,306 个小写检索词条、377,592 条原始有向指针和 999 条 SimLex 词对。`source_sha256` 覆盖完整的 `LexiGraph-Research.html`。跨库实验另有语料和算法摘要。
 
 下表的路径均相对于 `/api/v1/`。GET 无需请求体。POST 使用 UTF-8 编码的 JSON 对象，指定 `Content-Type: application/json`，可附加字符集。请求体上限为 128 KiB，跨库报告的响应可以更大。`pos` 可省略，或用 `n`、`v`、`a`、`r` 限定名词、动词、形容词、副词。卫星形容词归入 `a`。
 
